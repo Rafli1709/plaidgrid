@@ -376,6 +376,7 @@
 
 .pg .pg-error {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--pg-gap);
   margin-block-start: var(--pg-gap);
@@ -387,6 +388,18 @@
 
 .pg .pg-error p {
   margin: 0;
+}
+
+/* the fallback link to the page the server prints, beside Try again */
+.pg .pg-plain {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.pg[data-pg-layout='cards'] .pg-plain {
+  min-height: 44px;
 }
 
 /* ---------------------------------------------------------------- footer */

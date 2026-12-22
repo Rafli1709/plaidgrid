@@ -18,6 +18,8 @@ export interface Messages {
   loading: string;
   error: string;
   retry: string;
+  /** A link shown with a failed load, to the same view as a page the server prints (see the fallbackLink option). */
+  plainPage: string;
   pages: string;
   previous: string;
   next: string;
@@ -69,6 +71,7 @@ export const en: Messages = {
   loading: 'Loading…',
   error: 'The rows could not be loaded.',
   retry: 'Try again',
+  plainPage: 'Open this view as a plain page',
   pages: 'Pages',
   previous: 'Previous page',
   next: 'Next page',
@@ -117,6 +120,7 @@ export const id: Messages = {
   loading: 'Memuat…',
   error: 'Baris tidak dapat dimuat.',
   retry: 'Coba lagi',
+  plainPage: 'Buka tampilan ini sebagai halaman biasa',
   pages: 'Halaman',
   previous: 'Halaman sebelumnya',
   next: 'Halaman berikutnya',

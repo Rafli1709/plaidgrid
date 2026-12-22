@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defineTable } from '@plaidgrid/core';
-import { escapeLike, pagination, readQuery, respond, sqlPieces } from '../src/index.ts';
+import { enhanceAttributes, escapeLike, pagination, readQuery, respond, sqlPieces } from '../src/index.ts';
 
 const spec = defineTable({
   v: 1,
@@ -132,4 +132,9 @@ test('wrong use throws at once', () => {
 
 test('escapeLike makes %, _ and ! plain', () => {
   assert.equal(escapeLike('50%_off!'), '50!%!_off!!');
+});
+
+test('enhanceAttributes: the source, the total and the printed query, escaped and moved to the last page past the end', () => {
+  assert.equal(enhanceAttributes(readQuery(spec, 'page=40'), 133, '/api/invoices?x=1&y="2"'), 'data-pg-src="/api/invoices?x=1&amp;y=&quot;2&quot;" data-pg-total="133" data-pg-query="page=7"');
+  assert.equal(enhanceAttributes(readQuery(spec, ''), 0n, '/api'), 'data-pg-src="/api" data-pg-total="0" data-pg-query=""');
 });

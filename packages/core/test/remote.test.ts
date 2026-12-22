@@ -163,3 +163,66 @@ test('destroy aborts a running load and stops listening', async () => {
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(calls, 0);
 });
+
+// ------------------------------------------------------------------ an answer already on the page (a table PHP printed)
+
+test('an answer already on the page is shown at once and nothing is asked until the state changes', async () => {
+  const s = server();
+  const printed = answer('sort=id&page=2');
+  const t = createTable({ spec, source: s.source, query: 'sort=id&page=2', answer: printed });
+  const v = t.view();
+  assert.equal(v.status, 'ready');
+  assert.deepEqual(v.rows.map((r) => r.id), ['11', '12', '13', '14', '15', '16', '17', '18', '19', '20']);
+  assert.deepEqual([v.page, v.pages, v.from, v.to, v.total], [2, 4, 11, 20, 40]);
+  assert.equal(t.toQuery(), 'sort=id&page=2');
+  t.fromQuery('?page=2&sort=id'); // the same state in another order, as an address can be
+  assert.equal((await t.settled()).rows.length, 10);
+  assert.deepEqual(s.calls, []);
+  t.goToPage(3);
+  const next = await t.settled();
+  assert.deepEqual(s.calls, ['sort=id&page=3']);
+  assert.equal(next.rows[0].id, '21');
+});
+
+test('more paging over a printed first page asks for nothing, and Show more asks for the next page only', async () => {
+  const s = server();
+  const t = createTable({ spec, source: s.source, query: 'sort=id', answer: answer('sort=id') });
+  t.setPagingMode('more');
+  assert.equal(t.view().status, 'ready');
+  assert.deepEqual(s.calls, []);
+  t.loadMore();
+  const v = await t.settled();
+  assert.deepEqual(s.calls, ['sort=id&page=2']);
+  assert.deepEqual([v.from, v.to, v.rows.length], [1, 20, 20]);
+  t.setPagingMode('pages'); // back to pages: page 2 is held
+  const p = await t.settled();
+  assert.deepEqual(s.calls, ['sort=id&page=2']);
+  assert.deepEqual([p.page, p.from, p.to], [2, 11, 20]);
+});
+
+test('more paging over a printed later page asks for the pages before it', async () => {
+  const s = server();
+  const t = createTable({ spec, source: s.source, query: 'sort=id&page=3', answer: answer('sort=id&page=3') });
+  t.setPagingMode('more');
+  const v = await t.settled();
+  assert.deepEqual(s.calls.slice(0, 2), ['sort=id', 'sort=id&page=2']);
+  assert.deepEqual([v.from, v.to], [1, 30]);
+});
+
+test('going back to a held page drops a load still running for another page', async () => {
+  const s = server({ delay: () => 30 });
+  const t = createTable({ spec, source: s.source, query: 'sort=id', answer: answer('sort=id') });
+  t.goToPage(2);
+  assert.equal(t.view().status, 'loading');
+  t.goToPage(1);
+  const v = await t.settled();
+  assert.equal(v.status, 'ready');
+  assert.equal(s.signals[0]?.aborted, true);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual([t.view().page, t.view().rows[0].id], [1, '1']);
+});
+
+test('a broken answer on the page throws, and an answer with local rows is refused', () => {
+  assert.throws(() => createTable({ spec, source: server().source, answer: { rows: [], total: -1, page: 1, perPage: 10 } }), /total/);
+  assert.throws(() => createTable({ spec, source: localRows(rows), answer: answer('') }), /server rows/);
+});

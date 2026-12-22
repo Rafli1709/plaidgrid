@@ -50,6 +50,9 @@ export interface TableOptions<Row> {
   memoryLimit?: number;
   /** A starting state, as toQuery() wrote it (for example location.search). */
   query?: QueryInput;
+  /** Server rows only: the server's answer for the starting state, already on the page (a table PHP printed). The table shows
+   *  it at once and asks the server for nothing until the state changes. */
+  answer?: ServerResponse<Row>;
 }
 
 export interface Table<Row> {
@@ -359,10 +362,35 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
     for (const l of Array.from(listeners)) l(v);
   }
 
-  /** After a change of the query: show it (local) or load it (remote). */
+  /** Whether every page the state shows is already held for the same query, so nothing needs to be asked again. */
+  function held(): boolean {
+    if (status === 'error' || data.key !== dataKey()) return false;
+    for (let p = mode === 'more' ? 1 : state.page; p <= state.page; p++) if (!data.pages.has(p)) return false;
+    return true;
+  }
+
+  /** After a change of the query: show it (local) or load it (remote). A change that only needs pages already held (the same
+   *  query again, or 'pages' and 'more' paging over the same rows) shows them without asking the server. */
   function changed(reload: boolean): void {
-    if (source.kind === 'remote' && reload) startLoad();
-    else notify();
+    if (source.kind === 'remote' && reload) {
+      if (held()) {
+        loadNumber++; // a load still running is for another state: its answer is dropped
+        if (controller) controller.abort();
+        controller = undefined;
+        status = 'ready';
+        data.first = mode === 'more' ? 1 : state.page;
+        data.last = state.page;
+        if (running !== null) {
+          running = null;
+          const waiters = idleWaiters;
+          idleWaiters = [];
+          notify();
+          for (const w of waiters) w();
+          return;
+        }
+        notify();
+      } else startLoad();
+    } else notify();
   }
 
   function setProblem(param: string, problem: Problem | undefined): void {
@@ -687,7 +715,16 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
     problems = r.problems;
   }
 
-  if (source.kind === 'remote') startLoad();
+  if (source.kind === 'remote') {
+    if (options.answer !== undefined) {
+      const answer = options.answer;
+      checkResponse(answer);
+      state.page = Math.min(Math.max(1, answer.page), PAGE_MAX);
+      state.perPage = answer.perPage;
+      data = { key: dataKey(), pages: new Map([[state.page, answer.rows]]), first: state.page, last: state.page, total: answer.total, ignored: serverProblems(answer) };
+      status = 'ready';
+    } else startLoad();
+  } else if (options.answer !== undefined) throw new TypeError('answer is for server rows (remoteRows) only');
   return table;
 }
 

@@ -7,9 +7,15 @@
 //   npx playwright install chromium firefox webkit   (once)
 //   npm run browser                                   (BROWSERS=chromium,firefox,webkit by default; SHOTS=dir saves pictures)
 //
+// A third run needs PHP (with pdo_sqlite): it starts the PHP demo server and checks the /enhanced page, where the web table
+// takes over a table PHP printed while PHP keeps the paging, at desktop and phone size, with JavaScript off and with the JSON
+// failing. Without PHP that run is skipped, unless PLAIDGRID_REQUIRE_PHP=1 (as in CI).
+//
 // CHROMIUM_PATH runs a Chromium you already have instead of Playwright's own.
 
 import { readFileSync, mkdirSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
@@ -320,9 +326,143 @@ async function phone(name: string, browser: Browser, url: string): Promise<void>
   await context.close();
 }
 
+/** The PHP demo server (demo/php/router.php) on a free port, or null when there is no PHP here. */
+async function servePhp(): Promise<{ url: string; close: () => void } | null> {
+  if (spawnSync('php', ['-r', 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);']).status !== 0) return null;
+  const port = await new Promise<number>((resolve) => {
+    const probe = createServer();
+    probe.listen(0, '127.0.0.1', () => {
+      const a = probe.address();
+      const n = typeof a === 'object' && a ? a.port : 5174;
+      probe.close(() => resolve(n));
+    });
+  });
+  const root = join(import.meta.dirname, '..');
+  const child = spawn('php', ['-S', '127.0.0.1:' + port, '-t', join(root, 'demo', 'build'), join(root, 'demo', 'php', 'router.php')], { stdio: 'ignore' });
+  const url = 'http://127.0.0.1:' + port + '/';
+  for (let i = 0; i < 50; i++) {
+    try {
+      if ((await fetch(url + 'api/invoices')).ok) return { url, close: () => child.kill() };
+    } catch {
+      // not listening yet
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  child.kill();
+  throw new Error('the PHP demo server did not start');
+}
+
+/** The /enhanced page: the web table takes over the table PHP printed, and PHP keeps the paging. */
+async function printed(name: string, browser: Browser, url: string): Promise<void> {
+  console.log(name + ' printed table taken over, PHP paging');
+  const asked: string[] = [];
+  const watch = (page: Page) => page.on('request', (r) => {
+    if (r.url().includes('/api/invoices')) asked.push(r.url().split('?')[1] ?? '');
+  });
+  const root = '.pg-root';
+  const busy = (page: Page) => page.waitForFunction(() => document.querySelector('.pg-root table, .pg-root ul.pg-cards')?.getAttribute('aria-busy') === 'false');
+  const shownIds = (page: Page) => page.$$eval('.pg-root tbody tr[data-pg-id]', (rows) => rows.map((r) => r.getAttribute('data-pg-id')));
+  const printedIds = (page: Page) => page.$$eval('table#invoices tbody tr[data-pg-id]', (rows) => rows.map((r) => r.getAttribute('data-pg-id')));
+  const statusLine = (page: Page) => page.textContent(root + ' .pg-status');
+
+  // desktop
+  let context = await browser.newContext({ viewport: { width: 1200, height: 900 }, colorScheme: 'light' });
+  let page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  watch(page);
+  await page.goto(url + 'enhanced?page=2');
+  await page.waitForSelector(root + ' tbody tr[data-pg-id]');
+  check((await statusLine(page)) === '21–40 of 133', 'the printed page 2 is taken over: 21–40 of 133');
+  check(asked.length === 0, 'nothing is asked for the printed page (' + asked.join(' ') + ')');
+  const ids = await printedIds(page);
+  check(ids.length === 20 && JSON.stringify(await shownIds(page)) === JSON.stringify(ids), 'the web table shows the rows PHP printed, in order');
+  check(await page.$eval('table#invoices', (t) => (t as HTMLElement).hidden && getComputedStyle(t).display === 'none'), 'the printed table is hidden');
+  check(await page.$$eval('[data-pg-for="invoices"]', (els) => els.length === 2 && els.every((e) => getComputedStyle(e).display === 'none')), 'the printed search form and pager are hidden');
+  check((await page.getAttribute(root + ' [aria-current="page"]', 'data-pg-key')) === 'page-2', 'the pager marks page 2');
+  check(((await page.textContent(root + ' tbody tr[data-pg-id] .badge')) ?? '').length > 0, 'the status badge is drawn by the page script');
+  await axe(page, 'printed table taken over');
+  if (shots) await page.screenshot({ path: join(shots, name + '-printed.png'), fullPage: true });
+
+  await page.click(root + ' [data-pg-key="next"]');
+  await busy(page);
+  check(JSON.stringify(asked) === JSON.stringify(['page=3']), 'Next asks PHP for page 3 only');
+  check((await statusLine(page)) === '41–60 of 133' && page.url().endsWith('/enhanced?page=3'), 'page 3 is shown and in the address');
+  await page.click(root + ' th[data-pg-col="amount"] button');
+  await busy(page);
+  check(asked[1] === 'sort=amount', 'sorting asks PHP with the new order from page 1 (' + asked[1] + ')');
+  await page.focus(root + ' input[type="search"]');
+  await page.keyboard.type('kopi');
+  await page.waitForFunction(() => location.search.includes('q=kopi'));
+  await busy(page);
+  const clients = await page.$$eval('.pg-root tbody tr[data-pg-id] td:nth-of-type(2)', (c) => c.map((x) => x.textContent));
+  check(clients.length > 0 && clients.every((c) => c === 'Kopi Pagi Nusantara'), 'search asks PHP and finds only the matching client');
+  await page.goBack();
+  await page.waitForFunction(() => !location.search.includes('q='));
+  await busy(page);
+  check((await statusLine(page)) === '1–20 of 133', 'Back shows the view before the search');
+  asked.length = 0;
+  await page.reload();
+  await page.waitForSelector(root + ' tbody tr[data-pg-id]');
+  check(asked.length === 0 && JSON.stringify(await shownIds(page)) === JSON.stringify(await printedIds(page)), 'a reload is printed by PHP for the same view and asks nothing');
+
+  // the JSON fails: Try again and a link to the same view as the printed page
+  await page.route('**/api/invoices*', (r) => r.abort());
+  await page.click(root + ' [data-pg-key="next"]');
+  await page.waitForSelector(root + ' .pg-error:not([hidden]) a[data-pg-key="plain-page"]');
+  await axe(page, 'printed table, failed load');
+  await page.click(root + ' a[data-pg-key="plain-page"]');
+  await page.waitForURL(/page=2/);
+  await page.waitForSelector(root + ' tbody tr[data-pg-id]');
+  check((await statusLine(page)) === '21–40 of 133', 'the link opens the same view, printed by PHP, while the JSON still fails');
+  check(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors.join('; ') : ''));
+  await context.close();
+
+  // phone size, with touch: cards over the printed page
+  asked.length = 0;
+  context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name === 'chromium', colorScheme: 'light' });
+  page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  watch(page);
+  await page.goto(url + 'enhanced');
+  await page.waitForFunction(() => document.querySelector('.pg-root')?.getAttribute('data-pg-layout') === 'cards' && document.querySelectorAll('.pg-root ul.pg-cards > li').length === 20);
+  check(asked.length === 0, 'as cards, nothing is asked for the printed first page (' + asked.join(' ') + ')');
+  check((await statusLine(page)) === '20 of 133', 'twenty cards: 20 of 133');
+  await page.tap(root + ' [data-pg-key="show-more"]');
+  await page.waitForFunction(() => document.querySelectorAll('.pg-root ul.pg-cards > li').length === 40);
+  await busy(page);
+  check(JSON.stringify(asked) === JSON.stringify(['page=2']), 'Show more asks PHP for page 2 only');
+  check((await statusLine(page)) === '40 of 133', 'forty cards: 40 of 133');
+  check((await smallTargets(page)).length === 0, 'every tap target is at least 44 by 44 px');
+  await axe(page, 'printed table as cards');
+  if (shots) await page.screenshot({ path: join(shots, name + '-printed-phone.png') });
+  check(errors.length === 0, 'no script errors as cards' + (errors.length ? ': ' + errors.join('; ') : ''));
+  await context.close();
+
+  // JavaScript off: the printed table and its links work
+  context = await browser.newContext({ viewport: { width: 1200, height: 900 }, javaScriptEnabled: false });
+  page = await context.newPage();
+  await page.goto(url + 'enhanced');
+  check(await page.isVisible('table#invoices'), 'with JavaScript off the printed table shows');
+  await page.click('nav[data-pg-for="invoices"] a:text-is("2")');
+  await page.waitForURL(/page=2/);
+  check(((await page.textContent('table#invoices caption')) ?? '').includes('21–40 of 133'), 'its pager link opens page 2, printed by PHP');
+  await page.fill('form[data-pg-for="invoices"] input[name="q"]', 'kopi');
+  await page.click('form[data-pg-for="invoices"] button[type="submit"]');
+  await page.waitForURL(/q=kopi/);
+  const plain = await page.$$eval('table#invoices tbody td:nth-of-type(1)', (c) => c.map((x) => x.textContent));
+  check(plain.length > 0 && plain.every((c) => c === 'Kopi Pagi Nusantara'), 'its search form works without JavaScript');
+  await context.close();
+}
+
 const out = buildDemo();
 void out;
 const served = await serveDemo(0);
+const php = await servePhp();
+if (!php) {
+  if (process.env.PLAIDGRID_REQUIRE_PHP === '1') throw new Error('PHP with pdo_sqlite is needed for the printed-table run');
+  console.log('skipped: the printed-table run needs PHP with pdo_sqlite');
+}
 try {
   for (const name of wanted) {
     const engine = engines[name];
@@ -331,12 +471,14 @@ try {
     try {
       await run(name, browser, served.url);
       await phone(name, browser, served.url);
+      if (php) await printed(name, browser, php.url);
     } finally {
       await browser.close();
     }
   }
 } finally {
   await served.close();
+  if (php) php.close();
 }
 console.log(failures === 0 ? 'all browser checks pass' : failures + ' browser checks failed');
 if (failures) process.exit(1);

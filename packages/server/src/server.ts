@@ -175,6 +175,21 @@ export function pagination(query: ServerQuery, total: number | bigint | string):
   return { page, pages, perPage, total: count, from, to, window: pageWindow(page, pages) };
 }
 
+/**
+ * The attributes that let the web table's enhance() take over a table this page printed while the server keeps the paging:
+ * where the JSON is (src), how many rows match, and the printed page's query (moved to the last page past the end, as
+ * pagination() does). Escaped for HTML, ready to print inside the <table> tag.
+ */
+export function enhanceAttributes(query: ServerQuery, total: number | bigint | string, src: string): string {
+  const pager = pagination(query, total);
+  const printed = writeQuery(query.table, { ...query.state, page: pager.page });
+  return 'data-pg-src="' + escapeHtml(src) + '" data-pg-total="' + pager.total + '" data-pg-query="' + escapeHtml(printed) + '"';
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#039;'));
+}
+
 // ---------------------------------------------------------------------------------------------------------------- helpers
 
 const COMPARE = { gt: '>', gte: '>=', lt: '<', lte: '<=' } as const;

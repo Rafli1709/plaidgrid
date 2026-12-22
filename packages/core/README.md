@@ -15,6 +15,7 @@ const table = createTable({
   source: localRows(invoices),                    // or remoteRows({ load: (query, signal) => fetch(...).then(r => r.json()) })
   locale: 'id-ID',
   query: location.search,                         // optional starting state
+  // answer: { rows, total, page, perPage },      // server rows only: the starting page is already on screen, so it is not asked for
 });
 
 table.subscribe((view) => render(view));
@@ -46,6 +47,8 @@ history.replaceState(null, '', '?' + table.toQuery());
 | `destroy()` | Drops listeners and aborts a running load |
 
 `readQuery(spec, input)` and `writeQuery(spec, state)` read and write the query format on their own, for the server adapters.
+
+With server rows, `answer` gives the server's answer for the starting state when it is already on the page (a table a PHP page printed, which `enhance()` in `@plaidgrid/dom` takes over). The table shows it at once and asks for nothing until the state changes. A change that only needs pages the table already holds asks for nothing either: the same query again (as an address read at start can give), or switching between `'pages'` and `'more'` paging over the same rows. A load still running for another state is then dropped.
 
 A wrong value from a visitor (in the address, a saved state or a setter) is never thrown: it is left out and shown in `view().problems` as `{ param, code, reason }`. A programming mistake (an unknown column or filter name) throws.
 

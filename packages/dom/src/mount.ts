@@ -64,6 +64,9 @@ export interface MountOptions<Row> {
   layout?: Layout | 'auto';
   /** The heading level of each card's title, to fit the page's own headings. Default 3. */
   cardHeading?: 2 | 3 | 4 | 5 | 6;
+  /** A link shown beside Try again when a load fails, to the same view as a page the server prints itself. `true` links to
+   *  this page with the table's query in its address (other parameters kept); a function gets the query and returns the link. */
+  fallbackLink?: boolean | ((query: string) => string);
 }
 
 export interface Mounted<Row> {
@@ -205,6 +208,8 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   const errorText = h('p', null, t.error);
   const retry = button(t.retry, 'retry');
   const errorBox = h('div', { class: 'pg-error', role: 'alert', hidden: '' }, errorText, retry);
+  const plainLink = options.fallbackLink ? part(h('a', { 'data-pg-key': 'plain-page', href: '' }, t.plainPage), 'button', 'pg-plain') : null;
+  if (plainLink) errorBox.append(plainLink);
 
   const statusEl = part(h('p', { 'aria-live': 'polite', 'aria-atomic': 'true' }), 'status', 'pg-status');
   const sizeId = uid();
@@ -806,6 +811,13 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     });
     return out;
   }
+  /** This page's address with the table's query in it, other parameters kept. */
+  function addressFor(q: string): string {
+    if (!win) return '?' + q;
+    const rest = withoutTable(new URLSearchParams(win.location.search)).toString();
+    const both = [rest, q].filter((x) => x !== '').join('&');
+    return win.location.pathname + (both ? '?' + both : '') + win.location.hash;
+  }
   function writeAddress(): void {
     if (!win) return;
     const q = table.toQuery();
@@ -823,9 +835,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     const searchOnly = before.toString() === after.toString();
     const replace = searchOnly && typing;
     typing = searchOnly;
-    const rest = withoutTable(new URLSearchParams(win.location.search)).toString();
-    const both = [rest, q].filter((x) => x !== '').join('&');
-    const url = win.location.pathname + (both ? '?' + both : '') + win.location.hash;
+    const url = addressFor(q);
     try {
       if (replace) win.history.replaceState(win.history.state, '', url);
       else win.history.pushState(win.history.state, '', url);
@@ -943,6 +953,10 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     cardList.setAttribute('aria-busy', busy ? 'true' : 'false');
     element.classList.toggle('pg-busy', busy);
     errorBox.hidden = view.status !== 'error';
+    if (plainLink && view.status === 'error') {
+      const q = table.toQuery();
+      plainLink.setAttribute('href', typeof options.fallbackLink === 'function' ? options.fallbackLink(q) : addressFor(q));
+    }
     statusEl.textContent = statusText(view);
     renderSelection(view);
     renderPager(view);

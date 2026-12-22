@@ -4,6 +4,6 @@
 export { mount } from './mount.ts';
 export type { Mounted, MountOptions, Part } from './mount.ts';
 export { enhance } from './enhance.ts';
-export type { EnhanceOptions, PrintedRow } from './enhance.ts';
+export type { EnhanceOptions, PrintedRow, PrintedServer } from './enhance.ts';
 export { en, id, pickMessages } from './messages.ts';
 export type { Messages } from './messages.ts';

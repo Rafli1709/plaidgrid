@@ -2,7 +2,7 @@
 
 The ready-made web table of plaidgrid. It draws a `@plaidgrid/core` table as real HTML with no framework, so it works in a PHP page, a React app, Electron and Tauri. It is read-only in v1 and follows the W3C table pattern, not the grid pattern, so normal Tab order and a screen reader's table commands work. Below a width you choose it shows each row as a card instead, from the same core table and the same state.
 
-Status: 0.x, not published. The wide table and the phone card view are built. The React wrapper and upgrading a server-paged printed table come in later steps.
+Status: 0.x, not published. The wide table, the phone card view and upgrading a printed table, also one the server paged, are built. The React wrapper comes in a later step.
 
 ```ts
 import { createTable, defineTable, localRows } from '@plaidgrid/core';
@@ -22,7 +22,7 @@ const ui = mount(document.querySelector('#invoices'), table, {
   cardBelow: 640,                                   // cards below 640 px of the element's width (the default)
 });
 
-// 2. Upgrade a <table> a PHP page already printed
+// 2. Upgrade a <table> a PHP page already printed: all its rows, or one page the server paged (data-pg-src on the table)
 enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
 ```
 
@@ -46,6 +46,7 @@ enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
 | `cardBelow` | `640` | Cards replace the table when the element is narrower than this many px; `0` turns cards off |
 | `layout` | `'auto'` | `'table'` or `'cards'` forces one; `'auto'` follows the width |
 | `cardHeading` | `3` | The heading level of each card's title (2 to 6), to fit the page's own headings |
+| `fallbackLink` | `false` (`true` under `enhance` with server paging) | When a load fails, a link beside Try again to the same view as a page the server prints. `true` links to this page with the table's query in its address (other parameters kept); a function gets the query and returns the link |
 
 `mount` returns `{ table, element, layout(), destroy() }`; `layout()` says which layout is on screen. `destroy()` drops its listeners and empties the element; the core table stays as it was.
 
@@ -87,7 +88,42 @@ Cell text is always set as text, never as HTML. A render function returns a DOM 
 
 ## Upgrading a printed table: `enhance(table, options)`
 
-Each `<th>` in the last head row names its column with `data-pg-col`; a column without it (an Actions column) is left out. Each body `<tr>` has `data-pg-id`. A cell's value is its `data-pg-value` when given (a raw number or `YYYY-MM-DD` beside formatted text), else its text; a `bool` reads `1`, `true`, `yes`, `on` and `0`, `false`, `no`, `off`. The printed cell's own content, such as a link, stays on screen. The printed table is hidden, not removed, and `destroy()` brings it back. An unknown `data-pg-col` throws. Taking over a server-paged table's pager links waits for the PHP adapter step.
+Each `<th>` in the last head row names its column with `data-pg-col`; a column without it (an Actions column) is left out. Each body `<tr>` has `data-pg-id`. A cell's value is its `data-pg-value` when given (a raw number or `YYYY-MM-DD` beside formatted text), else its text; a `bool` reads `1`, `true`, `yes`, `on` and `0`, `false`, `no`, `off`. An unknown `data-pg-col` throws. `enhance` takes every option of `mount`, plus `spec`, `locale` and these:
+
+| Option | What it does |
+|---|---|
+| `caption` | Defaults to the printed `<caption>`'s text |
+| `server` | The server paged the table: `{ url?, load?, total?, query? }`. On by itself when the `<table>` has `data-pg-src` |
+| `replaces` | More printed parts the web table takes the place of. Elements with `data-pg-for="<the table's id>"`, such as the printed pager and search form, are found by themselves |
+
+The printed table and the parts it replaces are hidden (with `display: none` inline too, as a page's own CSS can beat the `hidden` attribute) only once the web table is drawn, so if `mount` throws the printed page stays as it was. `destroy()` brings them all back as they were.
+
+### All the rows printed
+
+When the page printed every row, sorting, search, filters and paging work in the page. The printed cell's own content, such as a link, stays on screen.
+
+### One page printed, the server paging
+
+When the server printed one page and links to the others (the PHP adapter's `pagination()`), the `<table>` says where its JSON is, so every later change asks the server instead, one page at a time:
+
+| Attribute (or `server` field) | What it gives |
+|---|---|
+| `data-pg-src` (`url`) | The address that answers in response format v1; the query is added after `?` (or `&`). It is asked with `fetch`, same-origin credentials and `Accept: application/json`. `load(query, signal)` replaces it, for extra headers or another client |
+| `data-pg-total` (`total`) | How many rows match the printed query. With it, the printed page is shown at once and **not asked for again**; without it, the printed page is asked for once |
+| `data-pg-query` (`query`) | The printed page's query as the adapter wrote it. Defaults to the page's address. A page past the end counts as the last page, as the adapter printed it |
+
+The PHP adapter's `$query->enhanceAttributes($total, '/api/invoices')` and the Node adapter's `enhanceAttributes(query, total, src)` print all three, escaped. Then:
+
+- **Table and cards both work.** Under cards, the printed first page is the first cards with nothing asked, and Show more asks for the next page only. A printed later page asks for the pages before it, so the cards start at the first row. Switching between table and cards over pages already held asks for nothing.
+- **The address.** With `syncUrl`, the address is set to the printed page's query first (without a new history entry), so reading it at mount asks for nothing; each later change is a history entry as usual, and a reload is printed by the server for the same view.
+- **Cells.** Later pages come as JSON, so a printed cell's own markup is not kept on any page, and every page looks the same: give `render` (a link, a badge) to draw a cell from its value. Print every column the web table can show, else the printed rows show those cells empty.
+- **If the script fails.** With JavaScript off, or before the script runs, the printed table, its pager links and its search form work as they are. If a load fails, the error shows Try again and a link, "Open this view as a plain page", to this page with the table's query, which the server prints (`fallbackLink`).
+
+```html
+<form method="get" data-pg-for="invoices">…</form>
+<table id="invoices" data-pg-src="/api/invoices" data-pg-total="133" data-pg-query="status=late&amp;page=2">…</table>
+<nav aria-label="Pages" data-pg-for="invoices">…</nav>
+```
 
 ## Look
 
@@ -95,7 +131,7 @@ Each `<th>` in the last head row names its column with `data-pg-col`; a column w
 
 ## Tests
 
-- `npm test` runs the unit tests in happy-dom with Node's own test runner, the same runner as the core: markup and ARIA, sorting by mouse and keyboard, search timing, selection, filters, columns, paging and focus, server loading and errors, the address and Back, both languages, cell safety and `enhance`. `cards.test.ts` covers the card view: where each field goes, the switch by width, Show more and its focus, both sheets, selection, row activation, server rows and Indonesian.
-- `npm run browser` builds the demo and runs it in real Chromium, Firefox and WebKit through Playwright: keyboard only (Tab, Enter, Shift+Enter, Space), focus, the address and Back, the sticky header, loading and errors, and an axe-core check (WCAG 2.2 AA and best practice) in light and dark, with each menu open, in Indonesian and in the error state. A second run opens the demo at phone size (390 by 844, with touch): the cards, 44 px tap targets, Show more by tap and its focus, the More disclosure, both sheets with axe checks, Escape, dark, Indonesian, the real Node server behind the cards, and turning sideways back into the table. It needs `npx playwright install chromium firefox webkit` once.
+- `npm test` runs the unit tests in happy-dom with Node's own test runner, the same runner as the core: markup and ARIA, sorting by mouse and keyboard, search timing, selection, filters, columns, paging and focus, server loading and errors, the address and Back, both languages, cell safety and `enhance`. `enhance-server.test.ts` covers a printed table the server paged: nothing asked for the printed page, the pager, sorting and search asking the server, cards and Show more, the attributes and options, the address past the end, a failed load and its link, a failed mount and `destroy`. `cards.test.ts` covers the card view: where each field goes, the switch by width, Show more and its focus, both sheets, selection, row activation, server rows and Indonesian.
+- `npm run browser` builds the demo and runs it in real Chromium, Firefox and WebKit through Playwright: keyboard only (Tab, Enter, Shift+Enter, Space), focus, the address and Back, the sticky header, loading and errors, and an axe-core check (WCAG 2.2 AA and best practice) in light and dark, with each menu open, in Indonesian and in the error state. A second run opens the demo at phone size (390 by 844, with touch): the cards, 44 px tap targets, Show more by tap and its focus, the More disclosure, both sheets with axe checks, Escape, dark, Indonesian, the real Node server behind the cards, and turning sideways back into the table. A third run starts the PHP demo server and opens `/enhanced`, where the web table takes over the table PHP printed: nothing asked at load as table or as cards, Next, sorting, search and Show more each asking PHP for one page, Back, a reload, axe checks, a failed load and its plain-page link, and the page with JavaScript off (pager link and search form). It needs PHP with pdo_sqlite, and is skipped without it unless `PLAIDGRID_REQUIRE_PHP=1`, as in CI. It needs `npx playwright install chromium firefox webkit` once.
 
 The spec asked for Vitest; the tests use Node's runner instead, like the core, so the repo keeps one test tool.
