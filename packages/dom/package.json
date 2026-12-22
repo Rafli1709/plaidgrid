@@ -1,18 +1,65 @@
 {
   "name": "@plaidgrid/dom",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "The ready-made web table of plaidgrid: real HTML with no framework, on top of @plaidgrid/core.",
+  "keywords": [
+    "table",
+    "datatable",
+    "data-table",
+    "grid",
+    "pagination",
+    "filter",
+    "sort",
+    "search",
+    "html",
+    "table-component",
+    "responsive",
+    "accessibility",
+    "progressive-enhancement"
+  ],
   "license": "MIT",
+  "author": "Rafli (https://github.com/Rafli1709)",
+  "homepage": "https://github.com/Rafli1709/plaidgrid/tree/main/packages/dom#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rafli1709/plaidgrid.git",
+    "directory": "packages/dom"
+  },
+  "bugs": {
+    "url": "https://github.com/Rafli1709/plaidgrid/issues"
+  },
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./plaidgrid.css": "./plaidgrid.css"
   },
-  "files": ["src", "plaidgrid.css"],
-  "engines": { "node": ">=20" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "plaidgrid.css",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/build.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
-    "@plaidgrid/core": "0.0.0"
+    "@plaidgrid/core": "^0.1.0"
   }
 }

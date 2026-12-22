@@ -1,0 +1,6 @@
+# GitHub Pages builds this folder with Jekyll. The playground is added by .github/workflows/pages.yml.
+title: plaidgrid
+description: A free MIT table for the web, phones and servers.
+markdown: kramdown
+exclude:
+  - README.md

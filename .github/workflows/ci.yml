@@ -71,7 +71,7 @@ jobs:
           extensions: mbstring, pdo_sqlite, pdo_mysql, pdo_pgsql
           coverage: none
       - run: npm ci
-      - run: node --test "packages/server/test/**/*.test.ts"
+      - run: node --conditions=source --test "packages/server/test/**/*.test.ts"
       - run: php packages/php/tests/run.php
   browser:
     runs-on: ubuntu-latest

@@ -1,0 +1,39 @@
+name: docs site
+# Builds docs/ with Jekyll and adds the demo as a playground at /playground/, then deploys it to GitHub Pages.
+# It runs only when started by hand (Actions > docs site > Run workflow), and only after Pages is turned on in the repo's
+# settings with "GitHub Actions" as the source. See RELEASING.md.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run docs:playground
+      - uses: actions/configure-pages@v5
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+      - run: sudo cp -r demo/playground _site/playground
+      - uses: actions/upload-pages-artifact@v3
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

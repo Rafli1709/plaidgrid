@@ -3,3 +3,5 @@ node_modules/
 .DS_Store
 demo/build/
 __pycache__/
+packages/*/dist/
+demo/playground/

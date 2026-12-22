@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Size budgets: each package's source with the types stripped and comments removed, gzipped. The core must stay under 15 kB;
-// the web table under 25 kB with its CSS. This is an upper bound of what a bundler ships (it also minifies); the real bundle
-// check comes with the release work.
+// the web table under 25 kB with its CSS. This is an upper bound of what a bundler ships, since a bundler also minifies.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

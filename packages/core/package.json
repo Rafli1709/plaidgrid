@@ -1,12 +1,54 @@
 {
   "name": "@plaidgrid/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "The headless core of plaidgrid: table definition, state, sorting, search, filters, paging, selection, query format and CSV.",
+  "keywords": [
+    "table",
+    "datatable",
+    "data-table",
+    "grid",
+    "pagination",
+    "filter",
+    "sort",
+    "search",
+    "headless"
+  ],
   "license": "MIT",
+  "author": "Rafli (https://github.com/Rafli1709)",
+  "homepage": "https://github.com/Rafli1709/plaidgrid/tree/main/packages/core#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rafli1709/plaidgrid.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/Rafli1709/plaidgrid/issues"
+  },
   "type": "module",
   "sideEffects": false,
-  "exports": { ".": "./src/index.ts" },
-  "files": ["src"],
-  "engines": { "node": ">=20" }
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/build.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

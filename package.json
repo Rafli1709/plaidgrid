@@ -10,15 +10,18 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"packages/*/test/**/*.test.ts\"",
+    "test": "node --conditions=source --test \"packages/*/test/**/*.test.ts\"",
     "cases": "python3 -I spec/tools/make_cases.py --check",
     "typecheck": "tsc -p tsconfig.json",
     "size": "node scripts/size.ts",
-    "check": "npm run cases && npm run typecheck && npm test && npm run size",
-    "demo": "node scripts/demo.ts serve",
-    "demo:php": "node scripts/demo.ts && php -S 127.0.0.1:5174 -t demo/build demo/php/router.php",
-    "demo:build": "node scripts/demo.ts",
-    "browser": "node scripts/browser-check.ts",
+    "build": "node scripts/build.ts",
+    "dist:check": "node scripts/dist-check.ts",
+    "check": "npm run cases && npm run typecheck && npm test && npm run size && npm run dist:check",
+    "demo": "node --conditions=source scripts/demo.ts serve",
+    "demo:php": "node --conditions=source scripts/demo.ts && php -S 127.0.0.1:5174 -t demo/build demo/php/router.php",
+    "demo:build": "node --conditions=source scripts/demo.ts",
+    "docs:playground": "node --conditions=source scripts/demo.ts playground",
+    "browser": "node --conditions=source scripts/browser-check.ts",
     "test:php": "php packages/php/tests/run.php"
   },
   "devDependencies": {
@@ -28,5 +31,6 @@
     "pg": "8.23.1",
     "playwright": "1.66.1",
     "typescript": "6.0.3"
-  }
+  },
+  "description": "The plaidgrid workspace: the core, the web table and the server adapters."
 }

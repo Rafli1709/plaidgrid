@@ -2,7 +2,8 @@
 // Builds the demo into demo/build with no bundler: every .ts file has its types stripped (Node's own stripper) and its
 // imports pointed at the built files. `node scripts/demo.ts` builds; `node scripts/demo.ts serve` also serves it on
 // http://localhost:5173 (PORT to change), for this computer only, with a real server at /api/invoices: the Node adapter
-// (@plaidgrid/server) answering from the 133 invoices in an SQLite database in memory (node:sqlite).
+// (@plaidgrid/server) answering from the 133 invoices in an SQLite database in memory (node:sqlite). `node scripts/demo.ts
+// playground` builds the copy for the docs site into demo/playground, without the real server choice.
 
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -29,12 +30,24 @@ function compile(from: string, to: string, packages: Record<string, string>): vo
   }
 }
 
-export function buildDemo(): string {
+/**
+ * Builds the demo into `to`. `playground` builds the copy for the docs site, which has no server behind it: the "real server"
+ * choice is left out, so the page offers rows in the page and the stand-in server.
+ */
+export function buildDemo(to: string = out, playground = false): string {
+  const out = to;
   rmSync(out, { recursive: true, force: true });
   compile(join(root, 'packages', 'core', 'src'), join(out, 'core'), {});
   compile(join(root, 'packages', 'dom', 'src'), join(out, 'dom'), { '@plaidgrid/core': '../core/index.js' });
   compile(join(root, 'demo'), out, { '@plaidgrid/core': './core/index.js', '@plaidgrid/dom': './dom/index.js' });
   for (const file of ['index.html', 'demo.css']) copyFileSync(join(root, 'demo', file), join(out, file));
+  if (playground) {
+    const page = join(out, 'index.html');
+    const html = readFileSync(page, 'utf8');
+    const without = html.replace(/^\s*<label><input type="radio" name="data" value="api">.*\n/m, '');
+    if (without === html) throw new Error('the playground build could not find the real server choice in demo/index.html');
+    writeFileSync(page, without);
+  }
   copyFileSync(join(root, 'packages', 'dom', 'plaidgrid.css'), join(out, 'plaidgrid.css'));
   // The same definition and rows for the PHP demo server (demo/php), so both servers answer from identical data.
   writeFileSync(join(out, 'invoices.table.json'), JSON.stringify(invoicesSpec, null, 2) + '\n');
@@ -93,7 +106,7 @@ export function serveDemo(port: number): Promise<{ url: string; close: () => Pro
 }
 
 if (import.meta.main) {
-  const dir = buildDemo();
+  const dir = process.argv[2] === 'playground' ? buildDemo(join(root, 'demo', 'playground'), true) : buildDemo();
   console.log('demo built in ' + dir);
   if (process.argv[2] === 'serve') {
     const { url } = await serveDemo(Number(process.env.PORT ?? 5173));

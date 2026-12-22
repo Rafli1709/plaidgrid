@@ -4,7 +4,7 @@ The headless core of plaidgrid. It takes a table definition and a source of rows
 
 No runtime dependencies. ES2020, no enums or namespaces, `.ts` import endings, and no `Buffer`, `fs`, `process`, `window` or `document` in its source (a test checks this), so it runs unchanged in browsers, Node 20+, Bun, Deno and Hermes.
 
-Status: 0.x, not published. The web table (`@plaidgrid/dom`), its phone card view and the server adapters are built on it.
+Version 0.1.0. The web table (`@plaidgrid/dom`), its phone card view and the server adapters are built on it. Install with `npm install @plaidgrid/core`; docs at [`docs/`](https://github.com/Rafli1709/plaidgrid/blob/main/docs/index.md).
 
 ```ts
 import { defineTable, createTable, localRows, remoteRows } from '@plaidgrid/core';
@@ -69,7 +69,7 @@ interface View<Row> {
 }
 ```
 
-Beyond the spec's view, `headers` also carry `sortable`, `kind`, `width` and `priority`, and each row carries `selected`, because the web table and the card view need them.
+`headers` carry `sortable`, `kind`, `width` and `priority`, and each row carries `selected`, because the web table and the card view need them.
 
 ## Tests
 
