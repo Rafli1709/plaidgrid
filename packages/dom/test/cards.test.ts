@@ -25,8 +25,13 @@ function fakeResize(win: unknown) {
       disconnected++;
     }
   };
+  const frame = () => new Promise<void>((done) => (win as { requestAnimationFrame: (fn: () => void) => void }).requestAnimationFrame(() => done()));
   return {
-    resize: (width: number) => callbacks.forEach((cb) => cb([{ contentRect: { width } }])),
+    /** Reports the new width, then waits a frame: the table switches in the frame after the report. */
+    resize: async (width: number) => {
+      callbacks.forEach((cb) => cb([{ contentRect: { width } }]));
+      await frame();
+    },
     get disconnected() {
       return disconnected;
     },
@@ -127,7 +132,7 @@ test('cards use the core\'s more paging: Show more adds the next page and the fi
   assert.equal(host.querySelectorAll('ul.pg-cards > li')[39].getAttribute('aria-posinset'), '40');
 });
 
-test('the switch follows the container width: cards below 640 px, the table again above, and the state is kept', () => {
+test('the switch follows the container width: cards below 640 px, the table again above, and the state is kept', async () => {
   const { host, win } = page();
   const rs = fakeResize(win);
   const table = peopleTable();
@@ -138,7 +143,7 @@ test('the switch follows the container width: cards below 640 px, the table agai
   table.setFilter('status', ['active', 'away']);
   const first = table.view().rows[0].id;
   table.select([first]);
-  rs.resize(500);
+  await rs.resize(500);
   assert.equal(ui.layout(), 'cards');
   assert.equal(table.view().paging, 'more');
   assert.ok(visible($(host, 'ul.pg-cards')) && !visible($(host, 'table')));
@@ -148,51 +153,51 @@ test('the switch follows the container width: cards below 640 px, the table agai
   assert.match($(host, '.pg-status').textContent ?? '', / of \d+ · 1 selected$/);
   assert.equal($(host, '[data-pg-key="filter-sheet"]').textContent, 'Filters (1)');
   // a little wider, still under 640: no change; then wide
-  rs.resize(630);
+  await rs.resize(630);
   assert.equal(ui.layout(), 'cards');
-  rs.resize(900);
+  await rs.resize(900);
   assert.equal(ui.layout(), 'table');
   assert.equal(table.view().paging, 'pages');
   assert.equal(host.querySelectorAll('ul.pg-cards > li').length, 0);
   assert.equal(table.toQuery(), 'q=a&status=active,away&sort=name');
   // just under 640 the table holds on for 16 px, so a scroll bar cannot flip it back and forth
-  rs.resize(630);
+  await rs.resize(630);
   assert.equal(ui.layout(), 'table');
-  rs.resize(620);
+  await rs.resize(620);
   assert.equal(ui.layout(), 'cards');
-  rs.resize(0);
+  await rs.resize(0);
   assert.equal(ui.layout(), 'cards', 'a width of 0 (not on screen) changes nothing');
   ui.destroy();
   assert.equal(rs.disconnected, 1);
 });
 
-test('the focus follows a row check box into the other layout', () => {
+test('the focus follows a row check box into the other layout', async () => {
   const { host, win, doc } = page();
   const rs = fakeResize(win);
   const table = peopleTable();
   mount(host, table, { caption: 'People' });
   const id = table.view().rows[2].id;
   $(host, 'tbody input[data-pg-key="select-' + id + '"]').focus();
-  rs.resize(400);
+  await rs.resize(400);
   assert.ok(doc.activeElement === $(host, 'article input[data-pg-key="select-' + id + '"]'));
   $(host, '[data-pg-key="sort-sheet"]').focus();
-  rs.resize(1000);
+  await rs.resize(1000);
   assert.ok(doc.activeElement === $(host, '[data-pg-key="search"]'), 'a control the table lacks hands the focus to the search box');
 });
 
-test('cardBelow: 0 turns cards off and leaves the core\'s paging alone; layout: table forces the table', () => {
+test('cardBelow: 0 turns cards off and leaves the core\'s paging alone; layout: table forces the table', async () => {
   const { host, win } = page();
   const rs = fakeResize(win);
   const table = createTable<Person>({ spec: defineTable(peopleSpec), source: localRows(people), paging: 'more' });
   const ui = mount(host, table, { caption: 'People', cardBelow: 0 });
-  rs.resize(300);
+  await rs.resize(300);
   assert.equal(ui.layout(), 'table');
   assert.equal(table.view().paging, 'more');
   assert.ok(visible($(host, '[data-pg-key="show-more"]')), 'a table under more paging gets Show more too');
   const other = page();
   const rs2 = fakeResize(other.win);
   const ui2 = mount(other.host, peopleTable(), { caption: 'People', layout: 'table' });
-  rs2.resize(300);
+  await rs2.resize(300);
   assert.equal(ui2.layout(), 'table');
   const third = page();
   const ui3 = mount(third.host, peopleTable(), { caption: 'People', layout: 'cards', cardBelow: 0 });
@@ -292,12 +297,12 @@ test('sorting from the sheet starts the cards again from the first page', () => 
   assert.equal($(host, '.pg-status').textContent, '10 of 40');
 });
 
-test('the filter sheet holds the filter form: Apply filters and closes it, closing without Apply puts the fields back', () => {
+test('the filter sheet holds the filter form: Apply filters and closes it, closing without Apply puts the fields back', async () => {
   const { host, doc, win } = page();
   const rs = fakeResize(win);
   const table = peopleTable();
   mount(host, table, { caption: 'People' });
-  rs.resize(360);
+  await rs.resize(360);
   const button = $(host, '[data-pg-key="filter-sheet"]');
   assert.equal(button.textContent, 'Filters');
   click(button);
@@ -318,7 +323,7 @@ test('the filter sheet holds the filter form: Apply filters and closes it, closi
   assert.equal(($(dialog, 'input[data-pg-key="filter-status-new"]') as HTMLInputElement).checked, false);
   assert.equal(table.toQuery(), 'status=left');
   // back to the table: the form goes back into its menu
-  rs.resize(1000);
+  await rs.resize(1000);
   assert.ok($(host, '.pg-filters').contains($(host, '.pg-filter-form')));
 });
 

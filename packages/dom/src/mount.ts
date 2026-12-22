@@ -906,14 +906,28 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   laidOut = true;
   if (!cardsOff) table.setPagingMode(current === 'cards' ? 'more' : 'pages');
   const Observer = win && typeof win.ResizeObserver === 'function' ? win.ResizeObserver : undefined;
-  if (!forced && cardBelow > 0 && Observer) {
-    // the container's width, not the screen's, so a table in a narrow side panel gets cards too
+  if (win && !forced && cardBelow > 0 && Observer) {
+    // The container's width, not the screen's, so a table in a narrow side panel gets cards too. Only a change of width counts,
+    // and the switch waits for the next frame: changing the layout inside the observer's callback changes the element's height,
+    // which browsers report as a "ResizeObserver loop" error.
+    let width = -1;
+    let frame: number | null = null;
+    const later = (fn: () => void): number => (typeof win.requestAnimationFrame === 'function' ? win.requestAnimationFrame(fn) : (win.setTimeout(fn, 16) as unknown as number));
     const observer = new Observer((entries) => {
       const last = entries[entries.length - 1];
-      if (last) switchTo(fits(last.contentRect.width));
+      if (!last || last.contentRect.width === width) return;
+      width = last.contentRect.width;
+      if (frame === null)
+        frame = later(() => {
+          frame = null;
+          switchTo(fits(width));
+        });
     });
     observer.observe(element);
-    cleanups.push(() => observer.disconnect());
+    cleanups.push(() => {
+      observer.disconnect();
+      if (frame !== null) (typeof win.cancelAnimationFrame === 'function' ? win.cancelAnimationFrame(frame) : win.clearTimeout(frame));
+    });
   }
 
   // ------------------------------------------------------------------ draw

@@ -154,6 +154,7 @@ function build(): void {
     render: { status: (cell) => badge(STATUS[lang][cell.text] ?? cell.text, cell.value) },
     onRowActivate: (row) => (said.textContent = t.opened + row.id),
     layout: layoutChoice,
+    cardHeading: 2, // the page's own heading is the h1 above
   });
 }
 
