@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["packages/core/src"]
+  "include": ["packages/core/src", "packages/dom/src", "demo/*.ts"]
 }

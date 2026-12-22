@@ -1,0 +1,18 @@
+{
+  "name": "@plaidgrid/dom",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The ready-made web table of plaidgrid: real HTML with no framework, on top of @plaidgrid/core.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./plaidgrid.css": "./plaidgrid.css"
+  },
+  "files": ["src", "plaidgrid.css"],
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@plaidgrid/core": "0.0.0"
+  }
+}

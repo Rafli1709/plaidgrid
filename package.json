@@ -14,9 +14,15 @@
     "cases": "python3 -I spec/tools/make_cases.py --check",
     "typecheck": "tsc -p tsconfig.json",
     "size": "node scripts/size.ts",
-    "check": "npm run cases && npm run typecheck && npm test && npm run size"
+    "check": "npm run cases && npm run typecheck && npm test && npm run size",
+    "demo": "node scripts/demo.ts serve",
+    "demo:build": "node scripts/demo.ts",
+    "browser": "node scripts/browser-check.ts"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
+    "happy-dom": "21.0.4",
+    "playwright": "1.66.1",
     "typescript": "6.0.3"
   }
 }

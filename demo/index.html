@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>plaidgrid demo: invoices</title>
+  <link rel="stylesheet" href="plaidgrid.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header>
+    <h1 data-text="title">plaidgrid demo: invoices</h1>
+    <p data-text="intro"></p>
+  </header>
+  <main>
+    <fieldset class="settings">
+      <legend data-text="settings">Demo settings</legend>
+      <label><span data-text="lang">Language</span>
+        <select id="lang"><option value="en">English</option><option value="id">Bahasa Indonesia</option></select>
+      </label>
+      <fieldset class="choice">
+        <legend data-text="data">Data</legend>
+        <label><input type="radio" name="data" value="local" checked> <span data-text="local">Rows in the page</span></label>
+        <label><input type="radio" name="data" value="server"> <span data-text="server">Stand-in server</span></label>
+      </fieldset>
+      <label><input type="checkbox" id="fail" disabled> <span data-text="fail">Make the next server load fail</span></label>
+      <button type="button" id="csv" data-text="csv">Download the matching rows as CSV</button>
+      <button type="button" id="show" data-text="picked">Show the selection</button>
+    </fieldset>
+    <div id="invoices"></div>
+    <p id="said" aria-live="polite"></p>
+    <pre id="picked" hidden></pre>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

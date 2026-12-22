@@ -1,0 +1,446 @@
+/* SPDX-License-Identifier: MIT */
+/* plaidgrid.css: the look of @plaidgrid/dom. Every rule sits under .pg (left out with unstyled: true) and reads the custom
+   properties below, so a project can restyle it without touching the rules. Logical properties keep right-to-left pages right. */
+
+.pg {
+  --pg-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pg-fg: #1c1f24;
+  --pg-bg: #ffffff;
+  --pg-muted: #5b6370;
+  --pg-border: #d9dde3;
+  --pg-accent: #2557c7;
+  --pg-row-hover: #f3f6fb;
+  --pg-selected: #e7eefc;
+  --pg-danger: #b42318;
+  --pg-gap: 0.75rem;
+  --pg-radius: 6px;
+  --pg-max-height: none;
+  font-family: var(--pg-font);
+  color: var(--pg-fg);
+  background: var(--pg-bg);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pg {
+    --pg-fg: #e6e8eb;
+    --pg-bg: #16181c;
+    --pg-muted: #a3abb8;
+    --pg-border: #3a3f47;
+    --pg-accent: #8fb0ff;
+    --pg-row-hover: #20242a;
+    --pg-selected: #1f2b45;
+    --pg-danger: #ff8a80;
+  }
+}
+
+.pg *,
+.pg *::before,
+.pg *::after {
+  box-sizing: border-box;
+}
+
+.pg .pg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pg :focus-visible {
+  outline: 2px solid var(--pg-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- toolbar */
+.pg .pg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--pg-gap);
+  margin-block-end: var(--pg-gap);
+}
+
+.pg .pg-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 16rem;
+}
+
+.pg .pg-input {
+  font: inherit;
+  color: inherit;
+  background: var(--pg-bg);
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  min-height: 2.25rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.5rem;
+}
+
+.pg .pg-search .pg-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.pg .pg-input[aria-invalid='true'],
+.pg [data-pg-invalid] {
+  border-color: var(--pg-danger);
+  outline: 1px solid var(--pg-danger);
+}
+
+.pg .pg-button,
+.pg summary {
+  font: inherit;
+  color: inherit;
+  background: var(--pg-bg);
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  min-height: 2.25rem;
+  min-width: 2.25rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+  cursor: pointer;
+}
+
+.pg .pg-button:hover,
+.pg summary:hover {
+  border-color: var(--pg-accent);
+}
+
+.pg .pg-button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pg .pg-primary {
+  background: var(--pg-accent);
+  border-color: var(--pg-accent);
+  color: var(--pg-bg);
+}
+
+.pg .pg-filters,
+.pg .pg-columns {
+  position: relative;
+}
+
+.pg summary {
+  display: inline-flex;
+  align-items: center;
+  list-style: none;
+}
+
+.pg summary::-webkit-details-marker {
+  display: none;
+}
+
+.pg summary::after {
+  content: '▾';
+  margin-inline-start: 0.4rem;
+  color: var(--pg-muted);
+}
+
+.pg details[open] > summary::after {
+  content: '▴';
+}
+
+.pg .pg-filter-form,
+.pg .pg-column-list {
+  position: absolute;
+  inset-inline-end: 0; /* the menus sit at the end of the toolbar, so they open toward the table */
+  z-index: 3;
+  margin-block-start: 0.25rem;
+  padding: var(--pg-gap);
+  background: var(--pg-bg);
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
+}
+
+.pg .pg-filter-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--pg-gap);
+  width: min(40rem, 90vw);
+}
+
+.pg .pg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.pg fieldset.pg-field {
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  padding: 0.5rem;
+}
+
+.pg .pg-field > label,
+.pg .pg-field legend {
+  color: var(--pg-muted);
+  font-size: 0.8125rem;
+}
+
+.pg .pg-checks label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+}
+
+.pg .pg-filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.pg .pg-column-list {
+  list-style: none;
+  min-width: 16rem;
+}
+
+.pg .pg-column-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+.pg .pg-column-list .pg-button {
+  padding-inline: 0.4rem;
+}
+
+/* ---------------------------------------------------------------- selection bar */
+.pg .pg-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: var(--pg-gap);
+  padding: 0.5rem var(--pg-gap);
+  background: var(--pg-selected);
+  border-radius: var(--pg-radius);
+}
+
+/* hidden parts stay hidden whatever display a rule gives them */
+.pg [hidden] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- table */
+.pg .pg-scroll {
+  overflow: auto;
+  max-height: var(--pg-max-height);
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+}
+
+.pg .pg-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.pg caption {
+  caption-side: top;
+  text-align: start;
+  font-weight: 600;
+  padding: 0.6rem var(--pg-gap);
+}
+
+.pg thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--pg-bg);
+  border-block-end: 1px solid var(--pg-border);
+  color: var(--pg-muted);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  text-align: start;
+  white-space: nowrap;
+  padding: 0.5rem var(--pg-gap);
+}
+
+.pg .pg-sort {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  margin: -0.25rem 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.75rem;
+  text-align: inherit;
+}
+
+.pg .pg-sort:hover,
+.pg th[aria-sort] .pg-sort {
+  color: var(--pg-fg);
+}
+
+.pg .pg-sort-icon {
+  font-size: 0.6875rem;
+  color: var(--pg-accent);
+}
+
+.pg tbody th,
+.pg tbody td {
+  padding: 0.5rem var(--pg-gap);
+  border-block-end: 1px solid var(--pg-border);
+  font-weight: normal;
+  text-align: start;
+  vertical-align: top;
+}
+
+.pg tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.pg tbody th {
+  font-weight: 600;
+}
+
+.pg .pg-align-end {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg thead th.pg-align-end {
+  text-align: end;
+}
+
+.pg .pg-align-center {
+  text-align: center;
+}
+
+.pg .pg-row:hover > * {
+  background: var(--pg-row-hover);
+}
+
+.pg .pg-row.pg-selected > * {
+  background: var(--pg-selected);
+}
+
+.pg .pg-select {
+  width: 2.75rem;
+  text-align: center;
+}
+
+.pg input[type='checkbox'] {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--pg-accent);
+  cursor: pointer;
+}
+
+.pg .pg-open {
+  font: inherit;
+  font-weight: 600;
+  color: var(--pg-accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pg .pg-empty td {
+  text-align: center;
+  color: var(--pg-muted);
+  padding: 2rem var(--pg-gap);
+}
+
+.pg.pg-busy tbody {
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+
+.pg .pg-error {
+  display: flex;
+  align-items: center;
+  gap: var(--pg-gap);
+  margin-block-start: var(--pg-gap);
+  padding: 0.5rem var(--pg-gap);
+  border: 1px solid var(--pg-danger);
+  border-radius: var(--pg-radius);
+  color: var(--pg-danger);
+}
+
+.pg .pg-error p {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- footer */
+.pg .pg-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pg-gap);
+  margin-block-start: var(--pg-gap);
+}
+
+.pg .pg-status {
+  margin: 0;
+  color: var(--pg-muted);
+  margin-inline-end: auto;
+}
+
+.pg .pg-size {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--pg-muted);
+}
+
+.pg .pg-pager ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg .pg-pager .pg-button {
+  padding-inline: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg .pg-pager [aria-current='page'] {
+  background: var(--pg-accent);
+  border-color: var(--pg-accent);
+  color: var(--pg-bg);
+  font-weight: 600;
+}
+
+.pg .pg-gap {
+  display: flex;
+  align-items: center;
+  padding-inline: 0.25rem;
+  color: var(--pg-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg.pg-busy tbody {
+    transition: none;
+  }
+}
