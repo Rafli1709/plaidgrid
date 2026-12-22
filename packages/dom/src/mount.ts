@@ -544,8 +544,12 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     const rest = withoutTable(new URLSearchParams(win.location.search)).toString();
     const both = [rest, q].filter((x) => x !== '').join('&');
     const url = win.location.pathname + (both ? '?' + both : '') + win.location.hash;
-    if (replace) win.history.replaceState(win.history.state, '', url);
-    else win.history.pushState(win.history.state, '', url);
+    try {
+      if (replace) win.history.replaceState(win.history.state, '', url);
+      else win.history.pushState(win.history.state, '', url);
+    } catch {
+      // a sandboxed frame can refuse to change its address; the table works the same without it
+    }
   }
   if (options.syncUrl && win) {
     table.fromQuery(win.location.search);

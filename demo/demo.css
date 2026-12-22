@@ -9,6 +9,8 @@ header p { margin: 0 0 1rem; max-width: 60rem; }
 .settings .choice { border: 0; padding: 0; margin: 0; display: flex; gap: 0.75rem; align-items: center; }
 .settings .choice legend { float: left; margin-inline-end: 0.5rem; }
 .settings select, .settings button { font: inherit; min-height: 2.25rem; }
+.settings button { color: inherit; background: transparent; border: 1px solid #8a919c; border-radius: 6px; padding: 0 0.75rem; cursor: pointer; }
+.settings button:hover { border-color: currentColor; }
 #invoices { --pg-max-height: 70vh; }
 .badge { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8125rem; border: 1px solid currentColor; }
 .badge-paid { color: #1d6b37; }
