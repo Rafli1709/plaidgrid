@@ -20,6 +20,59 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm run check
+  php:
+    # The PHP adapter on SQLite, on the oldest and newest PHP it supports. It needs no Composer packages.
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.1', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+      - run: php packages/php/tests/run.php
+  databases:
+    # Both adapters on MySQL 8 and PostgreSQL 16 as well as SQLite. A missing database fails the run here.
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: pg
+          MYSQL_DATABASE: plaidgrid
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ppg"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pg
+          POSTGRES_DB: plaidgrid
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PLAIDGRID_MYSQL: mysql://root:pg@127.0.0.1:3306/plaidgrid
+      PLAIDGRID_POSTGRES: postgres://postgres:pg@127.0.0.1:5432/plaidgrid
+      PLAIDGRID_REQUIRE_DBS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, pdo_mysql, pdo_pgsql
+          coverage: none
+      - run: npm ci
+      - run: node --test "packages/server/test/**/*.test.ts"
+      - run: php packages/php/tests/run.php
   browser:
     runs-on: ubuntu-latest
     steps:

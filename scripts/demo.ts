@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Builds the demo into demo/build with no bundler: every .ts file has its types stripped (Node's own stripper) and its
 // imports pointed at the built files. `node scripts/demo.ts` builds; `node scripts/demo.ts serve` also serves it on
-// http://localhost:5173 (PORT to change), for this computer only.
+// http://localhost:5173 (PORT to change), for this computer only, with a real server at /api/invoices: the Node adapter
+// (@plaidgrid/server) answering from the 133 invoices in an SQLite database in memory (node:sqlite).
 
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, extname, normalize } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+import { defineTable } from '@plaidgrid/core';
+import { readQuery, respond, sqlPieces } from '@plaidgrid/server';
+import { invoicesSpec, makeInvoices } from '../demo/invoices.ts';
 
 const root = join(import.meta.dirname, '..');
 const out = join(root, 'demo', 'build');
@@ -31,13 +36,43 @@ export function buildDemo(): string {
   compile(join(root, 'demo'), out, { '@plaidgrid/core': './core/index.js', '@plaidgrid/dom': './dom/index.js' });
   for (const file of ['index.html', 'demo.css']) copyFileSync(join(root, 'demo', file), join(out, file));
   copyFileSync(join(root, 'packages', 'dom', 'plaidgrid.css'), join(out, 'plaidgrid.css'));
+  // The same definition and rows for the PHP demo server (demo/php), so both servers answer from identical data.
+  writeFileSync(join(out, 'invoices.table.json'), JSON.stringify(invoicesSpec, null, 2) + '\n');
+  writeFileSync(join(out, 'invoices.json'), JSON.stringify(makeInvoices()) + '\n');
   return out;
 }
 
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+/** The demo's real server: /api/invoices answered by the Node adapter on SQLite, the way a Fastify or Express route would. */
+export function invoicesApi(): (queryText: string) => string {
+  const spec = defineTable(invoicesSpec);
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE invoices (no TEXT PRIMARY KEY, client TEXT, status TEXT, issued TEXT, due TEXT, amount NUMERIC, monthly INTEGER, note TEXT)');
+  const insert = db.prepare('INSERT INTO invoices VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  for (const i of makeInvoices()) insert.run(i.no, i.client, i.status, i.issued, i.due, i.amount, i.monthly ? 1 : 0, i.note === '' ? null : i.note);
+  return (queryText) => {
+    const query = readQuery(spec, queryText);
+    const sql = sqlPieces(spec, query, { dialect: 'sqlite' });
+    const where = sql.where ? ' WHERE ' + sql.where : '';
+    const { n } = db.prepare('SELECT COUNT(*) AS n FROM invoices' + where).get(...(sql.values as never[])) as { n: number };
+    const rows = db
+      .prepare('SELECT no, client, status, issued, due, amount, monthly, note FROM invoices' + where + ' ORDER BY ' + sql.orderBy + ' LIMIT ' + sql.limit + ' OFFSET ' + sql.offset)
+      .all(...(sql.values as never[])) as Record<string, unknown>[];
+    return JSON.stringify(respond(query, rows, n));
+  };
+}
+
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
 
 export function serveDemo(port: number): Promise<{ url: string; close: () => Promise<void> }> {
+  const api = invoicesApi();
   const server = createServer((req, res) => {
+    const [pathPart, ...rest] = (req.url ?? '/').split('?');
+    if (pathPart === '/api/invoices') {
+      // The raw query string, so repeated names reach the adapter as they were sent.
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(api(rest.join('?')));
+      return;
+    }
     const path = normalize(decodeURIComponent((req.url ?? '/').split('?')[0])).replace(/^(\.\.[/\\])+/, '');
     let file = join(out, path);
     if (!file.startsWith(out) || !existsSync(file)) {

@@ -16,12 +16,16 @@
     "size": "node scripts/size.ts",
     "check": "npm run cases && npm run typecheck && npm test && npm run size",
     "demo": "node scripts/demo.ts serve",
+    "demo:php": "node scripts/demo.ts && php -S 127.0.0.1:5174 -t demo/build demo/php/router.php",
     "demo:build": "node scripts/demo.ts",
-    "browser": "node scripts/browser-check.ts"
+    "browser": "node scripts/browser-check.ts",
+    "test:php": "php packages/php/tests/run.php"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
     "happy-dom": "21.0.4",
+    "mysql2": "3.27.0",
+    "pg": "8.23.1",
     "playwright": "1.66.1",
     "typescript": "6.0.3"
   }

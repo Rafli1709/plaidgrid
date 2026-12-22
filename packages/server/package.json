@@ -1,0 +1,13 @@
+{
+  "name": "@plaidgrid/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Node adapter of plaidgrid: reads the table query, checks every value and gives back the pieces of a SQL statement for MySQL, PostgreSQL and SQLite.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src"],
+  "engines": { "node": ">=20" },
+  "dependencies": { "@plaidgrid/core": "0.0.0" }
+}

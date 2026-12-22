@@ -41,7 +41,7 @@ The inputs of each case (its id, query, steps and tags) are written by hand in `
 | `accents` | Search, contains or starts that must ignore accents or non-ASCII capitals | A dialect whose collation does not, named in its skip file |
 | `collation` | Text order that depends on the database | Each dialect lists the ones it fails and why |
 
-Each implementation keeps a `cases.skip.json` with the case id and a one-line reason. Its test run fails if a skipped case passes, or if an entry names a case that does not exist, so the list cannot rot.
+Each implementation keeps a `cases.skip.json` with the case id and a one-line reason. Its test run fails if a skipped case passes, or if an entry names a case that does not exist, so the list cannot rot. The server adapters (`packages/server`, `packages/php`) keep one list per database dialect, plus an `all` entry that skips the `memory-only` tag; MySQL 8 with `utf8mb4_0900_ai_ci` skips nothing, SQLite and PostgreSQL 16 skip 5 cases each for their text order and accents.
 
 ## The rules the cases pin
 

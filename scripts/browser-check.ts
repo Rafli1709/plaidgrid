@@ -172,6 +172,16 @@ async function run(name: string, browser: Browser, url: string): Promise<void> {
   await page.waitForFunction(() => document.querySelector('#invoices table')?.getAttribute('aria-busy') === 'false');
   check((await status(page))?.startsWith('21–40'), 'Try again loads page 2');
 
+  // the real server: the Node adapter (@plaidgrid/server) at /api/invoices, on SQLite
+  await page.goto(url);
+  await page.check('input[name="data"][value="api"]');
+  await page.waitForFunction(() => document.querySelector('#invoices table')?.getAttribute('aria-busy') === 'false');
+  check((await status(page)) === '1–20 of 133', 'the Node adapter answers');
+  await page.click('#invoices [data-pg-key="next"]');
+  await page.waitForFunction(() => document.querySelector('#invoices table')?.getAttribute('aria-busy') === 'false');
+  check((await status(page))?.startsWith('21–40'), 'the Node adapter gives page 2');
+  await axe(page, 'real server');
+
   check(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors.join('; ') : ''));
   await context.close();
 }
