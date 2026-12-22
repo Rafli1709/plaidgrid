@@ -1,0 +1,929 @@
+{
+  "v": 1,
+  "table": "tables/people.table.json",
+  "data": "data/people.json",
+  "cases": [
+    {
+      "id": "sort.default-sort-newest-first",
+      "query": "",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.default-sort-written-is-dropped",
+      "query": "sort=-joined",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-int-asc",
+      "query": "sort=age",
+      "expect": {
+        "ids": [
+          18,
+          31,
+          10,
+          21,
+          8,
+          16,
+          3,
+          4,
+          34,
+          1
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=age"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-int-desc-empty-last",
+      "query": "sort=-age&page=4",
+      "expect": {
+        "ids": [
+          16,
+          8,
+          21,
+          10,
+          31,
+          18,
+          6,
+          14,
+          25,
+          40
+        ],
+        "total": 40,
+        "page": 4,
+        "perPage": 10,
+        "pages": 4,
+        "from": 31,
+        "to": 40,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=-age&page=4"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-int-asc-empty-last",
+      "query": "sort=age&page=4",
+      "expect": {
+        "ids": [
+          13,
+          20,
+          36,
+          27,
+          9,
+          30,
+          6,
+          14,
+          25,
+          40
+        ],
+        "total": 40,
+        "page": 4,
+        "perPage": 10,
+        "pages": 4,
+        "from": 31,
+        "to": 40,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=age&page=4"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-decimal-exact",
+      "query": "sort=score&per_page=25",
+      "expect": {
+        "ids": [
+          20,
+          2,
+          16,
+          27,
+          34,
+          7,
+          4,
+          17,
+          31,
+          40,
+          30,
+          10,
+          11,
+          25,
+          38,
+          18,
+          19,
+          28,
+          29,
+          6,
+          26,
+          36,
+          39,
+          21,
+          32
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 25,
+        "pages": 2,
+        "from": 1,
+        "to": 25,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "sort=score&per_page=25"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-decimal-desc",
+      "query": "sort=-score",
+      "expect": {
+        "ids": [
+          13,
+          5,
+          37,
+          1,
+          15,
+          12,
+          8,
+          35,
+          3,
+          22
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=-score"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-date-asc-empty-last",
+      "query": "sort=joined&page=4",
+      "expect": {
+        "ids": [
+          16,
+          28,
+          38,
+          25,
+          10,
+          17,
+          31,
+          18,
+          5,
+          40
+        ],
+        "total": 40,
+        "page": 4,
+        "perPage": 10,
+        "pages": 4,
+        "from": 31,
+        "to": 40,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=joined&page=4"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-bool",
+      "query": "sort=remote,id&per_page=25",
+      "expect": {
+        "ids": [
+          2,
+          4,
+          5,
+          8,
+          9,
+          11,
+          13,
+          15,
+          17,
+          20,
+          21,
+          24,
+          25,
+          27,
+          29,
+          31,
+          33,
+          35,
+          37,
+          39,
+          40,
+          1,
+          3,
+          6,
+          7
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 25,
+        "pages": 2,
+        "from": 1,
+        "to": 25,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "sort=remote,id&per_page=25"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-ties-by-row-id",
+      "query": "sort=age&min_age=30&max_age=30",
+      "expect": {
+        "ids": [
+          1,
+          7,
+          15,
+          19,
+          24,
+          29,
+          32,
+          37
+        ],
+        "total": 8,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 8,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "min_age=30&max_age=30&sort=age"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-ties-by-row-id-desc",
+      "query": "sort=-age&min_age=30&max_age=30",
+      "expect": {
+        "ids": [
+          1,
+          7,
+          15,
+          19,
+          24,
+          29,
+          32,
+          37
+        ],
+        "total": 8,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 8,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "min_age=30&max_age=30&sort=-age"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-two-columns",
+      "query": "sort=team,-age",
+      "expect": {
+        "ids": [
+          36,
+          20,
+          39,
+          12,
+          28,
+          7,
+          24,
+          32,
+          3,
+          4
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=team,-age"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-three-columns",
+      "query": "sort=team,status,-score&per_page=25",
+      "expect": {
+        "ids": [
+          12,
+          24,
+          32,
+          39,
+          4,
+          7,
+          20,
+          3,
+          28,
+          36,
+          18,
+          13,
+          35,
+          17,
+          23,
+          6,
+          27,
+          5,
+          31,
+          40,
+          37,
+          1,
+          15,
+          26,
+          29
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 25,
+        "pages": 2,
+        "from": 1,
+        "to": 25,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "sort=team,status,-score&per_page=25"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-four-columns-bad",
+      "query": "sort=team,status,age,score",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-by-row-id-desc",
+      "query": "sort=-id",
+      "expect": {
+        "ids": [
+          40,
+          39,
+          38,
+          37,
+          36,
+          35,
+          34,
+          33,
+          32,
+          31
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=-id"
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-unknown-column-bad",
+      "query": "sort=email",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-not-sortable-bad",
+      "query": "sort=note",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-plus-sign-bad",
+      "query": "sort=%2Bage",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-capitals-bad",
+      "query": "sort=AGE",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-space-after-comma-bad",
+      "query": "sort=team,%20age",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-empty-token-bad",
+      "query": "sort=team,,age",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-duplicate-bad",
+      "query": "sort=age,-age",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "sort.sort-text-collation",
+      "query": "sort=name",
+      "expect": {
+        "ids": [
+          3,
+          4,
+          1,
+          32,
+          33,
+          2,
+          7,
+          34,
+          8,
+          35
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=name"
+      },
+      "tags": [
+        "collation"
+      ]
+    },
+    {
+      "id": "sort.sort-text-accents-tie",
+      "query": "sort=name&name_starts=an",
+      "expect": {
+        "ids": [
+          3,
+          4,
+          1
+        ],
+        "total": 3,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 3,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "name_starts=an&sort=name"
+      },
+      "tags": [
+        "accents",
+        "collation"
+      ]
+    },
+    {
+      "id": "sort.sort-natural-order",
+      "query": "sort=desk",
+      "expect": {
+        "ids": [
+          1,
+          2,
+          4,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          3
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "sort=desk"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "sort.sort-natural-order-desc",
+      "query": "sort=-desk&per_page=5",
+      "expect": {
+        "ids": [
+          40,
+          39,
+          38,
+          37,
+          36
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 5,
+        "pages": 8,
+        "from": 1,
+        "to": 5,
+        "window": [
+          1,
+          2,
+          3,
+          "…",
+          8
+        ],
+        "ignored": [],
+        "query": "sort=-desk&per_page=5"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    }
+  ]
+}

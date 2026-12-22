@@ -1,0 +1,1655 @@
+{
+  "v": 1,
+  "table": "tables/people.table.json",
+  "data": "data/people.json",
+  "cases": [
+    {
+      "id": "read.empty-query",
+      "query": "",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.unknown-names-ignored",
+      "query": "colour=red&x=1&sorted=name",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.pg-names-ignored",
+      "query": "pg_v=2&pg_anything=x",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.empty-pieces-ignored",
+      "query": "&&team=dev&&",
+      "expect": {
+        "ids": [
+          18,
+          28,
+          32,
+          24,
+          3,
+          4,
+          7,
+          39,
+          12,
+          36
+        ],
+        "total": 11,
+        "page": 1,
+        "perPage": 10,
+        "pages": 2,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "team=dev"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.name-without-equals-is-blank",
+      "query": "team",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.blank-filter-not-reported",
+      "query": "team=&status=%20%20",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.plus-is-space",
+      "query": "q=ann+lee",
+      "expect": {
+        "ids": [
+          1
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=ann%20lee"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.percent-space",
+      "query": "q=ann%20lee",
+      "expect": {
+        "ids": [
+          1
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=ann%20lee"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.trim-ascii-spaces",
+      "query": "team=%20%09dev%0A",
+      "expect": {
+        "ids": [
+          18,
+          28,
+          32,
+          24,
+          3,
+          4,
+          7,
+          39,
+          12,
+          36
+        ],
+        "total": 11,
+        "page": 1,
+        "perPage": 10,
+        "pages": 2,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "team=dev"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.trim-keeps-inner-space",
+      "query": "q=%20ann%20lee%20",
+      "expect": {
+        "ids": [
+          1
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=ann%20lee"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-percent-in-value",
+      "query": "team=%zz",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "team",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-percent-cut-short",
+      "query": "team=de%2",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "team",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-utf8-in-value",
+      "query": "q=%C3%28",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "q",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-utf8-surrogate",
+      "query": "q=%ED%A0%80",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "q",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-utf8-overlong",
+      "query": "q=%C0%AF",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "q",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-percent-in-name-ignored",
+      "query": "te%zzam=dev&team=ops",
+      "expect": {
+        "ids": [
+          5,
+          31,
+          17,
+          35,
+          23,
+          13,
+          6,
+          27,
+          40
+        ],
+        "total": 9,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 9,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "team=ops"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.encoded-name-is-read",
+      "query": "te%61m=ops",
+      "expect": {
+        "ids": [
+          5,
+          31,
+          17,
+          35,
+          23,
+          13,
+          6,
+          27,
+          40
+        ],
+        "total": 9,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 9,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "team=ops"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.repeated-eq-filter-is-bad",
+      "query": "team=dev&team=ops",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "team",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.repeated-search-is-bad",
+      "query": "q=ann&q=lee",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "q",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.repeated-sort-is-bad",
+      "query": "sort=name&sort=age",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.repeated-page-is-bad",
+      "query": "page=2&page=3",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "page",
+            "code": "bad_page"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.repeated-per-page-is-bad",
+      "query": "per_page=5&per_page=6",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "per_page",
+            "code": "bad_per_page"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.text-not-allowed",
+      "query": "team=marketing",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "team",
+            "code": "not_allowed"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.text-allowed-is-case-sensitive",
+      "query": "team=Dev",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "team",
+            "code": "not_allowed"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.text-200-chars-ok-when-no-list",
+      "query": "city=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "city=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.text-201-chars-too-long",
+      "query": "city=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "city",
+            "code": "too_long"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.text-length-counts-characters",
+      "query": "city=%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "city=%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.contains-101-chars-too-long",
+      "query": "note=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "note",
+            "code": "too_long"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-ok",
+      "query": "age=30",
+      "expect": {
+        "ids": [
+          32,
+          24,
+          1,
+          7,
+          15,
+          19,
+          29,
+          37
+        ],
+        "total": 8,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 8,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "age=30"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-leading-zeros-normalised",
+      "query": "age=030",
+      "expect": {
+        "ids": [
+          32,
+          24,
+          1,
+          7,
+          15,
+          19,
+          29,
+          37
+        ],
+        "total": 8,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 8,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "age=30"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-minus-zero",
+      "query": "age=-0",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "age=0"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-plus-sign-bad",
+      "query": "age=%2B30",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "age",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-decimal-bad",
+      "query": "age=30.0",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "age",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-19-digits-bad",
+      "query": "older=1234567890123456789",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "older",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-18-digits-ok",
+      "query": "younger=999999999999999999",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          38,
+          28,
+          16,
+          26,
+          32
+        ],
+        "total": 36,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": "younger=999999999999999999"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.int-arabic-indic-digits-bad",
+      "query": "age=%D9%A3%D9%A0",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "age",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.decimal-ok",
+      "query": "score=-12.5",
+      "expect": {
+        "ids": [
+          16,
+          2
+        ],
+        "total": 2,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 2,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "score=-12.5"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.decimal-trailing-zeros-normalised",
+      "query": "score=-12.500",
+      "expect": {
+        "ids": [
+          16,
+          2
+        ],
+        "total": 2,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 2,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "score=-12.5"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.decimal-7-places-bad",
+      "query": "score=1.1234567",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "score",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.decimal-no-digits-before-dot-bad",
+      "query": "score=.5",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "score",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.decimal-dot-at-end-bad",
+      "query": "score=5.",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "score",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.decimal-exponent-bad",
+      "query": "score=1e3",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "score",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.date-ok",
+      "query": "joined=2028-02-29",
+      "expect": {
+        "ids": [
+          5
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "joined=2028-02-29"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.date-not-leap-bad",
+      "query": "joined=2026-02-29",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "joined",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.date-month-13-bad",
+      "query": "from=2026-13-01",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "from",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.date-year-0000-bad",
+      "query": "from=0000-01-01",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "from",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.date-short-form-bad",
+      "query": "from=2026-1-5",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "from",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bool-words",
+      "query": "remote=YES",
+      "expect": {
+        "ids": [
+          18,
+          10,
+          38,
+          16,
+          26,
+          32,
+          3,
+          34,
+          1,
+          7
+        ],
+        "total": 16,
+        "page": 1,
+        "perPage": 10,
+        "pages": 2,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "remote=true"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bool-zero",
+      "query": "remote=0",
+      "expect": {
+        "ids": [
+          5,
+          31,
+          17,
+          25,
+          24,
+          4,
+          11,
+          15,
+          29,
+          37
+        ],
+        "total": 21,
+        "page": 1,
+        "perPage": 10,
+        "pages": 3,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3
+        ],
+        "ignored": [],
+        "query": "remote=false"
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bool-bad",
+      "query": "remote=maybe",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "remote",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    }
+  ]
+}

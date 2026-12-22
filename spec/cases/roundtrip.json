@@ -1,0 +1,283 @@
+{
+  "v": 1,
+  "table": "tables/people.table.json",
+  "data": "data/people.json",
+  "cases": [
+    {
+      "id": "roundtrip.rt-order-is-fixed",
+      "query": "per_page=5&sort=age&remote=1&q=a&team=dev",
+      "expect": {
+        "ids": [
+          18,
+          3,
+          7,
+          32,
+          12
+        ],
+        "total": 6,
+        "page": 1,
+        "perPage": 5,
+        "pages": 2,
+        "from": 1,
+        "to": 5,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "q=a&team=dev&remote=true&sort=age&per_page=5"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-unicode-encoded",
+      "query": "q=caf%C3%A9",
+      "expect": {
+        "ids": [
+          26
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=caf%C3%A9"
+      },
+      "tags": [
+        "accents"
+      ]
+    },
+    {
+      "id": "roundtrip.rt-space-written-as-percent-20",
+      "query": "q=item+1",
+      "expect": {
+        "ids": [
+          28,
+          7
+        ],
+        "total": 2,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 2,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=item%201"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-plus-sign-in-value",
+      "query": "q=%2B62",
+      "expect": {
+        "ids": [
+          9
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=%2B62"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-reserved-signs-encoded",
+      "query": "q=a%26b%3Dc%3Fd%23",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=a%26b%3Dc%3Fd%23"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-unreserved-left-as-is",
+      "query": "q=a-b_c.d~e",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=a-b_c.d~e"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-list-without-commas",
+      "query": "status=new,away",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          10,
+          25,
+          38,
+          28,
+          16,
+          3,
+          8
+        ],
+        "total": 12,
+        "page": 1,
+        "perPage": 10,
+        "pages": 2,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "status=new,away"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-list-value-with-comma-repeated",
+      "query": "city=Washington%2C%20D.C.&city=Paris",
+      "expect": {
+        "ids": [
+          5,
+          6,
+          20
+        ],
+        "total": 3,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 3,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "city=Washington%2C%20D.C.&city=Paris"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-one-value-with-comma-gets-a-blank",
+      "query": "city=Washington%2C%20D.C.&city=",
+      "expect": {
+        "ids": [
+          20
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "city=Washington%2C%20D.C.&city="
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-bool-normalised",
+      "query": "remote=on",
+      "expect": {
+        "ids": [
+          18,
+          10,
+          38,
+          16,
+          26,
+          32,
+          3,
+          34,
+          1,
+          7
+        ],
+        "total": 16,
+        "page": 1,
+        "perPage": 10,
+        "pages": 2,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "remote=true"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-decimal-normalised",
+      "query": "score=007.100",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "score=7.1"
+      },
+      "tags": []
+    },
+    {
+      "id": "roundtrip.rt-everything",
+      "query": "q=%20sari%20&status=active&team=sales&ids=1,15,37&min_age=30&score=1250000.00&from=2026-01-01&remote=no&note=w&sort=-score,id&page=1&per_page=3",
+      "expect": {
+        "ids": [
+          15
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 3,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=sari&status=active&team=sales&ids=1,15,37&min_age=30&score=1250000&from=2026-01-01&remote=false&note=w&sort=-score,id&per_page=3"
+      },
+      "tags": []
+    }
+  ]
+}

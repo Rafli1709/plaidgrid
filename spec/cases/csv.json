@@ -1,0 +1,300 @@
+{
+  "v": 1,
+  "table": "tables/people.table.json",
+  "data": "data/people.json",
+  "cases": [
+    {
+      "id": "csv.csv-page",
+      "query": "sort=id&per_page=3",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "page"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3
+        ],
+        "total": 40,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n1,Ann Lee,ann.lee@example.com,sales,active,Jakarta,Desk 1,30,1250000.00,2026-01-15,true,Prefers email\r\n2,Budi Santoso,budi@example.com,support,active,Bandung,Desk 2,41,-12.5,2025-11-03,false,50% off deal\r\n3,André Silva,andre.silva@example.com,dev,away,Lisbon,Desk 10,29,99.999999,2026-03-01,true,snake_case fan\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-matching",
+      "query": "team=ops&sort=id",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          5,
+          6,
+          13,
+          17,
+          23,
+          27,
+          31,
+          35,
+          40
+        ],
+        "total": 9,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n5,Élodie Martin,elodie@example.com,ops,new,Paris,Desk 20,35,123456789012345678.123456,2028-02-29,false,\"comma, inside\"\r\n6,Elodie Moreau,emoreau@example.com,ops,left,Paris,Desk 21,,7.25,2024-06-30,true,Item 2 owner\r\n13,Irfan Maulana,irfan@example.com,ops,active,Bandung,,45,999999999999999999,2025-01-01,false,under_score\r\n17,Made Wirawan,made@example.com,ops,active,Denpasar,Desk 14,36,0.000001,2026-12-01,false,Tab\there\r\n23,Rudi Gunadi,rudi@example.com,ops,away,Medan,Desk 22,44,77.70,2025-09-09,true,\"line one\nline two\"\r\n27,Vera Wulan,vera@example.com,ops,left,Singapore,Desk 26,50,-3,2022-12-31,false,old hand\r\n31,Zahra Putri,zahra@example.com,ops,new,Jakarta,Desk 30,23,0.5,2026-12-15,false,newest ops\r\n35,Dian Safitri,dian@example.com,ops,active,,Desk 34,40,100.000001,2025-12-24,false,Prefers phone\r\n40,Indah Permata,indah@example.com,ops,,Bandung,Desk 39,,1,,false,no join date\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-formula-guard",
+      "query": "ids=8,9,10,11,17,38&sort=id",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          8,
+          9,
+          10,
+          11,
+          17,
+          38
+        ],
+        "total": 6,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n8,Dewi Rahayu,dewi@example.com,sales,away,Jakarta,Desk 5,27,350.5,2025-12-24,false,'=SUM(A1:A9)\r\n9,Eko Prasetyo,,support,active,Surabaya,Desk 6,52,18,2025-08-17,false,'+62 812 0000\r\n10,Farah Nadia,farah@example.com,,new,Kuala Lumpur,Desk 7,24,2.5,2026-11-30,true,'-minus first\r\n11,Gita Purnama,gita@example.com,sales,,Jakarta,Desk 8,33,2.50,2026-02-14,false,'@mention\r\n17,Made Wirawan,made@example.com,ops,active,Denpasar,Desk 14,36,0.000001,2026-12-01,false,Tab\there\r\n38,Gilang Pratama,gilang@example.com,support,away,Solo,Desk 37,32,4,2026-09-01,true,\"'\rcarriage\"\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-quotes-commas-lines",
+      "query": "ids=5,16,22,23,29&sort=id",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          5,
+          16,
+          22,
+          23,
+          29
+        ],
+        "total": 5,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n5,Élodie Martin,elodie@example.com,ops,new,Paris,Desk 20,35,123456789012345678.123456,2028-02-29,false,\"comma, inside\"\r\n16,Lina Marlina,lina@example.com,support,away,Bandung,Desk 13,28,-12.50,2026-07-07,true,\"a,b,c\"\r\n22,Qori Rahma,qori@example.com,support,active,Medan,Desk 19,31,77.7,2025-09-09,,\"Quote \"\"this\"\"\"\r\n23,Rudi Gunadi,rudi@example.com,ops,away,Medan,Desk 22,44,77.70,2025-09-09,true,\"line one\nline two\"\r\n29,Xavier Lim,xavier@example.com,sales,active,Singapore,Desk 28,30,6.5,2026-01-15,false,\"Lim, Xavier\"\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-negative-numbers-not-guarded",
+      "query": "ids=2,20&sort=id",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          2,
+          20
+        ],
+        "total": 2,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n2,Budi Santoso,budi@example.com,support,active,Bandung,Desk 2,41,-12.5,2025-11-03,false,50% off deal\r\n20,Oscar Tan,oscar@example.com,dev,active,\"Washington, D.C.\",Desk 17,47,-999999999999999999.999999,2024-02-29,false,comma city\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-empty-values",
+      "query": "ids=14,18,40&sort=id",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          14,
+          18,
+          40
+        ],
+        "total": 3,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n14,Joko Susilo,joko@example.com,support,left,Solo,Desk 11,,,2023-10-20,,\r\n18,,noname@example.com,dev,new,Singapore,Desk 15,22,5,2026-12-20,true,no name yet\r\n40,Indah Permata,indah@example.com,ops,,Bandung,Desk 39,,1,,false,no join date\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-bom",
+      "query": "ids=1&sort=id",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "page",
+            "bom": true
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1
+        ],
+        "total": 1,
+        "page": 1,
+        "csv": "﻿ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n1,Ann Lee,ann.lee@example.com,sales,active,Jakarta,Desk 1,30,1250000.00,2026-01-15,true,Prefers email\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-hidden-column-left-out",
+      "query": "ids=1,2&sort=id",
+      "steps": [
+        [
+          "setColumnHidden",
+          "email",
+          true
+        ],
+        [
+          "setColumnHidden",
+          "note",
+          true
+        ],
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2
+        ],
+        "total": 2,
+        "page": 1,
+        "csv": "ID,Name,Team,Status,City,Desk,Age,Score,Joined,Remote\r\n1,Ann Lee,sales,active,Jakarta,Desk 1,30,1250000.00,2026-01-15,true\r\n2,Budi Santoso,support,active,Bandung,Desk 2,41,-12.5,2025-11-03,false\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-moved-column",
+      "query": "ids=1,2&sort=id",
+      "steps": [
+        [
+          "moveColumn",
+          "note",
+          0
+        ],
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2
+        ],
+        "total": 2,
+        "page": 1,
+        "csv": "Note,ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote\r\nPrefers email,1,Ann Lee,ann.lee@example.com,sales,active,Jakarta,Desk 1,30,1250000.00,2026-01-15,true\r\n50% off deal,2,Budi Santoso,budi@example.com,support,active,Bandung,Desk 2,41,-12.5,2025-11-03,false\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-no-rows",
+      "query": "team=dev&min_age=99",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "csv.csv-sorted-like-the-table",
+      "query": "ids=3,4,7&sort=-score",
+      "steps": [
+        [
+          "exportCsv",
+          {
+            "rows": "matching"
+          }
+        ]
+      ],
+      "expect": {
+        "ids": [
+          3,
+          4,
+          7
+        ],
+        "total": 3,
+        "page": 1,
+        "csv": "ID,Name,Email,Team,Status,City,Desk,Age,Score,Joined,Remote,Note\r\n3,André Silva,andre.silva@example.com,dev,away,Lisbon,Desk 10,29,99.999999,2026-03-01,true,snake_case fan\r\n4,andre silva,andre2@example.com,dev,active,Lisbon,Desk 3,29,0,2026-03-01,false,Hi!\r\n7,Chen Wei,chen.wei@example.com,dev,active,Singapore,Desk 4,30,-0.000001,2026-01-15,true,Item 10 owner\r\n"
+      },
+      "tags": [
+        "memory-only"
+      ]
+    }
+  ]
+}

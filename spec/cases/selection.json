@@ -1,0 +1,566 @@
+{
+  "v": 1,
+  "table": "tables/people.table.json",
+  "data": "data/people.json",
+  "cases": [
+    {
+      "id": "selection.sel-pick-two",
+      "query": "sort=id",
+      "steps": [
+        [
+          "select",
+          [
+            "1",
+            "2"
+          ]
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "total": 40,
+        "page": 1,
+        "selection": {
+          "count": 2,
+          "page": "some",
+          "allMatching": false,
+          "selectedOnPage": [
+            1,
+            2
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-survives-sort-and-paging",
+      "query": "sort=id",
+      "steps": [
+        [
+          "select",
+          [
+            "1",
+            "15"
+          ]
+        ],
+        [
+          "sortBy",
+          "age"
+        ],
+        [
+          "goToPage",
+          2
+        ]
+      ],
+      "expect": {
+        "ids": [
+          7,
+          15,
+          19,
+          24,
+          29,
+          32,
+          37,
+          22,
+          38,
+          11
+        ],
+        "total": 40,
+        "page": 2,
+        "selection": {
+          "count": 2,
+          "page": "some",
+          "allMatching": false,
+          "selectedOnPage": [
+            15
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-page",
+      "query": "sort=id",
+      "steps": [
+        [
+          "selectPage"
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "total": 40,
+        "page": 1,
+        "selection": {
+          "count": 10,
+          "page": "all",
+          "allMatching": false,
+          "selectedOnPage": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-page-then-unselect-one",
+      "query": "sort=id",
+      "steps": [
+        [
+          "selectPage"
+        ],
+        [
+          "unselect",
+          [
+            "3"
+          ]
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "total": 40,
+        "page": 1,
+        "selection": {
+          "count": 9,
+          "page": "some",
+          "allMatching": false,
+          "selectedOnPage": [
+            1,
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-other-page-is-none",
+      "query": "sort=id",
+      "steps": [
+        [
+          "selectPage"
+        ],
+        [
+          "goToPage",
+          2
+        ]
+      ],
+      "expect": {
+        "ids": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "total": 40,
+        "page": 2,
+        "selection": {
+          "count": 10,
+          "page": "none",
+          "allMatching": false,
+          "selectedOnPage": []
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-all-matching",
+      "query": "team=dev",
+      "steps": [
+        [
+          "selectAllMatching"
+        ]
+      ],
+      "expect": {
+        "ids": [
+          18,
+          28,
+          32,
+          24,
+          3,
+          4,
+          7,
+          39,
+          12,
+          36
+        ],
+        "total": 11,
+        "page": 1,
+        "selection": {
+          "count": 11,
+          "page": "all",
+          "allMatching": true,
+          "selectedOnPage": [
+            18,
+            28,
+            32,
+            24,
+            3,
+            4,
+            7,
+            39,
+            12,
+            36
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-all-matching-except",
+      "query": "team=dev&sort=id",
+      "steps": [
+        [
+          "selectAllMatching"
+        ],
+        [
+          "unselect",
+          [
+            "3",
+            "4"
+          ]
+        ]
+      ],
+      "expect": {
+        "ids": [
+          3,
+          4,
+          7,
+          12,
+          18,
+          20,
+          24,
+          28,
+          32,
+          36
+        ],
+        "total": 11,
+        "page": 1,
+        "selection": {
+          "count": 9,
+          "page": "some",
+          "allMatching": true,
+          "selectedOnPage": [
+            7,
+            12,
+            18,
+            20,
+            24,
+            28,
+            32,
+            36
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-all-matching-off-on-filter",
+      "query": "sort=id",
+      "steps": [
+        [
+          "select",
+          [
+            "2"
+          ]
+        ],
+        [
+          "selectAllMatching"
+        ],
+        [
+          "setFilter",
+          "team",
+          "dev"
+        ]
+      ],
+      "expect": {
+        "ids": [
+          3,
+          4,
+          7,
+          12,
+          18,
+          20,
+          24,
+          28,
+          32,
+          36
+        ],
+        "total": 11,
+        "page": 1,
+        "selection": {
+          "count": 1,
+          "page": "none",
+          "allMatching": false,
+          "selectedOnPage": []
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-all-matching-off-on-search",
+      "query": "sort=id",
+      "steps": [
+        [
+          "selectAllMatching"
+        ],
+        [
+          "unselect",
+          [
+            "1"
+          ]
+        ],
+        [
+          "setSearch",
+          "a"
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "total": 40,
+        "page": 1,
+        "selection": {
+          "count": 0,
+          "page": "none",
+          "allMatching": false,
+          "selectedOnPage": []
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-all-matching-kept-on-sort",
+      "query": "sort=id",
+      "steps": [
+        [
+          "selectAllMatching"
+        ],
+        [
+          "unselect",
+          [
+            "1"
+          ]
+        ],
+        [
+          "sortBy",
+          "age"
+        ],
+        [
+          "goToPage",
+          3
+        ]
+      ],
+      "expect": {
+        "ids": [
+          28,
+          5,
+          17,
+          33,
+          12,
+          26,
+          35,
+          2,
+          39,
+          23
+        ],
+        "total": 40,
+        "page": 3,
+        "selection": {
+          "count": 39,
+          "page": "all",
+          "allMatching": true,
+          "selectedOnPage": [
+            28,
+            5,
+            17,
+            33,
+            12,
+            26,
+            35,
+            2,
+            39,
+            23
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-clear",
+      "query": "sort=id",
+      "steps": [
+        [
+          "selectAllMatching"
+        ],
+        [
+          "clearSelection"
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "total": 40,
+        "page": 1,
+        "selection": {
+          "count": 0,
+          "page": "none",
+          "allMatching": false,
+          "selectedOnPage": []
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    },
+    {
+      "id": "selection.sel-reselect-after-except",
+      "query": "sort=id",
+      "steps": [
+        [
+          "selectAllMatching"
+        ],
+        [
+          "unselect",
+          [
+            "1"
+          ]
+        ],
+        [
+          "select",
+          [
+            "1"
+          ]
+        ]
+      ],
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "total": 40,
+        "page": 1,
+        "selection": {
+          "count": 40,
+          "page": "all",
+          "allMatching": true,
+          "selectedOnPage": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "tags": [
+        "memory-only"
+      ]
+    }
+  ]
+}

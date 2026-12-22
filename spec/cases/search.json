@@ -1,0 +1,325 @@
+{
+  "v": 1,
+  "table": "tables/people.table.json",
+  "data": "data/people.json",
+  "cases": [
+    {
+      "id": "search.search-name",
+      "query": "q=lestari",
+      "expect": {
+        "ids": [
+          32
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=lestari"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-email",
+      "query": "q=example.com&per_page=25",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26,
+          32,
+          24,
+          3,
+          4,
+          11,
+          34,
+          1,
+          7,
+          15,
+          19,
+          29,
+          37,
+          8,
+          35,
+          2
+        ],
+        "total": 38,
+        "page": 1,
+        "perPage": 25,
+        "pages": 2,
+        "from": 1,
+        "to": 25,
+        "window": [
+          1,
+          2
+        ],
+        "ignored": [],
+        "query": "q=example.com&per_page=25"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-note",
+      "query": "q=owner&sort=id",
+      "expect": {
+        "ids": [
+          6,
+          7,
+          28
+        ],
+        "total": 3,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 3,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=owner&sort=id"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-whole-text-one-piece",
+      "query": "q=ann%20lee",
+      "expect": {
+        "ids": [
+          1
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=ann%20lee"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-words-not-split",
+      "query": "q=lee%20ann",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=lee%20ann"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-ignores-capitals-ascii",
+      "query": "q=WIRAWAN",
+      "expect": {
+        "ids": [
+          17
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=WIRAWAN"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-accents-ignored",
+      "query": "q=elodie&sort=id",
+      "expect": {
+        "ids": [
+          5,
+          6
+        ],
+        "total": 2,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 2,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=elodie&sort=id"
+      },
+      "tags": [
+        "accents"
+      ]
+    },
+    {
+      "id": "search.search-accent-in-query",
+      "query": "q=andr%C3%A9&sort=id",
+      "expect": {
+        "ids": [
+          3,
+          4
+        ],
+        "total": 2,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 2,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=andr%C3%A9&sort=id"
+      },
+      "tags": [
+        "accents"
+      ]
+    },
+    {
+      "id": "search.search-percent-plain",
+      "query": "q=50%25",
+      "expect": {
+        "ids": [
+          24,
+          2
+        ],
+        "total": 2,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 2,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=50%25"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-underscore-plain",
+      "query": "q=a_b",
+      "expect": {
+        "ids": [
+          34
+        ],
+        "total": 1,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 1,
+        "to": 1,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=a_b"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-and-filter",
+      "query": "q=jakarta&team=sales",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=jakarta&team=sales"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-100-chars-ok",
+      "query": "q=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "expect": {
+        "ids": [],
+        "total": 0,
+        "page": 1,
+        "perPage": 10,
+        "pages": 1,
+        "from": 0,
+        "to": 0,
+        "window": [
+          1
+        ],
+        "ignored": [],
+        "query": "q=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+      },
+      "tags": []
+    },
+    {
+      "id": "search.search-101-chars-too-long",
+      "query": "q=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "q",
+            "code": "too_long"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    }
+  ]
+}

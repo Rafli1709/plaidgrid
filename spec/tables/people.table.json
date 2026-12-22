@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "rowId": "id",
+  "columns": [
+    { "id": "id", "title": "ID", "kind": "int", "sortable": true, "align": "end", "format": "plain" },
+    { "id": "name", "title": "Name", "kind": "text", "sortable": true, "searchable": true, "priority": 1 },
+    { "id": "email", "title": "Email", "kind": "text", "searchable": true },
+    { "id": "team", "title": "Team", "kind": "text", "allowed": ["sales", "support", "ops", "dev"], "sortable": true },
+    { "id": "status", "title": "Status", "kind": "text", "allowed": ["active", "away", "left", "new"], "sortable": true },
+    { "id": "city", "title": "City", "kind": "text", "sortable": true },
+    { "id": "desk", "title": "Desk", "kind": "text", "sortable": true },
+    { "id": "age", "title": "Age", "kind": "int", "sortable": true, "align": "end" },
+    { "id": "score", "title": "Score", "kind": "decimal", "sortable": true, "align": "end", "format": "decimal2" },
+    { "id": "joined", "title": "Joined", "kind": "date", "sortable": true, "format": "date" },
+    { "id": "remote", "title": "Remote", "kind": "bool", "sortable": true },
+    { "id": "note", "title": "Note", "kind": "text", "searchable": true, "priority": 3 }
+  ],
+  "search": { "name": "q", "maxLength": 100 },
+  "filters": [
+    { "name": "status", "column": "status", "op": "in" },
+    { "name": "team", "column": "team", "op": "eq" },
+    { "name": "city", "column": "city", "op": "in" },
+    { "name": "ids", "column": "id", "op": "in" },
+    { "name": "age", "column": "age", "op": "eq" },
+    { "name": "min_age", "column": "age", "op": "gte" },
+    { "name": "max_age", "column": "age", "op": "lte" },
+    { "name": "older", "column": "age", "op": "gt" },
+    { "name": "younger", "column": "age", "op": "lt" },
+    { "name": "score", "column": "score", "op": "eq" },
+    { "name": "min_score", "column": "score", "op": "gte" },
+    { "name": "score_under", "column": "score", "op": "lt" },
+    { "name": "from", "column": "joined", "op": "gte" },
+    { "name": "to", "column": "joined", "op": "lte" },
+    { "name": "joined", "column": "joined", "op": "eq" },
+    { "name": "remote", "column": "remote", "op": "eq" },
+    { "name": "note", "column": "note", "op": "contains" },
+    { "name": "name_starts", "column": "name", "op": "starts" }
+  ],
+  "sort": { "default": "-joined", "maxColumns": 3 },
+  "paging": { "size": 10, "maxSize": 25 }
+}
