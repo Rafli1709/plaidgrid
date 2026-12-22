@@ -1,0 +1,22 @@
+{
+  "name": "plaidgrid-workspace",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"packages/*/test/**/*.test.ts\"",
+    "cases": "python3 -I spec/tools/make_cases.py --check",
+    "typecheck": "tsc -p tsconfig.json",
+    "size": "node scripts/size.ts",
+    "check": "npm run cases && npm run typecheck && npm test && npm run size"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

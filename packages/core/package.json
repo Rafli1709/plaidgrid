@@ -1,0 +1,12 @@
+{
+  "name": "@plaidgrid/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The headless core of plaidgrid: table definition, state, sorting, search, filters, paging, selection, query format and CSV.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src"],
+  "engines": { "node": ">=20" }
+}
