@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // The demo: an invoices page with search, sort, filters, a pager and selection, in English or Indonesian, from rows in memory
 // from a stand-in server that answers slowly and can fail on purpose, or from a real server at /api/invoices: the Node adapter
-// with `npm run demo`, or the PHP adapter with `npm run demo:php`.
+// with `npm run demo`, or the PHP adapter with `npm run demo:php`. Below 640 px the table turns into cards; a frame beside the
+// wide table shows the same page at phone width (index.html?view=phone, which shows the table alone).
 
 import { createTable, defineTable, localRows, remoteRows } from '@plaidgrid/core';
 import type { ServerResponse } from '@plaidgrid/core';
@@ -23,9 +24,15 @@ const STATUS: Record<Lang, Record<string, string>> = {
 const TEXT: Record<Lang, Record<string, string>> = {
   en: {
     title: 'plaidgrid demo: invoices',
-    intro: '133 invented invoices in the plaidgrid web table. Try the search box, the column headers (Shift-click adds a second sort), the filters, the check boxes and the pager. The address keeps the view, so Back undoes a change.',
+    intro: '133 invented invoices in the plaidgrid web table. Try the search box, the column headers (Shift-click adds a second sort), the filters, the check boxes and the pager. The address keeps the view, so Back undoes a change. Below 640 px wide the same table turns into cards, as in the phone-sized frame.',
     settings: 'Demo settings',
     lang: 'Language',
+    layout: 'Layout',
+    auto: 'By width',
+    table: 'Table',
+    cards: 'Cards',
+    phone: 'The same page at phone width',
+    frame: 'The invoices table at phone width',
     data: 'Data',
     local: 'Rows in the page',
     server: 'Stand-in server (slow on purpose)',
@@ -39,9 +46,15 @@ const TEXT: Record<Lang, Record<string, string>> = {
   },
   id: {
     title: 'Demo plaidgrid: faktur',
-    intro: '133 faktur karangan di tabel web plaidgrid. Coba kotak cari, judul kolom (Shift-klik menambah urutan kedua), filter, kotak centang dan halaman. Alamat menyimpan tampilan, jadi tombol Kembali membatalkan perubahan.',
+    intro: '133 faktur karangan di tabel web plaidgrid. Coba kotak cari, judul kolom (Shift-klik menambah urutan kedua), filter, kotak centang dan halaman. Alamat menyimpan tampilan, jadi tombol Kembali membatalkan perubahan. Di bawah lebar 640 px tabel yang sama menjadi kartu, seperti di bingkai seukuran ponsel.',
     settings: 'Pengaturan demo',
     lang: 'Bahasa',
+    layout: 'Tata letak',
+    auto: 'Menurut lebar',
+    table: 'Tabel',
+    cards: 'Kartu',
+    phone: 'Halaman yang sama selebar ponsel',
+    frame: 'Tabel faktur selebar ponsel',
     data: 'Data',
     local: 'Baris di halaman',
     server: 'Server tiruan (sengaja lambat)',
@@ -58,12 +71,18 @@ const TEXT: Record<Lang, Record<string, string>> = {
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const host = $<HTMLDivElement>('invoices');
 const langSelect = $<HTMLSelectElement>('lang');
+const layoutSelect = $<HTMLSelectElement>('layout');
+const phoneFrame = $<HTMLIFrameElement>('phone-frame');
 const failBox = $<HTMLInputElement>('fail');
 const said = $<HTMLParagraphElement>('said');
 const picked = $<HTMLPreElement>('picked');
 
-let lang: Lang = new URLSearchParams(location.search).get('lang') === 'id' ? 'id' : 'en';
-let data: 'local' | 'server' | 'api' = 'local';
+const params = new URLSearchParams(location.search);
+const inFrame = params.get('view') === 'phone';
+let lang: Lang = params.get('lang') === 'id' ? 'id' : 'en';
+let data: 'local' | 'server' | 'api' = params.get('data') === 'server' ? 'server' : params.get('data') === 'api' ? 'api' : 'local';
+let layoutChoice: 'auto' | 'table' | 'cards' = 'auto';
+if (inFrame) document.body.classList.add('in-frame');
 let ui: Mounted<Invoice> | null = null;
 
 /** A server stand-in: it answers a query the way the Node and PHP adapters will, after 400 ms. */
@@ -111,6 +130,10 @@ function build(): void {
   document.title = t.title;
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-text]'))) el.textContent = t[el.dataset.text as string];
   failBox.disabled = data === 'local';
+  phoneFrame.title = t.frame;
+  // the frame shows this same page alone, with the same language and data; it is left empty inside a frame
+  const src = inFrame ? '' : 'index.html?view=phone&lang=' + lang + '&data=' + data;
+  if (src && phoneFrame.getAttribute('src') !== src) phoneFrame.setAttribute('src', src);
   const layout = ui ? ui.table.getState() : null;
   if (ui) {
     ui.destroy();
@@ -130,10 +153,16 @@ function build(): void {
     valueLabels: { status: STATUS[lang] },
     render: { status: (cell) => badge(STATUS[lang][cell.text] ?? cell.text, cell.value) },
     onRowActivate: (row) => (said.textContent = t.opened + row.id),
+    layout: layoutChoice,
   });
 }
 
 langSelect.value = lang;
+for (const radio of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="data"]'))) radio.checked = radio.value === data;
+layoutSelect.addEventListener('change', () => {
+  layoutChoice = layoutSelect.value === 'table' ? 'table' : layoutSelect.value === 'cards' ? 'cards' : 'auto';
+  build();
+});
 langSelect.addEventListener('change', () => {
   lang = langSelect.value === 'id' ? 'id' : 'en';
   build();

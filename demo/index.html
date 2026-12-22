@@ -19,6 +19,13 @@
       <label><span data-text="lang">Language</span>
         <select id="lang"><option value="en">English</option><option value="id">Bahasa Indonesia</option></select>
       </label>
+      <label><span data-text="layout">Layout</span>
+        <select id="layout">
+          <option value="auto" data-text="auto">By width</option>
+          <option value="table" data-text="table">Table</option>
+          <option value="cards" data-text="cards">Cards</option>
+        </select>
+      </label>
       <fieldset class="choice">
         <legend data-text="data">Data</legend>
         <label><input type="radio" name="data" value="local" checked> <span data-text="local">Rows in the page</span></label>
@@ -29,9 +36,17 @@
       <button type="button" id="csv" data-text="csv">Download the matching rows as CSV</button>
       <button type="button" id="show" data-text="picked">Show the selection</button>
     </fieldset>
-    <div id="invoices"></div>
-    <p id="said" aria-live="polite"></p>
-    <pre id="picked" hidden></pre>
+    <div class="stage">
+      <div class="wide">
+        <div id="invoices"></div>
+        <p id="said" aria-live="polite"></p>
+        <pre id="picked" hidden></pre>
+      </div>
+      <section class="phone" aria-labelledby="phone-title">
+        <h2 id="phone-title" data-text="phone">The same page at phone width</h2>
+        <iframe id="phone-frame" width="390" height="760" loading="lazy" title="The invoices table at phone width"></iframe>
+      </section>
+    </div>
   </main>
   <script type="module" src="main.js"></script>
 </body>

@@ -2,13 +2,13 @@
 
 A free MIT table for the web, phones and servers: one headless TypeScript core decides what to show, a ready-made web table draws it, and Node and PHP adapters answer the same query format on the server. Every feature is free, with no paid tier.
 
-**Status: early, private, 0.x.** The spec folder, the core, the web table's wide layout and the Node and PHP server adapters exist, with a demo page. The phone card view and the React wrapper come next. Nothing is published to npm or Packagist yet.
+**Status: early, private, 0.x.** The spec folder, the core, the web table with its phone card view and the Node and PHP server adapters exist, with a demo page. The React wrapper comes next. Nothing is published to npm or Packagist yet.
 
 | Package | What it holds | State |
 |---|---|---|
 | `@plaidgrid/core` (`packages/core`) | Table definition, state, sorting, search, filters, paging, selection, query format, CSV | Built and tested |
 | `spec/` (not published) | The definition schema, the query format rules, 40 invented rows and the shared test cases | Built: 191 cases |
-| `@plaidgrid/dom` (`packages/dom`) | The web table, upgrading a printed `<table>`, CSS; the phone card view comes next | Table layout built and tested |
+| `@plaidgrid/dom` (`packages/dom`) | The web table and its phone card view, upgrading a printed `<table>`, CSS | Table and cards built and tested |
 | `@plaidgrid/react` | A hook and components with the same markup as dom | Not started |
 | `@plaidgrid/server` (`packages/server`) | Node adapter: reads the query, gives SQL pieces for MySQL, PostgreSQL and SQLite | Built; the shared cases pass on all three |
 | `plaidgrid/plaidgrid` (`packages/php`) | PHP adapter for PDO, PHP 8.1+, no Composer packages at run time | Built; the shared cases pass on all three |
@@ -23,7 +23,7 @@ npm run check     # the cases match the reference, typecheck, tests, size budget
 npm run test:php  # the PHP adapter's tests and the shared cases on SQLite
 npm run demo      # builds the demo and serves it on http://localhost:5173, with the Node adapter at /api/invoices
 npm run demo:php  # the same demo on http://localhost:5174, with the PHP adapter at /api/invoices and /printed
-npm run browser   # the demo in real Chromium, Firefox and WebKit, with axe checks
+npm run browser   # the demo in real Chromium, Firefox and WebKit, wide and at phone size, with axe checks
                   # (needs `npx playwright install chromium firefox webkit` once)
 ```
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // The web table in real browsers: keyboard use, focus, ARIA, the address and Back, loading and errors, and an axe-core check of
-// the demo page in light and dark, with menus open, in Indonesian and in its error state.
+// the demo page in light and dark, with menus open, in Indonesian and in its error state. A second run opens the page at phone
+// size with touch: the cards, 44 px tap targets, Show more, the sort and filter sheets, the real server, and turning the
+// phone sideways back into the table.
 //
 //   npx playwright install chromium firefox webkit   (once)
 //   npm run browser                                   (BROWSERS=chromium,firefox,webkit by default; SHOTS=dir saves pictures)
@@ -35,7 +37,8 @@ async function axe(page: Page, label: string, within?: string): Promise<void> {
   await page.evaluate(axeSource);
   const result = await page.evaluate(async (scope) => {
     const a = (globalThis as unknown as { axe: { run: (ctx: unknown, opts: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
-    const r = await a.run(scope ? { include: [scope] } : document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } });
+    // iframes: false, as the phone frame's page is checked on its own in the phone run
+    const r = await a.run(scope ? { include: [scope] } : document, { iframes: false, runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } });
     return r.violations.map((v) => v.id + ' at ' + v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', '));
   }, within ?? null);
   check(result.length === 0, 'axe finds nothing: ' + label + (result.length ? '\n         ' + result.join('\n         ') : ''));
@@ -182,6 +185,137 @@ async function run(name: string, browser: Browser, url: string): Promise<void> {
   check((await status(page))?.startsWith('21–40'), 'the Node adapter gives page 2');
   await axe(page, 'real server');
 
+  // the phone frame beside (or under) the wide table shows the same page as cards
+  await page.goto(url);
+  const frame = page.frameLocator('#phone-frame');
+  await frame.locator('#invoices li[data-pg-id]').first().waitFor();
+  check((await frame.locator('#invoices').getAttribute('data-pg-layout')) === 'cards', 'the phone frame shows cards');
+  check((await page.getAttribute('#invoices', 'data-pg-layout')) === 'table', 'the wide page shows the table');
+  if (shots) await page.screenshot({ path: join(shots, name + '-with-phone-frame.png'), fullPage: true });
+
+  check(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors.join('; ') : ''));
+  await context.close();
+}
+
+const cardCount = (page: Page) => page.$$eval('#invoices ul.pg-cards > li', (l) => l.length);
+
+/** Every visible tap target under #invoices, and the open sheet, that is smaller than 44 by 44 px. A check box counts by the
+ *  label around it, which is what a finger hits. */
+async function smallTargets(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const scope = Array.from(document.querySelectorAll('#invoices'));
+    for (const root of scope) {
+      for (const el of Array.from(root.querySelectorAll('button, summary, select, input, a[href]')) as HTMLElement[]) {
+        if (el.closest('[hidden]') || el.closest('dialog:not([open])') || el.getClientRects().length === 0) continue;
+        const target = el instanceof HTMLInputElement && el.type === 'checkbox' ? (el.closest('label') as HTMLElement | null) ?? el : el;
+        const r = target.getBoundingClientRect();
+        if (r.width < 43.5 || r.height < 43.5) out.push((el.getAttribute('data-pg-key') ?? el.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      }
+    }
+    return out;
+  });
+}
+
+async function phone(name: string, browser: Browser, url: string): Promise<void> {
+  console.log(name + ' at phone size');
+  // Firefox has no mobile emulation in Playwright; it still gets the phone's size and touch
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox', colorScheme: 'light' });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url);
+  await page.waitForSelector('#invoices li[data-pg-id]');
+  check((await page.getAttribute('#invoices', 'data-pg-layout')) === 'cards', 'a phone gets cards');
+  check(await page.$eval('#invoices .pg-scroll', (e) => (e as HTMLElement).offsetParent === null), 'the wide table is hidden');
+  check((await status(page)) === '20 of 133', 'the status line reads 20 of 133');
+  check((await cardCount(page)) === 20, 'twenty cards');
+  const first = await page.textContent('#invoices li[data-pg-id] .pg-card-title');
+  check(/^INV-2026-\d{4}$/.test((first ?? '').trim()), 'a card is headed by its invoice number: ' + first);
+  const small = await smallTargets(page);
+  check(small.length === 0, 'every tap target is at least 44 by 44 px' + (small.length ? ': ' + small.slice(0, 6).join(', ') : ''));
+  await axe(page, 'cards, light');
+  if (shots) await page.screenshot({ path: join(shots, name + '-phone.png') });
+
+  // Show more by touch: twenty more cards, and the first new one takes the focus
+  await page.tap('#invoices [data-pg-key="show-more"]');
+  await page.waitForFunction(() => document.querySelectorAll('#invoices ul.pg-cards > li').length === 40);
+  check((await status(page)) === '40 of 133', 'Show more: 40 of 133');
+  check(await page.evaluate(() => document.activeElement === document.querySelectorAll('#invoices ul.pg-cards > li > article')[20]), 'card 21 has the focus');
+  // the keyboard goes on from there: Tab reaches its heading button, Enter opens it
+  await page.keyboard.press('Tab');
+  const opener = await focused(page);
+  check(opener.startsWith('open-'), 'Tab reaches the card heading button (' + opener + ')');
+  await page.keyboard.press('Enter');
+  check(((await page.textContent('#said')) ?? '').endsWith(opener.slice(5)), 'Enter opens the card');
+
+  // the More disclosure and the card check box, by touch
+  await page.tap('#invoices li[data-pg-id] details summary');
+  check(await page.isVisible('#invoices li[data-pg-id] details dt:text("Issued")'), 'More shows the priority 3 fields');
+  await page.tap('#invoices li[data-pg-id] .pg-card-select');
+  check((await status(page))?.endsWith('1 selected'), 'a tap on the check box selects the card');
+
+  // the sort sheet
+  await page.tap('#invoices [data-pg-key="sort-sheet"]');
+  await page.waitForSelector('#invoices dialog[open] [data-pg-key="sort-column"]');
+  await axe(page, 'sort sheet open', '#invoices dialog[open]');
+  if (shots) await page.screenshot({ path: join(shots, name + '-phone-sort.png') });
+  await page.selectOption('#invoices [data-pg-key="sort-column"]', 'client');
+  await page.selectOption('#invoices [data-pg-key="sort-order"]', 'asc');
+  await page.tap('#invoices [data-pg-key="sort-apply"]');
+  await page.waitForSelector('#invoices dialog[open]', { state: 'detached' }).catch(() => undefined);
+  check(!(await page.$('#invoices dialog[open]')), 'Apply closes the sort sheet');
+  check((await focused(page)) === 'sort-sheet', 'the focus goes back to Sort');
+  check(page.url().includes('sort=client'), 'the sort is in the address');
+  check((await status(page))?.startsWith('20 of 133'), 'sorting starts the cards again from the first page');
+  const firstClient = await page.textContent('#invoices li[data-pg-id] dd');
+  check((firstClient ?? '').trim() === 'Apotek Sehat Selalu', 'the first card has the first client: ' + firstClient);
+
+  // the filter sheet: Late only; Escape closes it without a change
+  await page.tap('#invoices [data-pg-key="filter-sheet"]');
+  await page.waitForSelector('#invoices dialog[open] .pg-filter-form');
+  await axe(page, 'filter sheet open', '#invoices dialog[open]');
+  if (shots) await page.screenshot({ path: join(shots, name + '-phone-filters.png') });
+  await page.tap('#invoices dialog[open] [data-pg-key="filter-status-late"]');
+  await page.tap('#invoices dialog[open] button[type="submit"]');
+  await page.waitForFunction(() => document.querySelector('#invoices [data-pg-key="filter-sheet"]')?.textContent === 'Filters (1)');
+  const badges = await page.$$eval('#invoices li[data-pg-id] .badge', (b) => b.map((x) => x.textContent));
+  check(badges.length > 0 && badges.every((b) => b === 'Late'), 'Apply keeps only late invoices (' + badges.length + ')');
+  await page.tap('#invoices [data-pg-key="filter-sheet"]');
+  await page.waitForSelector('#invoices dialog[open] .pg-filter-form');
+  await page.keyboard.press('Escape');
+  check(!(await page.$('#invoices dialog[open]')), 'Escape closes the filter sheet');
+  check((await focused(page)) === 'filter-sheet', 'the focus goes back to Filters');
+
+  // dark and Indonesian
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await axe(page, 'cards, dark');
+  if (shots) await page.screenshot({ path: join(shots, name + '-phone-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.selectOption('#lang', 'id');
+  check(((await page.textContent('#invoices [data-pg-key="show-more"]')) ?? '').trim() === 'Tampilkan lagi' || (await page.$('#invoices [data-pg-key="show-more"][hidden]')) !== null, 'Indonesian texts on the cards');
+  await axe(page, 'cards, Indonesian');
+  await page.selectOption('#lang', 'en');
+
+  // the real server (the Node adapter) behind the cards
+  await page.goto(url);
+  await page.check('input[name="data"][value="api"]');
+  await page.waitForFunction(() => document.querySelector('#invoices ul.pg-cards')?.getAttribute('aria-busy') === 'false' && document.querySelectorAll('#invoices ul.pg-cards > li').length === 20);
+  check((await status(page)) === '20 of 133', 'the Node adapter answers the cards');
+  await page.tap('#invoices [data-pg-key="show-more"]');
+  await page.waitForFunction(() => document.querySelectorAll('#invoices ul.pg-cards > li').length === 40 && document.querySelector('#invoices ul.pg-cards')?.getAttribute('aria-busy') === 'false');
+  check((await status(page)) === '40 of 133', 'Show more asks the Node adapter for page 2');
+  await axe(page, 'cards, real server');
+
+  // sideways: the same view as a table (page 2 of 20 rows), and back
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.waitForFunction(() => document.querySelector('#invoices')?.getAttribute('data-pg-layout') === 'table');
+  await page.waitForFunction(() => document.querySelector('#invoices table')?.getAttribute('aria-busy') === 'false');
+  check((await status(page)) === '21–40 of 133', 'wide again: the table shows page 2');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('#invoices')?.getAttribute('data-pg-layout') === 'cards' && document.querySelector('#invoices ul.pg-cards')?.getAttribute('aria-busy') === 'false');
+  check((await status(page)) === '40 of 133', 'narrow again: forty cards');
+
   check(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors.join('; ') : ''));
   await context.close();
 }
@@ -196,6 +330,7 @@ try {
     const browser = await engine.launch(name === 'chromium' && process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
     try {
       await run(name, browser, served.url);
+      await phone(name, browser, served.url);
     } finally {
       await browser.close();
     }

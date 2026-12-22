@@ -4,7 +4,7 @@ The headless core of plaidgrid. It takes a table definition and a source of rows
 
 No runtime dependencies. ES2020, no enums or namespaces, `.ts` import endings, and no `Buffer`, `fs`, `process`, `window` or `document` in its source (a test checks this), so it runs unchanged in browsers, Node 20+, Bun, Deno and Hermes.
 
-Status: 0.x, not published. The web table, the phone card view and the server adapters are later steps.
+Status: 0.x, not published. The web table (`@plaidgrid/dom`), its phone card view and the server adapters are built on it.
 
 ```ts
 import { defineTable, createTable, localRows, remoteRows } from '@plaidgrid/core';

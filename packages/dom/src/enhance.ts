@@ -78,6 +78,7 @@ export function enhance(printed: HTMLTableElement, options: EnhanceOptions): Mou
   return {
     table,
     element: host,
+    layout: mounted.layout,
     destroy() {
       mounted.destroy();
       table.destroy();

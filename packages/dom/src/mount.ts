@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // mount(): draws a core table as real HTML with no framework. Read-only in v1, and it follows the W3C table pattern (not the
-// grid pattern), so normal Tab order and a screen reader's table commands work. Cell text is always set as text, never as HTML.
+// grid pattern), so normal Tab order and a screen reader's table commands work. Below a width it draws the same rows as a list
+// of cards instead (the phone view), from the same core table and state. Cell text is always set as text, never as HTML.
 
 import type { CellView, DefinedColumn, FilterSpec, HeaderView, RowView, Table, View } from '@plaidgrid/core';
 import { pickMessages } from './messages.ts';
@@ -22,7 +23,13 @@ export type Part =
   | 'footer'
   | 'status'
   | 'pager'
-  | 'button';
+  | 'button'
+  | 'cards'
+  | 'card'
+  | 'sheet';
+
+/** Which way the rows are drawn: a wide table, or a list of cards for phones and narrow panels. */
+export type Layout = 'table' | 'cards';
 
 export interface MountOptions<Row> {
   /** The table's caption, which also names it for screen readers. */
@@ -51,11 +58,19 @@ export interface MountOptions<Row> {
   unstyled?: boolean;
   /** Extra class names for each part. */
   classes?: Partial<Record<Part, string>>;
+  /** Cards replace the table when the element is narrower than this many px. Default 640; 0 turns cards off. */
+  cardBelow?: number;
+  /** 'table' or 'cards' forces one layout; 'auto' (the default) follows the element's width and cardBelow. */
+  layout?: Layout | 'auto';
+  /** The heading level of each card's title, to fit the page's own headings. Default 3. */
+  cardHeading?: 2 | 3 | 4 | 5 | 6;
 }
 
 export interface Mounted<Row> {
   readonly table: Table<Row>;
   readonly element: HTMLElement;
+  /** The layout on screen now. */
+  layout(): Layout;
   /** Drops listeners and timers and empties the element; the core table stays as it was. */
   destroy(): void;
 }
@@ -77,6 +92,12 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   const selectable = options.selectable !== false;
   const filtersOn = options.filters !== false && spec.filters.length > 0;
   const columnsOn = options.columnsMenu !== false;
+  const cardBelow = typeof options.cardBelow === 'number' && options.cardBelow >= 0 ? options.cardBelow : 640;
+  const forced: Layout | null = options.layout === 'table' || options.layout === 'cards' ? options.layout : null;
+  // with cards off and no layout forced, the core's own paging mode is left alone
+  const cardsOff = forced === null && cardBelow === 0;
+  const headingTag = ('h' + (options.cardHeading && options.cardHeading >= 2 && options.cardHeading <= 6 ? options.cardHeading : 3)) as 'h3';
+  const sortable = spec.columns.some((c) => c.sortable);
   const numbers = typeof Intl !== 'undefined' ? new Intl.NumberFormat(options.locale) : null;
   const num = (n: number) => (numbers ? numbers.format(n) : String(n));
   const columnById: Record<string, DefinedColumn> = {};
@@ -153,6 +174,17 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     toolbar.append(columnBox);
   }
 
+  // The phone bar: Sort and Filter open bottom sheets, and one check box picks every card shown. Hidden in the table layout.
+  const sortNow = h('span', { class: 'pg-sort-now' });
+  const sortButton = button(t.sort, 'sort-sheet', { 'aria-haspopup': 'dialog', hidden: '' });
+  sortButton.append(sortNow);
+  const filterButton = button(t.filters, 'filter-sheet', { 'aria-haspopup': 'dialog', hidden: '' });
+  const shownBox = h('input', { type: 'checkbox', 'data-pg-key': 'select-shown' });
+  const shownLabel = h('label', { class: 'pg-select-shown', hidden: '' }, shownBox, ' ' + t.selectShown);
+  if (sortable) toolbar.append(sortButton);
+  if (filtersOn) toolbar.append(filterButton);
+  if (selectable) toolbar.append(shownLabel);
+
   const selectionBar = part(h('div', { hidden: '' }), 'selection', 'pg-selection');
   const tableEl = part(h('table'), 'table', 'pg-table');
   const captionEl = h('caption', null, options.caption);
@@ -163,6 +195,12 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   tableEl.append(captionEl, colgroup, thead, tbody);
   const scroll = part(h('div'), 'scroll', 'pg-scroll');
   scroll.append(tableEl);
+
+  // The cards: a list named by the caption, one <li><article> per row.
+  const cardsCaptionId = uid();
+  const cardList = part(h('ul', { 'aria-labelledby': cardsCaptionId }), 'cards', 'pg-cards');
+  const cardsEmpty = h('p', { class: 'pg-cards-empty', hidden: '' }, t.empty);
+  const cardsBox = h('div', { class: 'pg-cards-box', hidden: '' }, h('p', { id: cardsCaptionId, class: 'pg-cards-caption' }, options.caption), cardList, cardsEmpty);
 
   const errorText = h('p', null, t.error);
   const retry = button(t.retry, 'retry');
@@ -179,10 +217,65 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   const pagerList = h('ul');
   const pager = part(h('nav', { 'aria-label': t.pages }), 'pager', 'pg-pager');
   pager.append(pagerList);
+  const moreButton = button(t.showMore, 'show-more', { hidden: '' });
+  moreButton.classList.add('pg-more');
   const footer = part(h('div'), 'footer', 'pg-footer');
-  footer.append(statusEl, sizes.length > 1 ? sizeBox : '', pager);
+  footer.append(statusEl, moreButton, sizes.length > 1 ? sizeBox : '', pager);
 
-  element.append(toolbar, selectionBar, scroll, errorBox, footer);
+  // ------------------------------------------------------------------ bottom sheets (native <dialog>)
+  let opener: HTMLElement | null = null;
+  function sheet(title: string, key: string): { dialog: HTMLDialogElement; body: HTMLDivElement } {
+    const titleId = uid();
+    const dialog = part(h('dialog', { 'aria-labelledby': titleId }), 'sheet', 'pg-sheet');
+    const close = button('×', key + '-close', { 'aria-label': t.close });
+    const body = h('div', { class: 'pg-sheet-body' });
+    dialog.append(h('div', { class: 'pg-sheet-inner' }, h('div', { class: 'pg-sheet-head' }, h('p', { id: titleId, class: 'pg-sheet-title' }, title), close), body));
+    on(close, 'click', () => closeSheet(dialog));
+    // the dialog's own box is only hit outside its content, on the backdrop: a tap there closes it
+    on(dialog, 'click', (e) => e.target === dialog && closeSheet(dialog));
+    on(dialog, 'close', () => afterClose());
+    return { dialog, body };
+  }
+  function openSheet(dialog: HTMLDialogElement, from: HTMLElement): void {
+    opener = from;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    const first = dialog.querySelector('.pg-sheet-body select, .pg-sheet-body input, .pg-sheet-body button') as HTMLElement | null;
+    if (first) first.focus();
+  }
+  function closeSheet(dialog: HTMLDialogElement): void {
+    if (!dialog.hasAttribute('open')) return;
+    if (typeof dialog.close === 'function') dialog.close(); // fires close, which runs afterClose
+    else {
+      dialog.removeAttribute('open');
+      afterClose();
+    }
+  }
+  function afterClose(): void {
+    const back = opener;
+    opener = null;
+    if (back && back.isConnected && back.closest('[hidden]') === null) back.focus();
+    if (filtersOn) syncFilters(table.view()); // a sheet closed without Apply shows the filters in force again
+  }
+
+  const sortSheet = sheet(t.sort, 'sort');
+  const sortForm = h('form', { class: 'pg-sheet-form' });
+  const sortColumnId = uid();
+  const sortOrderId = uid();
+  const sortColumn = part(h('select', { id: sortColumnId, 'data-pg-key': 'sort-column' }), 'input', 'pg-input');
+  const sortOrder = part(h('select', { id: sortOrderId, 'data-pg-key': 'sort-order' }, h('option', { value: 'asc' }, t.ascending), h('option', { value: 'desc' }, t.descending)), 'input', 'pg-input');
+  const sortCancel = button(t.cancel, 'sort-cancel');
+  sortForm.append(
+    h('div', { class: 'pg-field' }, h('label', { for: sortColumnId }, t.sortBy), sortColumn),
+    h('div', { class: 'pg-field' }, h('label', { for: sortOrderId }, t.order), sortOrder),
+    h('div', { class: 'pg-filter-actions' }, part(h('button', { type: 'submit', 'data-pg-key': 'sort-apply' }, t.apply), 'button', 'pg-button pg-primary'), sortCancel),
+  );
+  sortSheet.body.append(sortForm);
+  const filterSheet = sheet(t.filters, 'filter');
+
+  element.append(toolbar, selectionBar, scroll, cardsBox, errorBox, footer);
+  if (sortable) element.append(sortSheet.dialog);
+  if (filtersOn) element.append(filterSheet.dialog);
 
   // ------------------------------------------------------------------ filter form
   function filterField(f: FilterSpec): HTMLElement {
@@ -239,6 +332,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
       const values: Record<string, string[]> = {};
       for (const field of filterFields) values[field.spec.name] = field.params();
       applyFilters(values);
+      closeSheet(filterSheet.dialog);
     });
     on(filterForm, 'reset', (e) => {
       e.preventDefault();
@@ -250,6 +344,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   function syncFilters(view: View<Row>): void {
     const count = Object.keys(view.filters).length;
     filterSummary.textContent = count ? t.filtersOn(count) : t.filters;
+    filterButton.textContent = filterSummary.textContent;
     const editing = filterForm.contains(doc.activeElement);
     for (const field of filterFields) {
       const v = view.filters[field.spec.name];
@@ -287,11 +382,14 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   // ------------------------------------------------------------------ header
   let headKey = '';
   const pageBox = h('input', { type: 'checkbox', 'aria-label': t.selectPage, 'data-pg-key': 'select-page' });
-  on(pageBox, 'click', () => {
+  // the rows shown: one page in the table, every page shown so far under the cards
+  const pickShown = () => {
     const view = table.view();
     if (view.selection.page === 'all') table.unselect(view.rows.map((r) => r.id));
     else table.selectPage();
-  });
+  };
+  on(pageBox, 'click', pickShown);
+  on(shownBox, 'click', pickShown);
 
   /** The column whose text names a row: the first priority 1 column shown, else the first column shown. */
   function labelColumn(headers: HeaderView[]): string | null {
@@ -427,13 +525,196 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
       const r = view.rows.find((x) => x.id === id);
       if (r) activate(r);
     });
+    // on a card only its heading opens it: the whole card is not one big tap target
+    on(cardList, 'click', (e) => {
+      const target = e.target as Element;
+      const open = target.closest ? target.closest('.pg-open') : null;
+      const li = open ? open.closest('li[data-pg-id]') : null;
+      if (!li) return;
+      const id = li.getAttribute('data-pg-id');
+      const r = table.view().rows.find((x) => x.id === id);
+      if (r) activate(r);
+    });
   }
+
+  // ------------------------------------------------------------------ cards
+  interface Places {
+    heading: string[];
+    body: string[];
+    more: string[];
+  }
+  /**
+   * Where each shown column goes on a card, by its priority: 1 the heading (the first priority 1 column, any others after it
+   * on the same line; with none, the first column shown), 2 a label and value list, 3 inside a "More" disclosure. A column
+   * with no priority is 2 for the first three such columns shown after the heading, and 3 for the rest.
+   */
+  function cardPlaces(headers: HeaderView[]): Places {
+    const heading = headers.filter((x) => columnById[x.id].priority === 1).map((x) => x.id);
+    if (heading.length === 0 && headers.length > 0) heading.push(headers[0].id);
+    const body: string[] = [];
+    const more: string[] = [];
+    let unset = 0;
+    for (const x of headers) {
+      if (heading.indexOf(x.id) >= 0) continue;
+      const p = columnById[x.id].priority;
+      if (p === 2 || (p === undefined && unset++ < 3)) body.push(x.id);
+      else more.push(x.id);
+    }
+    return { heading, body, more };
+  }
+
+  interface Card {
+    li: HTMLLIElement;
+    row: Row;
+    key: string;
+    box: HTMLInputElement | null;
+  }
+  let cards = new Map<string, Card>();
+
+  /** A label and value list; an empty value is left out, and so is a list with nothing in it. */
+  function fieldList(ids: string[], r: RowView<Row>): HTMLDListElement | null {
+    const dl = h('dl', { class: 'pg-card-fields' });
+    for (const id of ids) {
+      const c = r.cells.find((x) => x.id === id);
+      if (!c || (c.text === '' && !render[id])) continue;
+      const col = columnById[id];
+      dl.append(h('div', { class: 'pg-card-field pg-align-' + col.align }, h('dt', null, col.title), h('dd', null, cellContent(c, r.row))));
+    }
+    return dl.childNodes.length > 0 ? dl : null;
+  }
+
+  function drawCard(r: RowView<Row>, places: Places, old: Card | undefined): Card {
+    const li = old ? old.li : h('li', { class: 'pg-card-item', 'data-pg-id': r.id });
+    li.textContent = '';
+    const titleId = uid();
+    // tabindex -1: after Show more the first new card takes the focus, so a keyboard or screen reader user goes on from there
+    const article = part(h('article', { 'aria-labelledby': titleId, tabindex: '-1' }), 'card', 'pg-card');
+    const title = h(headingTag, { id: titleId, class: 'pg-card-title' });
+    let labelText = '';
+    const bits: (Node | string)[] = [];
+    for (const id of places.heading) {
+      const c = r.cells.find((x) => x.id === id);
+      if (!c || (c.text === '' && !render[id])) continue;
+      if (labelText === '') labelText = c.text;
+      if (bits.length > 0) bits.push(' · ');
+      bits.push(cellContent(c, r.row));
+    }
+    if (labelText === '') labelText = r.id;
+    if (bits.length === 0) bits.push(r.id);
+    if (options.onRowActivate) title.append(h('button', { type: 'button', class: 'pg-open', 'data-pg-key': 'open-' + r.id }, ...bits));
+    else title.append(...bits);
+    article.append(title);
+    let box: HTMLInputElement | null = null;
+    if (selectable) {
+      const b = h('input', { type: 'checkbox', 'aria-label': t.selectRow(labelText), 'data-pg-key': 'select-' + r.id });
+      const id = r.id;
+      b.addEventListener('click', () => (b.checked ? table.select([id]) : table.unselect([id])));
+      article.append(h('label', { class: 'pg-card-select' }, b));
+      box = b;
+    }
+    const main = fieldList(places.body, r);
+    if (main) article.append(main);
+    const extra = fieldList(places.more, r);
+    if (extra) article.append(h('details', { class: 'pg-card-more' }, h('summary', { 'data-pg-key': 'more-' + r.id }, t.more, sr(', ' + labelText)), extra));
+    li.append(article);
+    return { li, row: r.row, key: '', box };
+  }
+
+  function renderCards(view: View<Row>): void {
+    const places = cardPlaces(view.headers);
+    const placesKey = JSON.stringify(places);
+    const next = new Map<string, Card>();
+    const wanted: HTMLLIElement[] = [];
+    view.rows.forEach((r, i) => {
+      let d = cards.get(r.id);
+      const textKey = placesKey + r.cells.map((c) => c.text).join('\u0001');
+      if (!d || d.row !== r.row || d.key !== textKey) {
+        d = drawCard(r, places, d);
+        d.key = textKey;
+        d.row = r.row;
+      }
+      if (d.box) d.box.checked = r.selected;
+      d.li.classList.toggle('pg-selected', r.selected);
+      // a screen reader then says "card 21 of 133", not "of 40"
+      d.li.setAttribute('aria-setsize', String(view.total));
+      d.li.setAttribute('aria-posinset', String(view.from + i));
+      next.set(r.id, d);
+      wanted.push(d.li);
+    });
+    // move only what is out of place, so a focused check box or an open "More" keeps its state
+    wanted.forEach((li, i) => {
+      if (cardList.children[i] !== li) cardList.insertBefore(li, cardList.children[i] ?? null);
+    });
+    while (cardList.children.length > wanted.length) (cardList.lastElementChild as Element).remove();
+    cards = next;
+    cardList.hidden = view.rows.length === 0;
+    cardsEmpty.hidden = !(view.rows.length === 0 && view.status !== 'loading');
+  }
+
+  // Show more: the core adds the next page under the cards already shown, and the first new card takes the focus once drawn.
+  let focusCard: number | null = null;
+  on(moreButton, 'click', () => {
+    if (moreButton.getAttribute('aria-disabled') === 'true') return;
+    focusCard = table.view().rows.length; // set first: local rows are drawn during loadMore()
+    if (!table.loadMore()) focusCard = null;
+  });
+  function renderMore(view: View<Row>): void {
+    moreButton.hidden = view.paging !== 'more' || view.status === 'error' || view.to >= view.total;
+    if (view.status === 'loading') moreButton.setAttribute('aria-disabled', 'true');
+    else moreButton.removeAttribute('aria-disabled');
+    if (view.status === 'error') focusCard = null;
+    if (focusCard === null || view.status === 'loading') return;
+    const at = focusCard;
+    focusCard = null;
+    const li = current === 'cards' ? cardList.children[at] : null;
+    const article = li ? (li.querySelector('article') as HTMLElement | null) : null;
+    if (article) article.focus();
+  }
+
+  function renderSortNow(view: View<Row>): void {
+    const first = view.headers.find((x) => x.sortIndex === 1);
+    sortNow.textContent = '';
+    if (first) sortNow.append(': ' + first.title + ' ', h('span', { 'aria-hidden': 'true' }, first.sort === 'desc' ? '↓' : '↑'), sr(', ' + (first.sort === 'desc' ? t.sortedDesc : t.sortedAsc)));
+  }
+
+  // The sort sheet: one column and its order, or the definition's own order. Nothing changes until Apply.
+  function writeSortSheet(): void {
+    const view = table.view();
+    sortColumn.textContent = '';
+    sortColumn.append(h('option', { value: '' }, t.defaultOrder));
+    for (const x of view.headers) if (x.sortable) sortColumn.append(h('option', { value: x.id }, x.title));
+    const first = table.getState().sort.split(',')[0];
+    const desc = first.charAt(0) === '-';
+    const col = desc ? first.slice(1) : first;
+    const known = col !== '' && view.headers.some((x) => x.id === col && x.sortable);
+    sortColumn.value = known ? col : '';
+    sortOrder.value = known ? (desc ? 'desc' : 'asc') : spec.sort.default.length > 0 && spec.sort.default[0].desc ? 'desc' : 'asc';
+    sortOrder.disabled = !known;
+  }
+  on(sortColumn, 'change', () => (sortOrder.disabled = sortColumn.value === ''));
+  on(sortButton, 'click', () => {
+    writeSortSheet();
+    openSheet(sortSheet.dialog, sortButton);
+  });
+  on(sortCancel, 'click', () => closeSheet(sortSheet.dialog));
+  on(sortForm, 'submit', (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams(table.toQuery());
+    params.delete('sort');
+    params.delete('page');
+    if (sortColumn.value !== '') params.set('sort', (sortOrder.value === 'desc' ? '-' : '') + sortColumn.value);
+    table.fromQuery(params.toString());
+    closeSheet(sortSheet.dialog);
+  });
+  on(filterButton, 'click', () => openSheet(filterSheet.dialog, filterButton));
 
   // ------------------------------------------------------------------ selection bar, status, pager
   function renderSelection(view: View<Row>): void {
-    pageBox.checked = view.selection.page === 'all';
-    pageBox.indeterminate = view.selection.page === 'some';
-    pageBox.disabled = view.rows.length === 0;
+    for (const box of [pageBox, shownBox]) {
+      box.checked = view.selection.page === 'all';
+      box.indeterminate = view.selection.page === 'some';
+      box.disabled = view.rows.length === 0;
+    }
     const total = num(view.total);
     keepFocus(selectionBar, () => {
       selectionBar.textContent = '';
@@ -460,7 +741,8 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   function statusText(view: View<Row>): string {
     if (view.status === 'loading' && view.rows.length === 0) return t.loading;
     if (view.status === 'error') return t.error;
-    let text = view.total === 0 ? t.empty : t.shown(num(view.from), num(view.to), num(view.total));
+    // under 'more' paging every row from the first is shown, so the line counts them: "40 of 133"
+    let text = view.total === 0 ? t.empty : view.paging === 'more' && view.from === 1 ? t.shownOf(num(view.to), num(view.total)) : t.shown(num(view.from), num(view.to), num(view.total));
     if (selectable && view.selection.count > 0) text += ' · ' + t.selected(num(view.selection.count));
     return text;
   }
@@ -564,18 +846,94 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     });
   }
 
+  // ------------------------------------------------------------------ layout: table or cards
+  let current: Layout = forced ?? 'table';
+  let laidOut = false;
+  /** The layout for a width. Once laid out, the table needs 16 px less to turn into cards, so a scroll bar that comes or goes
+   *  when the layout changes cannot flip it back and forth. A width of 0 (not on screen) changes nothing. */
+  function fits(width: number): Layout {
+    if (forced) return forced;
+    if (cardBelow === 0 || !(width > 0)) return current;
+    return width < cardBelow - (current === 'table' && laidOut ? 16 : 0) ? 'cards' : 'table';
+  }
+  function applyLayout(next: Layout): void {
+    current = next;
+    const cardsOn = next === 'cards';
+    element.setAttribute('data-pg-layout', next);
+    scroll.hidden = cardsOn;
+    cardsBox.hidden = !cardsOn;
+    filterBox.hidden = cardsOn;
+    columnBox.hidden = cardsOn;
+    if (cardsOn) filterBox.open = columnBox.open = false;
+    sortButton.hidden = filterButton.hidden = shownLabel.hidden = !cardsOn;
+    sizeBox.hidden = cardsOn;
+    if (filtersOn) (cardsOn ? filterSheet.body : filterBox).append(filterForm); // one form, in the menu or in the sheet
+    if (!cardsOn) {
+      closeSheet(sortSheet.dialog);
+      closeSheet(filterSheet.dialog);
+    }
+    // the other layout's rows are dropped, and drawn afresh when it comes back
+    if (cardsOn) {
+      tbody.textContent = '';
+      drawn = new Map();
+    } else {
+      cardList.textContent = '';
+      cards = new Map();
+    }
+  }
+  function byKey(key: string): HTMLElement | null {
+    for (const el of Array.from(element.querySelectorAll('[data-pg-key]'))) if (el.getAttribute('data-pg-key') === key && el.closest('[hidden]') === null) return el as HTMLElement;
+    return null;
+  }
+  /** Switches the layout and keeps the search, filters, sort and selection; the core moves to 'more' paging under cards. */
+  function switchTo(next: Layout): void {
+    if (next === current) return;
+    const active = doc.activeElement as HTMLElement | null;
+    const inside = active !== null && element.contains(active);
+    const key = inside && active ? active.getAttribute('data-pg-key') : null;
+    applyLayout(next);
+    if (!cardsOff) table.setPagingMode(next === 'cards' ? 'more' : 'pages');
+    draw(table.view());
+    // the focus goes to the same control in the other layout (a row's check box or open button), else to the bar
+    const now = doc.activeElement as HTMLElement | null;
+    if (inside && (now === null || !element.contains(now) || now.closest('[hidden]') !== null)) {
+      const again = (key ? byKey(key) : null) ?? byKey(next === 'cards' && sortable ? 'sort-sheet' : 'search');
+      if (again) again.focus();
+    }
+  }
+  current = fits(element.getBoundingClientRect().width);
+  applyLayout(current);
+  laidOut = true;
+  if (!cardsOff) table.setPagingMode(current === 'cards' ? 'more' : 'pages');
+  const Observer = win && typeof win.ResizeObserver === 'function' ? win.ResizeObserver : undefined;
+  if (!forced && cardBelow > 0 && Observer) {
+    // the container's width, not the screen's, so a table in a narrow side panel gets cards too
+    const observer = new Observer((entries) => {
+      const last = entries[entries.length - 1];
+      if (last) switchTo(fits(last.contentRect.width));
+    });
+    observer.observe(element);
+    cleanups.push(() => observer.disconnect());
+  }
+
   // ------------------------------------------------------------------ draw
   let layoutKey = '';
   function draw(view: View<Row>): void {
-    renderHead(view);
-    renderRows(view);
+    if (current === 'cards') renderCards(view);
+    else {
+      renderHead(view);
+      renderRows(view);
+    }
     const busy = view.status === 'loading';
     tableEl.setAttribute('aria-busy', busy ? 'true' : 'false');
+    cardList.setAttribute('aria-busy', busy ? 'true' : 'false');
     element.classList.toggle('pg-busy', busy);
     errorBox.hidden = view.status !== 'error';
     statusEl.textContent = statusText(view);
     renderSelection(view);
     renderPager(view);
+    renderMore(view);
+    renderSortNow(view);
     if (sizes.indexOf(view.perPage) >= 0) sizeSelect.value = String(view.perPage);
     if (doc.activeElement !== searchInput && searchInput.value !== view.search) searchInput.value = view.search;
     if (filtersOn) syncFilters(view);
@@ -594,10 +952,12 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   return {
     table,
     element,
+    layout: () => current,
     destroy() {
       for (const fn of cleanups.splice(0)) fn();
       element.textContent = '';
       element.classList.remove('pg', 'pg-root', 'pg-busy');
+      element.removeAttribute('data-pg-layout');
     },
   };
 }

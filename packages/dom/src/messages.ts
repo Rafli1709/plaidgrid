@@ -38,6 +38,22 @@ export interface Messages {
   moveDown: (title: string) => string;
   /** The label of one filter field, from its column's title and operator. */
   filter: (title: string, op: Op) => string;
+  /** The phone card view: the Sort button and sheet. */
+  sort: string;
+  sortBy: string;
+  order: string;
+  ascending: string;
+  descending: string;
+  defaultOrder: string;
+  cancel: string;
+  close: string;
+  /** The button under the cards that adds the next page. */
+  showMore: string;
+  /** The status line under the cards, such as "40 of 133". The numbers come already formatted. */
+  shownOf: (count: string, total: string) => string;
+  /** The disclosure at the bottom of a card that holds its priority 3 fields. */
+  more: string;
+  selectShown: string;
 }
 
 export const en: Messages = {
@@ -72,6 +88,18 @@ export const en: Messages = {
   moveUp: (title) => 'Move ' + title + ' up',
   moveDown: (title) => 'Move ' + title + ' down',
   filter: (title, op) => title + OPS_EN[op],
+  sort: 'Sort',
+  sortBy: 'Sort by',
+  order: 'Order',
+  ascending: 'Ascending',
+  descending: 'Descending',
+  defaultOrder: 'Default order',
+  cancel: 'Cancel',
+  close: 'Close',
+  showMore: 'Show more',
+  shownOf: (count, total) => count + ' of ' + total,
+  more: 'More',
+  selectShown: 'Select all shown',
 };
 
 const OPS_EN: Record<Op, string> = { eq: '', in: '', gt: ' above', gte: ' from', lt: ' below', lte: ' to', contains: ' contains', starts: ' starts with' };
@@ -108,6 +136,18 @@ export const id: Messages = {
   moveUp: (title) => 'Geser ' + title + ' ke atas',
   moveDown: (title) => 'Geser ' + title + ' ke bawah',
   filter: (title, op) => title + OPS_ID[op],
+  sort: 'Urutkan',
+  sortBy: 'Urut menurut',
+  order: 'Arah',
+  ascending: 'Naik',
+  descending: 'Turun',
+  defaultOrder: 'Urutan bawaan',
+  cancel: 'Batal',
+  close: 'Tutup',
+  showMore: 'Tampilkan lagi',
+  shownOf: (count, total) => count + ' dari ' + total,
+  more: 'Selengkapnya',
+  selectShown: 'Pilih semua yang tampil',
 };
 
 const OPS_ID: Record<Op, string> = { eq: '', in: '', gt: ' di atas', gte: ' dari', lt: ' di bawah', lte: ' sampai', contains: ' berisi', starts: ' diawali' };
