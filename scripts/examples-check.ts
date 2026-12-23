@@ -238,8 +238,8 @@ const BEHAVIOUR: Record<string, (page: Page) => Promise<void>> = {
     await page.reload();
     await page.waitForSelector(ROWS);
     check((await page.getAttribute('#invoices th[data-pg-col="client"]', 'aria-sort')) === 'ascending', 'the sort comes back');
-    await click(page, 'Forget and reload');
-    await page.waitForLoadState('load');
+    // the load event of the new page, listened for before the click that reloads
+    await Promise.all([page.waitForEvent('load'), click(page, 'Forget and reload')]);
     await page.waitForSelector(ROWS);
     check((await page.getAttribute('#invoices th[data-pg-col="client"]', 'aria-sort')) === null, 'forgotten');
   },
