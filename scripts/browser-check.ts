@@ -61,6 +61,9 @@ async function tabTo(page: Page, key: string, max = 60): Promise<boolean> {
 
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('data-pg-key') ?? document.activeElement?.tagName ?? '');
 const status = (page: Page) => page.textContent('#invoices .pg-status');
+// a dialog's close event, which puts the focus back, comes a moment after the dialog has closed
+const focusReturns = (page: Page, key: string) =>
+  page.waitForFunction((k) => document.activeElement?.getAttribute('data-pg-key') === k, key, { timeout: 2000 }).then(() => true, () => false);
 const firstCells = (page: Page) => page.$$eval('#invoices tbody tr[data-pg-id] th', (cells) => cells.map((c) => (c.textContent ?? '').trim()));
 
 async function run(name: string, browser: Browser, url: string): Promise<void> {
@@ -271,7 +274,7 @@ async function phone(name: string, browser: Browser, url: string): Promise<void>
   await page.tap('#invoices [data-pg-key="sort-apply"]');
   await page.waitForSelector('#invoices dialog[open]', { state: 'detached' }).catch(() => undefined);
   check(!(await page.$('#invoices dialog[open]')), 'Apply closes the sort sheet');
-  check((await focused(page)) === 'sort-sheet', 'the focus goes back to Sort');
+  check(await focusReturns(page, 'sort-sheet'), 'the focus goes back to Sort');
   check(page.url().includes('sort=client'), 'the sort is in the address');
   check((await status(page))?.startsWith('20 of 133'), 'sorting starts the cards again from the first page');
   const firstClient = await page.textContent('#invoices li[data-pg-id] dd');
@@ -291,7 +294,7 @@ async function phone(name: string, browser: Browser, url: string): Promise<void>
   await page.waitForSelector('#invoices dialog[open] .pg-filter-form');
   await page.keyboard.press('Escape');
   check(!(await page.$('#invoices dialog[open]')), 'Escape closes the filter sheet');
-  check((await focused(page)) === 'filter-sheet', 'the focus goes back to Filters');
+  check(await focusReturns(page, 'filter-sheet'), 'the focus goes back to Filters');
 
   // dark and Indonesian
   await page.emulateMedia({ colorScheme: 'dark' });
