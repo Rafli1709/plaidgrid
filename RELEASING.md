@@ -1,16 +1,20 @@
 # Releasing plaidgrid
 
-The repository is private and nothing is published yet. The steps marked **(once)** happen only for the first public release.
+The steps marked **(once)** happen only for the first public release. The project stays at `github.com/Rafli1709/plaidgrid`.
 
-## 1. Before going public (once)
+## 1. Before the first release (once)
 
-- [ ] Decide where the project lives: this repository under its owner's account, or a `plaidgrid` GitHub organization. If it moves, change every `github.com/Rafli1709/plaidgrid` link (`git grep -n Rafli1709/plaidgrid`) in the package files, docs and changelog.
-- [ ] Make the repository public: Settings > General > Danger Zone > Change visibility. The full history becomes public too. It was checked on 2026-12-22: no secrets or private material; one early commit holds a compiled Python cache file (`spec/tools/__pycache__/`, removed later) that contains only a build folder path.
+Accounts, by the owner:
+
+- [ ] npm: an account on npmjs.com with a verified email and two-factor sign-in (a security key; Windows Hello works).
+- [ ] npm: the organization `plaidgrid`, which owns the `@plaidgrid` scope (Profile picture > Add an Organization, free plan for public packages). The scope is already registered: check it is yours with `npm login` and then `npm org ls plaidgrid`. **If it is not yours, do not publish or share any page that says `npm install @plaidgrid/...`**: rename the packages first (`git grep -l "@plaidgrid/"`), since whoever owns the scope could publish anything under those names.
+- [ ] Packagist: sign in at packagist.org with "Log in with GitHub" and let it use the GitHub hook.
+
+Repository, once the npm name is confirmed:
+
+- [ ] Make it public (Settings > General > Danger Zone > Change visibility). The full history becomes public too. It was checked on 2026-12-22: no secrets or private material; one early commit holds a compiled Python cache file (`spec/tools/__pycache__/`, removed later) that contains only a build folder path.
 - [ ] Turn on private vulnerability reporting (Settings > Security), which `SECURITY.md` points to, and keep Issues on.
-- [ ] Docs site: Settings > Pages > Build and deployment > Source: "GitHub Actions", then Actions > "docs site" > Run workflow. It builds `docs/` and the demo playground (`.github/workflows/pages.yml`). Pages on a private repository needs a paid GitHub plan; on a public one it is free.
-- [ ] npm: an npm account with two-factor sign-in, and an npm organization named `plaidgrid`, which owns the `@plaidgrid` scope. Check that the scope is still free first.
-- [ ] Packagist: an account on packagist.org, and a public read-only repository for the PHP package, for example `plaidgrid-php` (step 4).
-- [ ] Remove `"private": true` from `packages/core/package.json`, `packages/dom/package.json` and `packages/server/package.json`. It is there so nothing can be published by accident.
+- [ ] Docs site: Settings > Pages > Build and deployment > Source: "GitHub Actions", then Actions > "docs site" > Run workflow. It publishes `docs/` with the examples and the demo (`.github/workflows/pages.yml`). Pages on a private repository needs a paid GitHub plan; on a public one it is free.
 
 ## 2. Prepare the version
 
@@ -18,7 +22,7 @@ The repository is private and nothing is published yet. The steps marked **(once
 - [ ] Set it in the three `package.json` files, in the `@plaidgrid/core` dependency of dom and server (`^X.Y.Z`), and in the three `packages/*` entries of `package-lock.json` (or run `npm install` once).
 - [ ] Move the "Unreleased" notes in `CHANGELOG.md` under a new heading with the version and date, and update the links at the bottom.
 - [ ] Update the "Version" line at the top of each package README and in `docs/index.md`.
-- [ ] `npm ci && npm run check && npm run test:php` pass, and CI is green on main (all jobs, including databases and browser).
+- [ ] `npm ci && npm run check && npm run test:php` pass, and CI is green on main (all jobs, including databases, browser and docs).
 - [ ] Look at what each npm package would ship: `npm pack --dry-run --workspace packages/core` (and dom, server). It should list `dist/`, `src/`, `README.md`, `LICENSE` and, for dom, `plaidgrid.css`.
 
 ## 3. Tag
@@ -32,7 +36,7 @@ git push origin main vX.Y.Z
 
 ## 4. Publish (needs the owner's go-ahead each time)
 
-npm, the core first, because dom and server depend on it:
+npm, from a terminal you can type in (it asks for the second factor in the browser), after `npm login` and `npm ci`. The core first, because dom and server depend on it:
 
 ```sh
 npm publish --workspace packages/core
@@ -46,12 +50,12 @@ Packagist reads a `composer.json` at the root of a repository, so the PHP packag
 
 ```sh
 git subtree split --prefix=packages/php -b php-split
-git push git@github.com:OWNER/plaidgrid-php.git php-split:main
+git push https://github.com/Rafli1709/plaidgrid-php.git php-split:main
 git tag -a php-vX.Y.Z php-split -m "plaidgrid PHP X.Y.Z"
-git push git@github.com:OWNER/plaidgrid-php.git php-vX.Y.Z:refs/tags/vX.Y.Z
+git push https://github.com/Rafli1709/plaidgrid-php.git php-vX.Y.Z:refs/tags/vX.Y.Z
 ```
 
-The first time, submit that repository on packagist.org and turn on its GitHub hook, so later tags show up by themselves. `packages/php/.gitattributes` keeps the tests out of what Composer downloads.
+The first time, make `plaidgrid-php` a public repository, then submit its URL at packagist.org/packages/submit. Signed in with GitHub, Packagist sets up its hook, so later tags show up by themselves. `packages/php/.gitattributes` keeps the tests out of what Composer downloads.
 
 ## 5. After
 
