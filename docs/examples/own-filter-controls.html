@@ -1,0 +1,75 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Your own filter controls", "group": "Search and filters", "order": 2, "summary": "Put filters where you like and set them from your code." }
+</script>
+
+<template data-intro>
+  <p>Hide the built-in Filters menu and use your own controls. Each one calls <code>setFilter(name, value)</code>. An empty value takes the filter away.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <label>Status
+      <select id="status">
+        <option value="">All</option>
+        <option value="draft">Draft</option>
+        <option value="sent">Sent</option>
+        <option value="paid">Paid</option>
+        <option value="late">Late</option>
+      </select>
+    </label>
+    <label>Amount at least <input id="min" type="number" min="0" step="500000"></label>
+    <label><input id="monthly" type="checkbox"> Monthly only</label>
+    <button type="button" id="clear">Clear</button>
+  </div>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+      { id: 'monthly', title: 'Monthly', kind: 'bool' },
+    ],
+    filters: [
+      { name: 'status', column: 'status', op: 'eq' },
+      { name: 'min', column: 'amount', op: 'gte' },
+      { name: 'monthly', column: 'monthly', op: 'eq' },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices', filters: false }); // no built-in menu
+
+  const status = document.getElementById('status');
+  const min = document.getElementById('min');
+  const monthly = document.getElementById('monthly');
+
+  status.addEventListener('change', () => table.setFilter('status', status.value)); // '' takes it away
+  min.addEventListener('input', () => table.setFilter('min', min.value));
+  monthly.addEventListener('change', () => table.setFilter('monthly', monthly.checked ? true : null));
+  document.getElementById('clear').addEventListener('click', () => {
+    table.clearFilters();
+    status.value = '';
+    min.value = '';
+    monthly.checked = false;
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>A filter has to be in the definition to be set, so the server knows it too. <code>setFilter</code> with an unknown name throws an error.</li>
+    <li>For an <code>in</code> filter pass a list: <code>setFilter('status', ['sent', 'late'])</code>.</li>
+    <li><code>clearFilter(name)</code> takes one filter away, <code>clearFilters()</code> all of them.</li>
+  </ul>
+</template>

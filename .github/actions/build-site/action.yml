@@ -1,0 +1,21 @@
+name: build the docs site
+description: docs/ built with Jekyll into ./_site, with the examples at /examples/ and the demo at /playground/, and its links checked.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - run: npm ci
+      shell: bash
+    - run: npm run docs:playground && npm run docs:examples
+      shell: bash
+    - uses: actions/jekyll-build-pages@v1
+      with:
+        source: ./docs
+        destination: ./_site
+    # Jekyll runs in a container, so ./_site belongs to root
+    - run: sudo cp -r demo/playground _site/playground && sudo cp -r demo/examples _site/examples
+      shell: bash
+    - run: node scripts/site-check.ts _site
+      shell: bash

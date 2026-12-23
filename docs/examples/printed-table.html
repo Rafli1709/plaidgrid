@@ -1,0 +1,65 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Upgrade an HTML table", "group": "Where rows come from", "order": 3, "summary": "enhance() takes a table your page already printed and adds search, sorting, filters and paging." }
+</script>
+
+<template data-intro>
+  <p>Your page already has a <code>&lt;table&gt;</code>, printed by PHP or written by hand. Mark its columns with <code>data-pg-col</code> and its rows with <code>data-pg-id</code>, then call <code>enhance()</code>. Without JavaScript the plain table is still there.</p>
+</template>
+
+<template data-html>
+  <table id="invoices">
+    <caption>Invoices</caption>
+    <thead>
+      <tr>
+        <th data-pg-col="no">Invoice</th>
+        <th data-pg-col="client">Client</th>
+        <th data-pg-col="status">Status</th>
+        <th data-pg-col="due">Due</th>
+        <th data-pg-col="amount">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-pg-id="INV-2026-0001"><td>INV-2026-0001</td><td><a href="#cv-maju-bersama">CV Maju Bersama</a></td><td data-pg-value="late">Late</td><td data-pg-value="2026-02-02">2 Feb 2026</td><td data-pg-value="6325000">Rp 6.325.000</td></tr>
+      <tr data-pg-id="INV-2026-0002"><td>INV-2026-0002</td><td><a href="#katering-dapur-ibu">Katering Dapur Ibu</a></td><td data-pg-value="paid">Paid</td><td data-pg-value="2026-02-05">5 Feb 2026</td><td data-pg-value="825000">Rp 825.000</td></tr>
+      <tr data-pg-id="INV-2026-0003"><td>INV-2026-0003</td><td><a href="#studio-foto-cahaya">Studio Foto Cahaya</a></td><td data-pg-value="paid">Paid</td><td data-pg-value="2026-02-06">6 Feb 2026</td><td data-pg-value="9350000">Rp 9.350.000</td></tr>
+      <tr data-pg-id="INV-2026-0004"><td>INV-2026-0004</td><td><a href="#percetakan-pelita">Percetakan Pelita</a></td><td data-pg-value="draft">Draft</td><td data-pg-value="2026-02-24">24 Feb 2026</td><td data-pg-value="9575000">Rp 9.575.000</td></tr>
+      <tr data-pg-id="INV-2026-0005"><td>INV-2026-0005</td><td><a href="#warung-bu-sri">Warung Bu Sri</a></td><td data-pg-value="late">Late</td><td data-pg-value="2026-02-12">12 Feb 2026</td><td data-pg-value="8575000">Rp 8.575.000</td></tr>
+      <tr data-pg-id="INV-2026-0006"><td>INV-2026-0006</td><td><a href="#apotek-sehat-selalu">Apotek Sehat Selalu</a></td><td data-pg-value="late">Late</td><td data-pg-value="2026-02-14">14 Feb 2026</td><td data-pg-value="7575000">Rp 7.575.000</td></tr>
+      <tr data-pg-id="INV-2026-0007"><td>INV-2026-0007</td><td><a href="#kopi-pagi-nusantara">Kopi Pagi Nusantara</a></td><td data-pg-value="paid">Paid</td><td data-pg-value="2026-02-18">18 Feb 2026</td><td data-pg-value="10075000">Rp 10.075.000</td></tr>
+      <tr data-pg-id="INV-2026-0008"><td>INV-2026-0008</td><td><a href="#studio-foto-cahaya">Studio Foto Cahaya</a></td><td data-pg-value="paid">Paid</td><td data-pg-value="2026-02-19">19 Feb 2026</td><td data-pg-value="9925000">Rp 9.925.000</td></tr>
+    </tbody>
+  </table>
+</template>
+
+<script type="module">
+  import { defineTable } from '@plaidgrid/core';
+  import { enhance } from '@plaidgrid/dom';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    paging: { size: 5 },
+  });
+
+  enhance(document.getElementById('invoices'), {
+    spec: definition,
+    valueLabels: { status: { draft: 'Draft', sent: 'Sent', paid: 'Paid', late: 'Late' } }, // for the filter menu
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>A cell's value is its text, or <code>data-pg-value</code> when the text is formatted, as for the status, date and amount above. Sorting and filtering use the value.</li>
+    <li>The cell keeps its own content on screen, so links and badges stay.</li>
+    <li>The caption is taken from the <code>&lt;caption&gt;</code>. Columns without <code>data-pg-col</code> (an "Actions" column, say) are left out.</li>
+  </ul>
+</template>

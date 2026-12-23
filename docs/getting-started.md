@@ -4,6 +4,8 @@ title: Getting started
 
 # Getting started
 
+The three common setups on one page. For the same steps one at a time, with more explanation, follow the [manual](manual/index.md).
+
 ## Install
 
 ```sh

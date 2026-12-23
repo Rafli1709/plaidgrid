@@ -1,0 +1,53 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Starting order, and sorting by several columns", "group": "Basics", "order": 3, "summary": "Start sorted your way; Shift-click to sort by more than one column." }
+</script>
+
+<template data-intro>
+  <p>This table starts sorted by client, and within each client by amount, biggest first. Hold <kbd>Shift</kbd> and click a second header to sort by two or three columns at once.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+  <p id="order" class="demo-note" aria-live="polite"></p>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    // A minus means biggest or newest first. At most 3 columns.
+    sort: { default: 'client,-amount', maxColumns: 3 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  // Show the order in use under the table.
+  const order = document.getElementById('order');
+  function show() {
+    const chosen = table.getState().sort; // '' means "the default"
+    order.textContent = chosen === '' ? 'Order: the default, client then amount (biggest first)' : 'Order: ' + chosen;
+  }
+  table.subscribe(show);
+  show();
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Click a header: A to Z (or smallest first). Again: Z to A. A third time: back to the default order.</li>
+    <li><kbd>Shift</kbd>+click, or <kbd>Shift</kbd>+<kbd>Enter</kbd> with the keyboard, adds that column after the ones already sorted. The small numbers show which comes first.</li>
+    <li>Rows with the same values keep the order of the <code>rowId</code> column, so a row never jumps between pages.</li>
+    <li>Empty values always go last. Text sorts the way people read it: "Item 2" comes before "Item 10", and capitals and accents are ignored.</li>
+  </ul>
+</template>

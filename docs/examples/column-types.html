@@ -1,0 +1,77 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Column types, formats and calculated columns", "group": "Columns and cells", "order": 1, "summary": "Text, whole numbers, money, percentages, dates, yes/no, and columns worked out from others." }
+</script>
+
+<template data-intro>
+  <p>Every column has a <code>kind</code> (what the value is) and may have a <code>format</code> (how it is shown). The columns "Days to pay", "Tax" and "Share" are not in the data: they are calculated from each row. Change the language to see numbers and dates written the Indonesian way.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <label>Numbers and dates
+      <select id="locale">
+        <option value="en-US">English (en-US)</option>
+        <option value="id-ID">Indonesian (id-ID)</option>
+      </select>
+    </label>
+  </div>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice (text)', kind: 'text', sortable: true },
+      { id: 'due', title: 'Due (date)', kind: 'date', sortable: true },
+      { id: 'days', title: 'Days to pay (int)', kind: 'int', sortable: true },
+      { id: 'amount', title: 'Amount (idr)', kind: 'decimal', sortable: true, format: 'idr' },
+      { id: 'tax', title: 'Tax (decimal2)', kind: 'decimal', format: 'decimal2' },
+      { id: 'share', title: 'Share (percent)', kind: 'decimal', format: 'percent' },
+      { id: 'monthly', title: 'Monthly (bool)', kind: 'bool', sortable: true, align: 'center' },
+    ],
+    paging: { size: 8 },
+  });
+
+  // "read" gets a column's value your own way. Sorting and filters use these values too.
+  const total = invoices.reduce((sum, r) => sum + Number(r.amount), 0);
+  const read = {
+    days: (r) => (Date.parse(r.due) - Date.parse(r.issued)) / 86400000,
+    tax: (r) => Math.round(Number(r.amount) * 11) / 100,
+    share: (r) => Number(r.amount) / total, // percent takes a fraction: 0.25 shows as 25%
+  };
+
+  let ui;
+  function build(locale) {
+    ui?.destroy();
+    ui?.table.destroy();
+    const table = createTable({ spec: definition, source: localRows(invoices), locale, read });
+    ui = mount(document.getElementById('invoices'), table, {
+      caption: 'Invoices',
+      locale, // the numbers in the status line and the pager
+      messages: locale === 'id-ID' ? 'id' : 'en', // the words around the table
+    });
+  }
+
+  const choice = document.getElementById('locale');
+  choice.addEventListener('change', () => build(choice.value));
+  build(choice.value);
+</script>
+
+<template data-explain>
+  <table>
+    <tr><th>kind</th><th>Values it takes</th><th>format choices</th></tr>
+    <tr><td><code>text</code></td><td>any text</td><td><code>plain</code></td></tr>
+    <tr><td><code>int</code></td><td><code>42</code> or <code>'42'</code></td><td><code>number</code> (default), <code>idr</code>, <code>percent</code>, <code>decimal2</code>, <code>plain</code></td></tr>
+    <tr><td><code>decimal</code></td><td><code>12.5</code> or <code>'12.50'</code> (up to 6 decimals)</td><td>the same as int</td></tr>
+    <tr><td><code>date</code></td><td><code>'2026-12-24'</code> or a <code>Date</code></td><td><code>date</code> (default), <code>plain</code></td></tr>
+    <tr><td><code>bool</code></td><td><code>true</code>, <code>false</code>, <code>1</code>, <code>0</code>, <code>'yes'</code>, <code>'no'</code></td><td>shown as Yes or No</td></tr>
+  </table>
+  <p>Write numbers without thousands separators: <code>'6325000'</code>, never <code>'6,325,000'</code>. A value that does not fit its kind is shown as it is, sorts last, and matches no filter.</p>
+</template>

@@ -1,0 +1,77 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Add, change and delete rows", "group": "Control from code", "order": 3, "summary": "Change your own list of rows, then tell the table with refresh()." }
+</script>
+
+<template data-intro>
+  <p>The table reads the list you gave it. Change the list, then call <code>refresh()</code>: sorting, filtering and paging are worked out again.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <button type="button" id="add">Add an invoice</button>
+    <button type="button" id="paid">Mark selected as paid</button>
+    <button type="button" id="remove">Delete selected</button>
+  </div>
+  <div id="invoices"></div>
+  <p id="said" class="demo-note" aria-live="polite"></p>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true },
+      { id: 'status', title: 'Status', kind: 'text', sortable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    sort: { default: '-no' }, // new invoices have the biggest number, so they show first
+    paging: { size: 8 },
+  });
+
+  const rows = invoices.slice(0, 30).map((r) => ({ ...r })); // our own copy, to change
+  const table = createTable({ spec: definition, source: localRows(rows) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+  const said = document.getElementById('said');
+
+  // This table has no search and no filters, so isSelected() is right for every row.
+  // With search or filters, see the selection example.
+  const chosen = () => rows.filter((r) => table.isSelected(r.no));
+
+  let next = 134;
+  document.getElementById('add').addEventListener('click', () => {
+    rows.push({ no: 'INV-2026-' + String(next++).padStart(4, '0'), client: 'Toko Baru', status: 'draft', due: '2026-12-31', amount: '1500000' });
+    table.refresh();
+    said.textContent = 'Added.';
+  });
+
+  document.getElementById('paid').addEventListener('click', () => {
+    const picked = chosen();
+    for (const row of picked) row.status = 'paid';
+    table.refresh();
+    said.textContent = picked.length + ' marked as paid.';
+  });
+
+  document.getElementById('remove').addEventListener('click', () => {
+    const gone = chosen().map((r) => r.no);
+    for (let i = rows.length - 1; i >= 0; i--) if (gone.includes(rows[i].no)) rows.splice(i, 1);
+    table.clearSelection(); // forget the deleted ids
+    table.refresh();
+    said.textContent = gone.length + ' deleted.';
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>With <code>localRows(rows)</code> the table keeps your array, not a copy. So change that same array.</li>
+    <li>To replace all rows, empty it and fill it again (<code>rows.length = 0; rows.push(...newRows)</code>), then <code>refresh()</code>.</li>
+    <li>With server rows, <code>refresh()</code> asks the server for the current page again.</li>
+  </ul>
+</template>

@@ -2,7 +2,7 @@
 
 The ready-made web table of plaidgrid. It draws a `@plaidgrid/core` table as real HTML with no framework, so it works in a PHP page, a React app, Electron and Tauri. It is read-only in v1 and follows the W3C table pattern, not the grid pattern, so normal Tab order and a screen reader's table commands work. Below a width you choose it shows each row as a card instead, from the same core table and the same state.
 
-Version 0.1.0. Install with `npm install @plaidgrid/dom` (it brings `@plaidgrid/core`); docs at [`docs/`](https://github.com/Rafli1709/plaidgrid/blob/main/docs/index.md). A React wrapper comes before 1.0.
+Version 0.1.0. Install with `npm install @plaidgrid/dom` (it brings `@plaidgrid/core`). The [manual](https://rafli1709.github.io/plaidgrid/manual/), [live examples](https://rafli1709.github.io/plaidgrid/examples/) and [reference](https://rafli1709.github.io/plaidgrid/web-table.html) are on the docs site. A React wrapper comes before 1.0.
 
 ```ts
 import { createTable, defineTable, localRows } from '@plaidgrid/core';

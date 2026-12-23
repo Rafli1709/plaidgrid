@@ -1,0 +1,100 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Languages and your own words", "group": "Look and language", "order": 1, "summary": "English and Indonesian built in, or change any word on screen." }
+</script>
+
+<template data-intro>
+  <p>The words around the table, the number formats and the dates are set apart. Pick a language: column titles and values are yours, the rest is built in.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <label>Language
+      <select id="language">
+        <option value="en">English</option>
+        <option value="id">Bahasa Indonesia</option>
+        <option value="own">English, with our own words</option>
+      </select>
+    </label>
+  </div>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const LANGUAGES = {
+    en: {
+      locale: 'en-US',
+      messages: 'en',
+      caption: 'Invoices',
+      titles: { no: 'Invoice', client: 'Client', status: 'Status', due: 'Due', amount: 'Amount' },
+      status: { draft: 'Draft', sent: 'Sent', paid: 'Paid', late: 'Late' },
+    },
+    id: {
+      locale: 'id-ID',
+      messages: 'id',
+      caption: 'Faktur',
+      titles: { no: 'Faktur', client: 'Klien', status: 'Status', due: 'Jatuh tempo', amount: 'Jumlah' },
+      status: { draft: 'Draf', sent: 'Terkirim', paid: 'Lunas', late: 'Terlambat' },
+    },
+    own: {
+      locale: 'en-US',
+      // only the words you give change; all the others stay English
+      messages: {
+        search: 'Find an invoice',
+        filters: 'Narrow down',
+        columns: 'Choose columns',
+        empty: 'Nothing matched. Try another word.',
+        shown: (from, to, total) => 'Invoices ' + from + ' to ' + to + ' of ' + total,
+      },
+      caption: 'Invoices',
+      titles: { no: 'Invoice', client: 'Client', status: 'Status', due: 'Due', amount: 'Amount' },
+      status: { draft: 'Draft', sent: 'Sent', paid: 'Paid', late: 'Overdue' },
+    },
+  };
+
+  // Column titles belong to the definition, so each language makes its own.
+  const definitionFor = (titles) =>
+    defineTable({
+      v: 1,
+      rowId: 'no',
+      columns: [
+        { id: 'no', title: titles.no, kind: 'text', sortable: true, searchable: true },
+        { id: 'client', title: titles.client, kind: 'text', sortable: true, searchable: true },
+        { id: 'status', title: titles.status, kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+        { id: 'due', title: titles.due, kind: 'date', sortable: true },
+        { id: 'amount', title: titles.amount, kind: 'decimal', sortable: true, format: 'idr' },
+      ],
+      filters: [{ name: 'status', column: 'status', op: 'in' }],
+      paging: { size: 8 },
+    });
+
+  let ui;
+  function draw(language) {
+    const words = LANGUAGES[language];
+    ui?.destroy();
+    ui?.table.destroy();
+    const table = createTable({ spec: definitionFor(words.titles), source: localRows(invoices), locale: words.locale });
+    ui = mount(document.getElementById('invoices'), table, {
+      caption: words.caption,
+      locale: words.locale,
+      messages: words.messages,
+      valueLabels: { status: words.status }, // the words for stored values, in cells and filters
+    });
+  }
+
+  const choice = document.getElementById('language');
+  choice.addEventListener('change', () => draw(choice.value));
+  draw(choice.value);
+</script>
+
+<template data-explain>
+  <ul>
+    <li><code>messages</code>: <code>'en'</code> (the default), <code>'id'</code>, or an object with just the words you want to change. <a href="../manual/look.html#languages">The manual</a> lists every key.</li>
+    <li><code>locale</code> on <code>createTable</code> formats cells and sorts text; <code>locale</code> on <code>mount</code> formats the numbers in the status line and pager.</li>
+    <li>For right-to-left languages, set <code>dir="rtl"</code> on the page or the element: the layout follows.</li>
+  </ul>
+</template>

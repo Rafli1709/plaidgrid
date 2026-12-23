@@ -1,0 +1,57 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Keep the view in the address", "group": "Control from code", "order": 5, "summary": "Links open a ready-filtered table, and Back returns to the view before." }
+</script>
+
+<template data-intro>
+  <p>With <code>syncUrl: true</code> the address bar holds the view. Copy it to share exactly what you see. Try these links:</p>
+</template>
+
+<template data-html>
+  <p class="row">
+    <a href="?status=late&amp;sort=-amount">Late, biggest first</a>
+    <a href="?q=warung">Search “warung”</a>
+    <a href="?">Start again</a>
+  </p>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    syncUrl: true, // read the address at the start, write it on every change
+  });
+</script>
+
+<template data-explain>
+  <table>
+    <tr><th>In the address</th><th>Means</th></tr>
+    <tr><td><code>q=warung</code></td><td>search</td></tr>
+    <tr><td><code>sort=-amount,no</code></td><td>amount, biggest first, then invoice number</td></tr>
+    <tr><td><code>page=2</code>, <code>per_page=50</code></td><td>the page and its size</td></tr>
+    <tr><td><code>status=late,sent</code></td><td>a filter, by the name in the definition</td></tr>
+  </table>
+  <ul>
+    <li>A value that does not fit is left out; the rest still work. Other words in the address, such as <code>utm_source</code>, are kept.</li>
+    <li>Use <code>syncUrl</code> on one table per page. The server reads the same words: see <a href="../query-format.html">the query format</a>.</li>
+  </ul>
+</template>

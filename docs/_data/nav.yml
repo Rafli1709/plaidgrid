@@ -1,0 +1,21 @@
+# The sidebar of the docs site, in reading order. The previous and next links follow it.
+manual:
+  - { title: Start here, url: /manual/ }
+  - { title: 1. Your first table, url: /manual/first-table.html }
+  - { title: 2. Describe your table, url: /manual/describe-your-table.html }
+  - { title: 3. Give it rows, url: /manual/rows.html }
+  - { title: 4. What visitors can do, url: /manual/features.html }
+  - { title: 5. Make cells your own, url: /manual/cells.html }
+  - { title: 6. Use the table from code, url: /manual/from-code.html }
+  - { title: 7. Server rows with Node, url: /manual/server-node.html }
+  - { title: 8. Server rows with PHP, url: /manual/server-php.html }
+  - { title: "9. Look, languages and phones", url: /manual/look.html }
+  - { title: 10. When something goes wrong, url: /manual/troubleshooting.html }
+  - { title: 11. Coming from DataTables, url: /manual/from-datatables.html }
+reference:
+  - { title: The table definition, url: /definition.html }
+  - { title: The core, url: /core.html }
+  - { title: The web table, url: /web-table.html }
+  - { title: Servers, url: /servers.html }
+  - { title: Query and answer format, url: /query-format.html }
+  - { title: Known limits, url: /limits.html }

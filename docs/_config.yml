@@ -1,6 +1,15 @@
-# GitHub Pages builds this folder with Jekyll. The playground is added by .github/workflows/pages.yml.
+# GitHub Pages builds this folder with Jekyll (.github/workflows/pages.yml), then adds the examples at /examples/ and the
+# demo at /playground/.
 title: plaidgrid
 description: A free MIT table for the web, phones and servers.
 markdown: kramdown
+# The address the site lives at: https://<owner>.github.io/plaidgrid/. Change it if the repository is renamed.
+baseurl: /plaidgrid
 exclude:
   - README.md
+  - examples # sources of the live examples; scripts/examples.ts builds them
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

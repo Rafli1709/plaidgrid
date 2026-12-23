@@ -5,3 +5,5 @@ demo/build/
 __pycache__/
 packages/*/dist/
 demo/playground/
+demo/examples/
+_site/

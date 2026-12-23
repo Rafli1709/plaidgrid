@@ -1,0 +1,71 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Rows from a server", "group": "Where rows come from", "order": 2, "summary": "The server searches, sorts and pages; the browser asks for one page at a time.", "server": true }
+</script>
+
+<template data-intro>
+  <p>With many rows, the server does the searching, sorting and paging. The table hands your <code>load</code> function a query string for every change, and shows the page that comes back. This page has no server, so a stand-in function answers after half a second; the <strong>Node server</strong> and <strong>PHP server</strong> tabs hold the real thing.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <label><input type="checkbox" id="fail"> Make the next load fail</label>
+  </div>
+  <div id="invoices"></div>
+  <pre id="asked" aria-live="polite"></pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows, remoteRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    paging: { size: 8 },
+  });
+
+  const fail = document.getElementById('fail');
+  const asked = document.getElementById('asked');
+
+  // The stand-in for your server. In your project, "load" is this instead:
+  //
+  //   load: async (query, signal) => {
+  //     const answer = await fetch('/api/invoices?' + query, { signal });
+  //     if (!answer.ok) throw new Error('The server answered ' + answer.status);
+  //     return answer.json();
+  //   }
+  function standInServer(query) {
+    asked.textContent = 'load() got the query: ' + (query || '(empty: the first page, default order)');
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (fail.checked) {
+          fail.checked = false;
+          reject(new Error('The server failed on purpose.'));
+          return;
+        }
+        const page = createTable({ spec: definition, source: localRows(invoices), query }).view();
+        resolve({ rows: page.rows.map((r) => r.row), total: page.total, page: page.page, perPage: page.perPage });
+      }, 500);
+    });
+  }
+
+  const table = createTable({ spec: definition, source: remoteRows({ load: standInServer }) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>The answer is <code>{ rows, total, page, perPage }</code>. <code>total</code> counts every match, not only this page.</li>
+    <li>While a load runs, the old rows stay, dimmed. A late answer to an older question is thrown away, so fast typing never shows old rows.</li>
+    <li>If <code>load</code> fails, the table shows a message and a <strong>Try again</strong> button. Throw an error for a bad answer, as the comment above does.</li>
+  </ul>
+</template>

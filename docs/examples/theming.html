@@ -1,0 +1,103 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Colours and spacing", "group": "Look and language", "order": 2, "summary": "Restyle with a few CSS variables: brand colour, compact, dark, striped, sticky header, right to left." }
+</script>
+
+<template data-intro>
+  <p>plaidgrid.css takes its colours and spacing from CSS variables. Change the variables, not the rules. Pick a look; the <strong>CSS</strong> tab shows all of them.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <label>Look
+      <select id="look">
+        <option value="">Default (follows light or dark)</option>
+        <option value="brand">Brand colour</option>
+        <option value="compact">Compact</option>
+        <option value="dark">Always dark</option>
+        <option value="striped">Striped rows</option>
+        <option value="scroll">Scroll inside, header stays</option>
+        <option value="rtl">Right to left</option>
+      </select>
+    </label>
+  </div>
+  <div id="invoices"></div>
+</template>
+
+<style>
+  /* A variable set on the table's own element wins over plaidgrid.css. */
+  #invoices.brand {
+    --pg-accent: #0f766e;
+    --pg-row-hover: #effaf8;
+    --pg-selected: #d6f2ee;
+    --pg-radius: 12px;
+    --pg-font: Georgia, 'Times New Roman', serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    #invoices.brand { --pg-accent: #4fd1c5; --pg-row-hover: #17302d; --pg-selected: #1d3d39; }
+  }
+
+  #invoices.compact { --pg-gap: 0.4rem; font-size: 0.8125rem; }
+  #invoices.compact tbody th, #invoices.compact tbody td { padding-block: 0.15rem; }
+
+  #invoices.dark {
+    color-scheme: dark;
+    --pg-fg: #e6e8eb;
+    --pg-bg: #16181c;
+    --pg-muted: #a3abb8;
+    --pg-border: #3a3f47;
+    --pg-accent: #8fb0ff;
+    --pg-row-hover: #20242a;
+    --pg-selected: #1f2b45;
+    padding: 0.75rem;
+    border-radius: 10px;
+  }
+
+  #invoices.striped tbody tr:nth-child(even):not(.pg-selected):not(:hover) > * { background: var(--pg-row-hover); }
+
+  #invoices.scroll { --pg-max-height: 18rem; }
+</style>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    paging: { size: 20 },
+  });
+
+  const element = document.getElementById('invoices');
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(element, table, { caption: 'Invoices' });
+
+  const look = document.getElementById('look');
+  look.addEventListener('change', () => {
+    element.classList.remove('brand', 'compact', 'dark', 'striped', 'scroll', 'rtl');
+    element.dir = look.value === 'rtl' ? 'rtl' : '';
+    if (look.value) element.classList.add(look.value);
+  });
+</script>
+
+<template data-explain>
+  <table>
+    <tr><th>Variable</th><th>Colours or sizes</th></tr>
+    <tr><td><code>--pg-fg</code>, <code>--pg-bg</code></td><td>text and background</td></tr>
+    <tr><td><code>--pg-muted</code></td><td>headers, status line</td></tr>
+    <tr><td><code>--pg-border</code></td><td>lines and frames</td></tr>
+    <tr><td><code>--pg-accent</code></td><td>focus ring, current page, main button</td></tr>
+    <tr><td><code>--pg-row-hover</code>, <code>--pg-selected</code></td><td>rows under the pointer and ticked rows</td></tr>
+    <tr><td><code>--pg-danger</code></td><td>errors</td></tr>
+    <tr><td><code>--pg-gap</code>, <code>--pg-radius</code></td><td>spacing and corner rounding</td></tr>
+    <tr><td><code>--pg-font</code></td><td>the font</td></tr>
+    <tr><td><code>--pg-max-height</code></td><td>a height after which the rows scroll, with the header stuck on top</td></tr>
+  </table>
+</template>

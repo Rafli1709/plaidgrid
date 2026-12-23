@@ -6,7 +6,11 @@ title: plaidgrid
 
 A free MIT table for the web, phones and servers. One headless TypeScript core decides what a table shows, a ready-made web table draws it as real HTML, and Node and PHP adapters answer the same query on the server. Every feature is free, with no paid tier.
 
-**Try it:** the [playground](playground/) is the invoices demo: 133 invented invoices with search, sort, filters, selection, a pager and a phone card view, in English or Indonesian.
+**Start here:**
+
+- **[The manual](manual/index.md)** goes step by step, from a first table in one HTML file to server rows with Node or PHP.
+- **[The examples](examples/)** are working tables, each with the code that draws it.
+- **[The playground](playground/)** is the invoices demo: 133 invented invoices with search, sort, filters, selection, a pager and a phone card view, in English or Indonesian.
 
 ## What you get
 
@@ -26,17 +30,16 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 | A Node server that answers the table's query from MySQL, PostgreSQL or SQLite | [`@plaidgrid/server`](servers.md#node) |
 | A PHP page or API that does the same with PDO | [`plaidgrid/plaidgrid`](servers.md#php) |
 
-## Pages
+## Reference
 
-1. [Getting started](getting-started.md): install, a first table, and the three common setups.
-2. [The table definition](definition.md): columns, kinds, formats, filters, sort and paging.
-3. [The web table](web-table.md): `mount`, `enhance`, the card view, styling and accessibility.
-4. [The core](core.md): the headless API for your own markup.
-5. [Servers](servers.md): the Node and PHP adapters.
-6. [Query and answer format](query-format.md): what the browser sends and what a server answers.
-7. [Known limits](limits.md): what v0.1 does not do yet, and where databases differ.
+1. [The table definition](definition.md): columns, kinds, formats, filters, sort and paging.
+2. [The web table](web-table.md): `mount`, `enhance`, the card view, styling and accessibility.
+3. [The core](core.md): the headless API for your own markup.
+4. [Servers](servers.md): the Node and PHP adapters.
+5. [Query and answer format](query-format.md): what the browser sends and what a server answers.
+6. [Known limits](limits.md): what v0.1 does not do yet, and where databases differ.
 
-Each package also has a full reference in its own README in the repository.
+In a hurry? [Quick start](getting-started.md) puts install and the three common setups on one page. Each package also has a full reference in its own README in the repository.
 
 ## Status
 

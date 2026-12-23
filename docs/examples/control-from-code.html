@@ -1,0 +1,76 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Buttons that drive the table", "group": "Control from code", "order": 2, "summary": "Search, sort, filter, page and select from your own code, or switch to a Show more button." }
+</script>
+
+<template data-intro>
+  <p>Everything a visitor can do, your code can do too. Each button below calls one method; the table redraws itself.</p>
+</template>
+
+<template data-html>
+  <div class="row" id="buttons">
+    <button type="button" data-do="search">Search “warung”</button>
+    <button type="button" data-do="sort">Sort by amount</button>
+    <button type="button" data-do="filter">Only late</button>
+    <button type="button" data-do="page">Go to page 3</button>
+    <button type="button" data-do="size">50 per page</button>
+    <button type="button" data-do="select">Select this page</button>
+    <button type="button" data-do="link">Open “status=paid, biggest first”</button>
+    <button type="button" data-do="more">“Show more” instead of pages</button>
+    <button type="button" data-do="reset">Reset everything</button>
+  </div>
+  <div id="invoices"></div>
+  <pre id="query" aria-live="polite"></pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  const actions = {
+    search: () => table.setSearch('warung'),
+    sort: () => table.sortBy('amount'), // again: biggest first; a third time: the default
+    filter: () => table.setFilter('status', ['late']),
+    page: () => table.goToPage(3),
+    size: () => table.setPageSize(50),
+    select: () => table.selectPage(),
+    link: () => table.fromQuery('status=paid&sort=-amount'), // the same words as in an address
+    more: () => table.setPagingMode('more'),
+    reset: () => {
+      table.clearSelection();
+      table.setPagingMode('pages');
+      table.fromQuery('');
+    },
+  };
+  document.getElementById('buttons').addEventListener('click', (event) => actions[event.target.dataset.do]?.());
+
+  const query = document.getElementById('query');
+  const show = () => (query.textContent = 'toQuery(): "' + table.toQuery() + '"');
+  table.subscribe(show);
+  show();
+</script>
+
+<template data-explain>
+  <ul>
+    <li>A method that gets a bad value does not crash the table: the value is left out and listed in <code>view().problems</code>. A method that names a column or filter that does not exist throws an error, so typos show at once.</li>
+    <li><code>fromQuery()</code> replaces search, filters, sort and page in one step, with the same words as <a href="view-in-the-address.html">the address</a> uses.</li>
+    <li>In <code>'more'</code> paging, <code>loadMore()</code> (or the Show more button) adds the next page under the rows already shown. Phones use this by themselves.</li>
+  </ul>
+</template>

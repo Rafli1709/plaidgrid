@@ -1,0 +1,67 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Remember the view", "group": "Control from code", "order": 4, "summary": "Keep search, sort, columns and page for the next visit with getState() and setState()." }
+</script>
+
+<template data-intro>
+  <p>Sort, search, hide a column or turn a page, then reload this page: the table comes back as you left it.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <button type="button" id="forget">Forget and reload</button>
+  </div>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    paging: { size: 8 },
+  });
+
+  const KEY = 'invoices-view'; // one key per table
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+
+  // Restore before drawing, so the first screen is already the saved one.
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) table.setState(JSON.parse(saved));
+  } catch {
+    // storage blocked or damaged: start with the default view
+  }
+
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  table.subscribe(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(table.getState()));
+    } catch {
+      // storage blocked: the table still works, it just forgets
+    }
+  });
+
+  document.getElementById('forget').addEventListener('click', () => {
+    localStorage.removeItem(KEY);
+    location.reload();
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li><code>getState()</code> returns a plain object: <code>{ v, search, filters, sort, page, perPage, paging, columns: { order, hidden, widths } }</code>.</li>
+    <li><code>setState()</code> checks every part against the definition, so an old saved view cannot break a newer table.</li>
+    <li>To keep views for each signed-in person, send the same object to your server instead of <code>localStorage</code>.</li>
+  </ul>
+</template>

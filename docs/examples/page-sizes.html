@@ -1,0 +1,47 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Rows per page", "group": "Basics", "order": 4, "summary": "The starting page size, the largest one, and the choices offered." }
+</script>
+
+<template data-intro>
+  <p>Set how many rows a page starts with, the most anyone may ask for, and which sizes the visitor can choose.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    paging: {
+      size: 10, // rows on a page at the start
+      maxSize: 50, // the most one page may hold, also checked by the server
+    },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    pageSizes: [5, 10, 25, 50, 100], // 100 is left out: it is above maxSize
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Without <code>paging</code>, a page starts with 20 rows and allows up to 100.</li>
+    <li>Without <code>pageSizes</code>, the choices are 10, 20, 50 and 100. The definition's own <code>size</code> is always added.</li>
+    <li>The pager shows the first page, the last page and two on each side of where you are, with <code>…</code> for the gaps.</li>
+  </ul>
+</template>

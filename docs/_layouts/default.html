@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title and page.title != site.title %}{{ page.title | escape }} · {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ site.description | escape }}">
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <header class="top">
+    <a class="brand" href="{{ '/' | relative_url }}">plaidgrid</a>
+    <nav aria-label="Site">
+      <a href="{{ '/manual/' | relative_url }}">Manual</a>
+      <a href="{{ '/examples/' | relative_url }}">Examples</a>
+      <a href="{{ '/definition.html' | relative_url }}">Reference</a>
+      <a href="{{ '/playground/' | relative_url }}">Playground</a>
+      <a class="icon" href="https://github.com/Rafli1709/plaidgrid" title="Source code on GitHub" aria-label="Source code on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></a>
+    </nav>
+  </header>
+  <div class="layout">
+    <nav class="sidebar" aria-label="Pages">
+      <details class="side" open>
+        <summary title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
+        <h2>Manual</h2>
+        <ul>{% for item in site.data.nav.manual %}
+          <li><a href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>{% endfor %}
+        </ul>
+        <h2>Reference</h2>
+        <ul>{% for item in site.data.nav.reference %}
+          <li><a href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>{% endfor %}
+        </ul>
+      </details>
+    </nav>
+    <main id="content">
+      {{ content }}
+      {% assign all = site.data.nav.manual | concat: site.data.nav.reference %}
+      {% assign at = -1 %}
+      {% for item in all %}{% if item.url == page.url %}{% assign at = forloop.index0 %}{% endif %}{% endfor %}
+      {% if at >= 0 %}
+        {% assign before = at | minus: 1 %}
+        {% assign after = at | plus: 1 %}
+        <nav class="pager-links" aria-label="Previous and next page">
+          {% if before >= 0 %}<a rel="prev" href="{{ all[before].url | relative_url }}"><span aria-hidden="true">←</span> {{ all[before].title }}</a>{% else %}<span></span>{% endif %}
+          {% if after < all.size %}<a rel="next" href="{{ all[after].url | relative_url }}">{{ all[after].title }} <span aria-hidden="true">→</span></a>{% endif %}
+        </nav>
+      {% endif %}
+    </main>
+  </div>
+  <script src="{{ '/assets/site.js' | relative_url }}"></script>
+</body>
+</html>

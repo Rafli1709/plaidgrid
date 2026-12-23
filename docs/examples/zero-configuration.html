@@ -1,0 +1,46 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Zero configuration", "group": "Basics", "order": 1, "summary": "The smallest working table: columns, rows, draw." }
+</script>
+
+<template data-intro>
+  <p>The smallest working table takes three steps: describe the columns, give it the rows, and say where to draw it. The search box, sorting, pages, check boxes and the Columns menu come on their own.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  // 1. Describe the table: its columns, and what a visitor may do with each.
+  const definition = defineTable({
+    v: 1, // the version of the definition format: always 1
+    rowId: 'no', // the column whose value is different on every row
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+  });
+
+  // 2. Give it the rows. This part decides what to show.
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+
+  // 3. Draw it.
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Each column's <code>id</code> is the name of a value in your rows. A row here looks like <code>{ no: 'INV-2026-0001', client: 'CV Maju Bersama', due: '2026-02-02', amount: '6325000' }</code>.</li>
+    <li>The search box is there because two columns are <code>searchable</code>. It searches 250 ms after you stop typing, or at once when you press Enter.</li>
+    <li>Click a column header to sort: once for A to Z, again for Z to A, a third time to go back.</li>
+    <li>A page holds 20 rows until you choose otherwise. The pager appears only when there is more than one page.</li>
+    <li>Check boxes pick rows. The <strong>Columns</strong> menu shows, hides and moves columns.</li>
+  </ul>
+</template>

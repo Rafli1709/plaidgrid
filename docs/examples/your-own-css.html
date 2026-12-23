@@ -1,0 +1,75 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Your own CSS instead", "group": "Look and language", "order": 3, "summary": "Turn plaidgrid.css off and add your class names, as for Tailwind or Bootstrap." }
+</script>
+
+<template data-intro>
+  <p><code>unstyled: true</code> leaves out the class plaidgrid.css styles under, and <code>classes</code> adds your own class names to each part. Here a plain, ruled style does the drawing.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+</template>
+
+<style>
+  .ledger { font-family: Georgia, 'Times New Roman', serif; }
+
+  /* Needed with unstyled: these three rules are part of how the table works, not of its look. */
+  .ledger [hidden] { display: none !important; }
+  .ledger .pg-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ledger .pg-scroll { overflow-x: auto; } /* a wide table scrolls inside its box, not the page */
+
+  .ledger-table { width: 100%; border-collapse: collapse; }
+  .ledger-table caption { text-align: start; font-size: 1.25rem; font-weight: bold; margin-block-end: 0.5rem; }
+  .ledger-table th, .ledger-table td { border: 1px solid #999; padding: 0.3rem 0.6rem; text-align: start; white-space: nowrap; }
+  .ledger-table .pg-align-end { text-align: end; }
+  .ledger-row:nth-child(even) { background: rgb(128 128 128 / 0.12); }
+  .ledger-button, .ledger-input { font: inherit; padding: 0.2rem 0.6rem; }
+  .ledger-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-block: 0.75rem; }
+  .ledger-pager ul { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+</style>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    unstyled: true,
+    cardBelow: 0, // keep the table on phones: this style has no card design
+    classes: {
+      root: 'ledger',
+      table: 'ledger-table',
+      row: 'ledger-row',
+      button: 'ledger-button',
+      input: 'ledger-input',
+      toolbar: 'ledger-bar',
+      footer: 'ledger-bar',
+      pager: 'ledger-pager',
+    },
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Parts you can name: <code>root, toolbar, search, input, filters, columns, selection, scroll, table, row, cell, footer, status, pager, button, cards, card, sheet</code>.</li>
+    <li>The library's own classes (<code>pg-sr</code>, <code>pg-align-end</code> and so on) stay on the elements, so you can use them too.</li>
+    <li>Keep the three rules marked "needed": without them hidden parts show, screen-reader-only text appears, and a wide table scrolls the whole page.</li>
+    <li>With <code>cardBelow</code> at its default (640), narrow screens switch to cards, which your CSS then has to style.</li>
+  </ul>
+</template>

@@ -9,7 +9,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 - **Safe by default:** cell text is always text, server values are checked and bound as parameters, CSV cells are guarded against formulas.
 - **Pinned by shared test cases** that the core and both server adapters must pass.
 
-**Docs:** [`docs/`](docs/index.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Status:** 0.1.0; a React wrapper comes before 1.0.
+**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.1.0; a React wrapper comes before 1.0.
 
 ## Packages
 
@@ -80,7 +80,7 @@ $sql   = $query->sql('mysql');
 echo json_encode($query->respond($rows, $total));
 ```
 
-A PHP page can also print the table itself and let the web table take it over: see [Servers](docs/servers.md#a-printed-table-the-web-table-takes-over). [Getting started](docs/getting-started.md) walks through all three setups.
+A PHP page can also print the table itself and let the web table take it over: see [Servers](docs/servers.md#a-printed-table-the-web-table-takes-over). The [manual](https://rafli1709.github.io/plaidgrid/manual/) goes through every setup step by step, and the [examples](https://rafli1709.github.io/plaidgrid/examples/) show each feature running.
 
 ## Work on plaidgrid
 
@@ -91,6 +91,8 @@ npm ci
 npm run check     # cases match the reference, typecheck, tests, size budgets, and the built packages
 npm run test:php  # the PHP adapter's tests and the shared cases on SQLite
 npm run demo      # the invoices demo on http://localhost:5173, with the Node adapter at /api/invoices
+npm run examples  # the examples gallery on http://localhost:5175
+npm run check:docs  # every example and the manual's programs, in a browser
 npm run demo:php  # the same demo on http://localhost:5174 with the PHP adapter, /printed and /enhanced
 npm run browser   # the demo in Chromium, Firefox and WebKit, wide and phone size, with axe checks
                   # (needs `npx playwright install chromium firefox webkit` once)

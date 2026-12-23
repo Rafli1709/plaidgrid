@@ -1,0 +1,60 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "React to every change", "group": "Control from code", "order": 1, "summary": "One subscribe() call hears every search, sort, filter, page and selection change." }
+</script>
+
+<template data-intro>
+  <p><code>subscribe()</code> calls your function after every change. Search, sort, turn a page or tick a row, and read what happened under the table.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+  <p class="demo-note">The last changes, newest first:</p>
+  <pre id="log">Nothing yet.</pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  const log = document.getElementById('log');
+  const lines = [];
+  let before = table.getState();
+
+  const stop = table.subscribe((view) => {
+    const now = table.getState();
+    const changed = Object.keys(now).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key]));
+    before = now;
+    lines.unshift(
+      (changed.join(', ') || 'selection') +
+        ' → page ' + view.page + ' of ' + view.pages + ', ' + view.total + ' match, ' + view.selection.count + ' selected',
+    );
+    log.textContent = lines.slice(0, 8).join('\n');
+  });
+  // Call stop() when you no longer want to hear.
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Your function gets the new <code>view</code>: <code>rows</code>, <code>headers</code>, <code>page</code>, <code>pages</code>, <code>total</code>, <code>selection</code>, <code>search</code>, <code>filters</code>, <code>status</code> and <code>problems</code>.</li>
+    <li><code>getState()</code> holds what the visitor chose (search, filters, sort, page, page size, columns). <code>toQuery()</code> is the same as text.</li>
+    <li>With server rows, <code>await table.settled()</code> waits until no load is running.</li>
+  </ul>
+</template>

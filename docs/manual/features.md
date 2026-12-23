@@ -1,0 +1,63 @@
+---
+title: What visitors can do
+---
+
+# 4. What visitors can do
+
+Everything here works as soon as your definition allows it. Turn parts off with options of `mount` (and `enhance`).
+
+## Search
+
+One box searches every column marked `searchable: true`. The words you type are looked for as **one piece** anywhere in the value, ignoring capitals and accents: `elan` finds `Élan Bakery`; `maju cv` does not find `CV Maju`. It searches 250 ms after you stop typing, or at once on <kbd>Enter</kbd>.
+
+No searchable column, no box.
+
+## Sorting
+
+Click a header of a `sortable` column: first A to Z (or smallest first), then Z to A, then back to the default. <kbd>Shift</kbd>+click adds another column, up to `sort.maxColumns`. [See it run](../examples/default-order.html).
+
+- Text sorts as people read it: `Item 2` before `Item 10`, capitals and accents ignored.
+- Empty values go last, both ways.
+- Rows that are equal keep the order of `rowId`.
+
+## Filters
+
+The **Filters** button opens a form made from your definition. Nothing changes until **Apply**; **Reset** clears every field. All filled-in fields must match together. [See it run](../examples/filters.html), or [use your own controls](../examples/own-filter-controls.html).
+
+## Columns
+
+The **Columns** menu shows, hides and moves columns. The last visible column cannot be hidden. [See it run](../examples/hidden-and-moved-columns.html).
+
+## Selecting rows
+
+A check box on each row, and one in the header for the whole page. When the whole page is picked and more rows match, **Select all N matching rows** appears, which covers every page. [Act on the selection](from-code.md#selected-rows).
+
+## Pages
+
+A pager with the page numbers and **Rows per page** (10, 20, 50 and 100, changeable with `pageSizes`). The status line says "21–40 of 133". [See it run](../examples/page-sizes.html).
+
+## On a phone
+
+When the table's own space is narrower than 640 px, each row becomes a card, with **Sort** and **Filters** sheets and a **Show more** button. [See it run](../examples/phone-cards.html).
+
+## Turning parts off
+
+| Option of `mount` | Default | Effect of turning it off |
+|---|---|---|
+| `selectable: false` | on | no check boxes |
+| `filters: false` | on, when the definition has filters | no Filters button |
+| `columnsMenu: false` | on | no Columns button |
+| `pageSizes: []` | `[10, 20, 50, 100]` | no "Rows per page" (the definition's size is used) |
+| `cardBelow: 0` | 640 | the table stays a table on phones |
+
+Search and sorting follow the definition: leave out `searchable` or `sortable`. [See it run](../examples/features-on-off.html).
+
+## With the keyboard and a screen reader
+
+- <kbd>Tab</kbd> moves through the search box, menus, headers, check boxes and pager. <kbd>Enter</kbd> or <kbd>Space</kbd> presses.
+- <kbd>Shift</kbd>+<kbd>Enter</kbd> on a header adds a sort column. <kbd>Escape</kbd> closes a sheet on a phone.
+- The table has a caption, sort state is announced, each check box names its row, and the status line is read out when it changes. It follows the W3C *table* pattern, so a screen reader's table commands work.
+
+## Next
+
+[5. Make cells your own](cells.md).

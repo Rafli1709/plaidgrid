@@ -1,0 +1,74 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Cards on narrow screens", "group": "Phones", "order": 1, "summary": "Below 640 pixels the rows become cards with Sort and Filter sheets." }
+</script>
+
+<template data-intro>
+  <p>When the table's own space is narrower than 640 pixels, its rows turn into cards. The frame starts phone-wide; try <strong>Sort</strong>, <strong>Filters</strong> and <strong>Show more</strong>, then make it wide again. Your choices stay.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <button type="button" id="phone" aria-pressed="true">Phone width</button>
+    <button type="button" id="wide" aria-pressed="false">Full width</button>
+  </div>
+  <div id="frame" class="phone-frame">
+    <div id="invoices"></div>
+  </div>
+</template>
+
+<style>
+  .phone-frame { max-width: 390px; }
+  #phone[aria-pressed='true'], #wide[aria-pressed='true'] { font-weight: 700; border-width: 2px; }
+</style>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      // priority: 1 the card's title, 2 on the card, 3 under "More"
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true, priority: 1 },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true, priority: 2 },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true, priority: 2 },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true, priority: 2 },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr', priority: 2 },
+      { id: 'issued', title: 'Issued', kind: 'date', sortable: true, priority: 3 },
+      { id: 'monthly', title: 'Monthly', kind: 'bool', priority: 3 },
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    sort: { default: '-issued' },
+    paging: { size: 6 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    cardBelow: 640, // the default; 0 turns cards off; layout: 'cards' forces them
+    cardHeading: 3, // the card titles are <h3>, under this page's <h2>
+  });
+
+  const frame = document.getElementById('frame');
+  const phone = document.getElementById('phone');
+  const wide = document.getElementById('wide');
+  function setWidth(narrow) {
+    frame.classList.toggle('phone-frame', narrow);
+    phone.setAttribute('aria-pressed', String(narrow));
+    wide.setAttribute('aria-pressed', String(!narrow));
+  }
+  phone.addEventListener('click', () => setWidth(true));
+  wide.addEventListener('click', () => setWidth(false));
+</script>
+
+<template data-explain>
+  <ul>
+    <li>The width that counts is the table's own box, not the screen, so a table in a narrow side panel gets cards too.</li>
+    <li>Without <code>priority</code>, the first column becomes the title, the next three go on the card and the rest under <strong>More</strong>.</li>
+    <li>Cards replace pages with <strong>Show more</strong>. Search, filters, sort and selection carry over when the layout changes.</li>
+    <li>Every button on a card view is at least 44 by 44 pixels, big enough for a finger.</li>
+  </ul>
+</template>

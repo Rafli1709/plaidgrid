@@ -1,0 +1,72 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Upgrade a table the server pages", "group": "Where rows come from", "order": 4, "summary": "The server prints one page; enhance() takes over and asks for the next ones.", "server": true, "fullPage": false }
+</script>
+
+<template data-intro>
+  <p>Your server prints one page of the table and its page links, so it works without JavaScript. <code>enhance()</code> shows that page as it is, without asking for it again, and every later change asks the server for one page of JSON. The server here is a stand-in; the server tabs hold the real code.</p>
+</template>
+
+<template data-html>
+  <table id="invoices" data-pg-total="133">
+    <caption>Invoices</caption>
+    <thead>
+      <tr>
+        <th data-pg-col="no">Invoice</th>
+        <th data-pg-col="client">Client</th>
+        <th data-pg-col="status">Status</th>
+        <th data-pg-col="amount">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-pg-id="INV-2026-0001"><td>INV-2026-0001</td><td>CV Maju Bersama</td><td data-pg-value="late">Late</td><td data-pg-value="6325000">Rp 6.325.000</td></tr>
+      <tr data-pg-id="INV-2026-0002"><td>INV-2026-0002</td><td>Katering Dapur Ibu</td><td data-pg-value="paid">Paid</td><td data-pg-value="825000">Rp 825.000</td></tr>
+      <tr data-pg-id="INV-2026-0003"><td>INV-2026-0003</td><td>Studio Foto Cahaya</td><td data-pg-value="paid">Paid</td><td data-pg-value="9350000">Rp 9.350.000</td></tr>
+      <tr data-pg-id="INV-2026-0004"><td>INV-2026-0004</td><td>Percetakan Pelita</td><td data-pg-value="draft">Draft</td><td data-pg-value="9575000">Rp 9.575.000</td></tr>
+      <tr data-pg-id="INV-2026-0005"><td>INV-2026-0005</td><td>Warung Bu Sri</td><td data-pg-value="late">Late</td><td data-pg-value="8575000">Rp 8.575.000</td></tr>
+    </tbody>
+  </table>
+  <nav aria-label="Pages" data-pg-for="invoices">
+    Page 1 · <a href="?page=2">2</a> · <a href="?page=3">3</a> … <a href="?page=27">27</a>
+  </nav>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { enhance } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr' },
+    ],
+    sort: { default: 'no' },
+    paging: { size: 5 }, // the same as the printed page
+  });
+
+  // The stand-in server. On a real site, print data-pg-src="/api/invoices" on the <table> instead, and leave "server" out.
+  function standInServer(query) {
+    const page = createTable({ spec: definition, source: localRows(invoices), query }).view();
+    return Promise.resolve({ rows: page.rows.map((r) => r.row), total: page.total, page: page.page, perPage: page.perPage });
+  }
+
+  enhance(document.getElementById('invoices'), {
+    spec: definition,
+    locale: 'id-ID',
+    valueLabels: { status: { draft: 'Draft', sent: 'Sent', paid: 'Paid', late: 'Late' } },
+    server: { load: standInServer }, // the total comes from data-pg-total
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>The server writes <code>data-pg-src</code>, <code>data-pg-total</code> and <code>data-pg-query</code> with the adapters' <code>enhanceAttributes()</code>.</li>
+    <li>The printed pager (marked <code>data-pg-for</code> with the table's id) is hidden once the web table is drawn, and comes back if you call <code>destroy()</code>.</li>
+    <li>Later pages arrive as JSON, so cells are drawn from their values. To keep a link or badge, give a <code>render</code> function.</li>
+  </ul>
+</template>

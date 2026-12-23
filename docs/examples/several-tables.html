@@ -1,0 +1,54 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Several tables on one page", "group": "Basics", "order": 5, "summary": "One definition, two tables, each with its own search and pages." }
+</script>
+
+<template data-intro>
+  <p>One definition can serve many tables. Here the late invoices and the drafts each get their own table, with their own search and pages.</p>
+</template>
+
+<template data-html>
+  <div id="late"></div>
+  <br>
+  <div id="draft"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    paging: { size: 5 },
+  });
+
+  function show(id, caption, rows) {
+    const table = createTable({ spec: definition, source: localRows(rows) });
+    mount(document.getElementById(id), table, {
+      caption,
+      selectable: false,
+      columnsMenu: false,
+      // each pager is a landmark for screen readers: give each its own name
+      messages: { pages: 'Pages of ' + caption.toLowerCase() },
+    });
+  }
+
+  show('late', 'Late invoices', invoices.filter((r) => r.status === 'late'));
+  show('draft', 'Drafts', invoices.filter((r) => r.status === 'draft'));
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Each table has its own <code>createTable</code> and its own element. Nothing is shared but the definition.</li>
+    <li>With two or more tables, name each pager with <code>messages: { pages: '...' }</code>, so screen reader users can tell them apart.</li>
+    <li>Use <code>syncUrl</code> (keeping the view in the address) on one table per page at most.</li>
+  </ul>
+</template>

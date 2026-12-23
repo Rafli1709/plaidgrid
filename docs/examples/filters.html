@@ -1,0 +1,68 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Filters", "group": "Search and filters", "order": 1, "summary": "All eight filter operators, with a filter form made for you." }
+</script>
+
+<template data-intro>
+  <p>Open <strong>Filters</strong>, fill in any fields and press <strong>Apply</strong>. The form is built from the definition: you never write it. Under the table you see the same choices as a query string, which is what a server receives.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+  <pre id="query" aria-live="polite"></pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+      { id: 'monthly', title: 'Monthly', kind: 'bool' },
+    ],
+    // name: the word in the query string. column: which column. op: how to compare.
+    filters: [
+      { name: 'status', column: 'status', op: 'in' }, // any of the ticked values
+      { name: 'client', column: 'client', op: 'contains' }, // the text anywhere
+      { name: 'number', column: 'no', op: 'starts' }, // the text at the start
+      { name: 'due_from', column: 'due', op: 'gte' }, // on or after
+      { name: 'due_to', column: 'due', op: 'lte' }, // on or before
+      { name: 'over', column: 'amount', op: 'gt' }, // more than
+      { name: 'under', column: 'amount', op: 'lt' }, // less than
+      { name: 'monthly', column: 'monthly', op: 'eq' }, // equal to
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    valueLabels: { status: { draft: 'Draft', sent: 'Sent', paid: 'Paid', late: 'Late' } },
+  });
+
+  const query = document.getElementById('query');
+  const show = () => (query.textContent = table.toQuery() ? '?' + table.toQuery() : 'The query is empty: nothing is filtered yet.');
+  table.subscribe(show);
+  show();
+</script>
+
+<template data-explain>
+  <table>
+    <tr><th>op</th><th>Keeps rows where the value</th><th>Field in the form</th></tr>
+    <tr><td><code>eq</code></td><td>is equal</td><td>a list for <code>allowed</code> values, Any/Yes/No for <code>bool</code>, else a box</td></tr>
+    <tr><td><code>in</code></td><td>is one of several (up to 50)</td><td>check boxes for <code>allowed</code> values, else a comma list</td></tr>
+    <tr><td><code>gt</code>, <code>gte</code></td><td>is more than; at least</td><td>a number or date box</td></tr>
+    <tr><td><code>lt</code>, <code>lte</code></td><td>is less than; at most</td><td>a number or date box</td></tr>
+    <tr><td><code>contains</code></td><td>has the text anywhere</td><td>a text box</td></tr>
+    <tr><td><code>starts</code></td><td>starts with the text</td><td>a text box</td></tr>
+  </table>
+  <p>All filters that are filled in must match (AND). An empty field filters nothing. A value that does not fit, such as letters in a number box, is left out, its field is marked, and the rest still work.</p>
+</template>

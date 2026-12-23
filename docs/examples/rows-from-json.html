@@ -1,0 +1,49 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Rows from a JSON file or an API", "group": "Where rows come from", "order": 1, "summary": "Fetch all the rows once, then sort and filter them in the browser.", "fullPage": false }
+</script>
+
+<template data-intro>
+  <p>Fetch the rows once, from a file or an API that returns a JSON list, then let the browser sort, search and page them. This suits up to a few thousand rows.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    paging: { size: 8 },
+  });
+
+  const box = document.getElementById('invoices');
+  box.textContent = 'Loading…';
+  try {
+    const answer = await fetch('./data/invoices.json'); // your file or API address
+    if (!answer.ok) throw new Error('the server answered ' + answer.status);
+    const rows = await answer.json(); // a list: [ { "no": "...", "client": "..." }, ... ]
+    const table = createTable({ spec: definition, source: localRows(rows) });
+    mount(box, table, { caption: 'Invoices' });
+  } catch (error) {
+    box.textContent = 'The rows could not be loaded: ' + error.message;
+  }
+</script>
+
+<template data-explain>
+  <ul>
+    <li>The page must be served by a web server: a browser does not let a page opened from a file (<code>file://</code>) fetch another file.</li>
+    <li>If your API wraps the list, take the list out first: <code>localRows(data.items)</code>.</li>
+    <li>Above 20,000 rows the table reports <code>too_many_rows</code>. Let the server do the work then: see <a href="server-rows.html">rows from a server</a>.</li>
+  </ul>
+</template>

@@ -1,0 +1,55 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Hidden, moved and resized columns", "group": "Columns and cells", "order": 3, "summary": "Start with a column hidden, then show, move or widen columns from the menu or your code." }
+</script>
+
+<template data-intro>
+  <p>The "Note" column starts hidden. Visitors can bring it back with the <strong>Columns</strong> menu, and your code can do the same.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <button type="button" id="note">Show or hide the note</button>
+    <button type="button" id="first">Put the amount first</button>
+    <button type="button" id="wide">Widen the client</button>
+  </div>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, width: 160 }, // width in pixels
+      { id: 'client', title: 'Client', kind: 'text', sortable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+      { id: 'note', title: 'Note', kind: 'text', hidden: true }, // hidden at first
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  document.getElementById('note').addEventListener('click', () => {
+    const isHidden = table.getState().columns.hidden.includes('note');
+    table.setColumnHidden('note', !isHidden);
+  });
+  document.getElementById('first').addEventListener('click', () => table.moveColumn('amount', 0));
+  document.getElementById('wide').addEventListener('click', () => table.setColumnWidth('client', 360));
+</script>
+
+<template data-explain>
+  <ul>
+    <li><code>setColumnHidden(id, true or false)</code>, <code>moveColumn(id, position)</code> and <code>setColumnWidth(id, pixels)</code> change the layout.</li>
+    <li>The layout is part of the table's state, so <a href="save-a-view.html">saving a view</a> keeps it.</li>
+    <li>The last visible column cannot be hidden from the menu.</li>
+    <li>On a phone, a hidden column is left off the cards too.</li>
+  </ul>
+</template>

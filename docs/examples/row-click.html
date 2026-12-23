@@ -1,0 +1,50 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Open a row", "group": "Columns and cells", "order": 4, "summary": "Do something when a row is clicked, with the keyboard too." }
+</script>
+
+<template data-intro>
+  <p>Click a row to see its details under the table. With the keyboard, the invoice number is a button.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+  <pre id="details" aria-live="polite">Click a row.</pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      // priority 1 marks the column that names a row
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true, priority: 1 },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  const details = document.getElementById('details');
+
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    onRowActivate: (row) => {
+      // row.id is the rowId value, row.row is your own object
+      details.textContent = JSON.stringify(row.row, null, 2);
+    },
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>The first visible column with <code>priority: 1</code> (else the first column) becomes a button in each row.</li>
+    <li>A click anywhere else on the row does the same. Clicks on check boxes, links and buttons inside a row do not.</li>
+    <li>On a phone, only the card's title opens it, so a tap while scrolling does not open a row by accident.</li>
+  </ul>
+</template>

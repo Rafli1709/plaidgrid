@@ -91,9 +91,25 @@ jobs:
         env:
           SHOTS: shots
           PLAIDGRID_REQUIRE_PHP: '1'
+      # the docs' own code: every example, and the programs of the manual
+      - run: npm run check:docs
+        env:
+          BROWSERS: chromium,firefox,webkit
+          PLAIDGRID_REQUIRE_PHP: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: demo-pictures
           path: shots
+          retention-days: 14
+  docs:
+    # The docs site as the "docs site" workflow publishes it, kept as a download to look at.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-site
+          path: _site
           retention-days: 14

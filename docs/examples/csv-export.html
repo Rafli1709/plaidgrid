@@ -1,0 +1,69 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Download as CSV", "group": "Control from code", "order": 6, "summary": "Export this page or every matching row, ready for a spreadsheet." }
+</script>
+
+<template data-intro>
+  <p>Search or sort first: the download follows what you see. The first lines of the file appear under the table.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <button type="button" id="page">Download this page</button>
+    <button type="button" id="matching">Download every matching row</button>
+    <label><input type="checkbox" id="formatted"> As shown on screen</label>
+  </div>
+  <div id="invoices"></div>
+  <pre id="preview" aria-live="polite"></pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr' },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  async function download(which) {
+    const csv = await table.exportCsv({
+      rows: which, // 'page' or 'matching'
+      formatted: document.getElementById('formatted').checked,
+      bom: true, // so Excel reads UTF-8 text correctly
+    });
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'invoices.csv';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.getElementById('preview').textContent = csv.split('\r\n').slice(0, 5).join('\n');
+  }
+
+  document.getElementById('page').addEventListener('click', () => download('page'));
+  document.getElementById('matching').addEventListener('click', () => download('matching'));
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Columns are the visible ones, in their order. The check boxes do not change what is exported.</li>
+    <li>Numbers and dates are written plainly (<code>6325000</code>, <code>2026-02-02</code>) unless you ask for <code>formatted</code>.</li>
+    <li>A text that a spreadsheet would run as a formula (starting with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code>) gets a leading <code>'</code>, so the file is safe to open.</li>
+    <li>If Excel shows everything in one column (common where the decimal mark is a comma), open the file with <strong>Data → From Text/CSV</strong> and choose the comma.</li>
+    <li>With server rows, "every matching row" is fetched page by page from your server.</li>
+  </ul>
+</template>

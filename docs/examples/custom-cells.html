@@ -1,0 +1,90 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Your own cell content: links, badges and buttons", "group": "Columns and cells", "order": 2, "summary": "Draw a cell yourself, and give values friendlier words." }
+</script>
+
+<template data-intro>
+  <p>The <code>render</code> option draws a cell your way: a link, a coloured badge, bold money or a button. <code>valueLabels</code> gives stored values friendlier words, here "Overdue" for <code>late</code>.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+  <p id="said" class="demo-note" aria-live="polite"></p>
+</template>
+
+<style>
+  .badge { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8125rem; border: 1px solid currentColor; white-space: nowrap; }
+  .badge-paid { color: #1d6b37; }
+  .badge-late { color: #b42318; }
+  .badge-sent { color: #2557c7; }
+  .badge-draft { color: #5b6370; }
+  @media (prefers-color-scheme: dark) {
+    .badge-paid { color: #7ee2a0; }
+    .badge-late { color: #ff8a80; }
+    .badge-sent { color: #8fb0ff; }
+    .badge-draft { color: #a3abb8; }
+  }
+</style>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const STATUS = { draft: 'Draft', sent: 'Sent', paid: 'Paid', late: 'Overdue' };
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr' },
+      { id: 'actions', title: 'Actions', kind: 'text' }, // not in the data: render draws it
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices), locale: 'en-US' });
+  const said = document.getElementById('said');
+
+  // A small helper: an element with text. Text is never read as HTML, so data cannot inject code.
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    valueLabels: { status: STATUS }, // the words used in the filter menu
+    render: {
+      // each function gets the cell ({ value, text }) and the whole row, and returns a DOM node or a text
+      no: (cell) => {
+        const link = element('a', cell.text);
+        link.href = '#' + cell.text;
+        return link;
+      },
+      status: (cell) => element('span', STATUS[cell.value] ?? cell.text, 'badge badge-' + cell.value),
+      amount: (cell) => (Number(cell.value) >= 8_000_000 ? element('strong', cell.text) : cell.text),
+      actions: (cell, row) => {
+        const button = element('button', 'Remind');
+        button.type = 'button';
+        button.addEventListener('click', () => (said.textContent = 'Reminder for ' + row.no + ' to ' + row.client));
+        return button;
+      },
+    },
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li><code>cell.value</code> is the value in the data, <code>cell.text</code> is the formatted text the table would show.</li>
+    <li>A function must return a DOM node or a plain string. There is deliberately no way to return HTML as a string.</li>
+    <li><code>render</code> replaces the whole cell, so inside it you use your own words (here the <code>STATUS</code> list).</li>
+    <li>The same functions draw the cards on a phone.</li>
+  </ul>
+</template>

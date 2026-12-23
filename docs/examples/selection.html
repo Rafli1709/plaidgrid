@@ -1,0 +1,72 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Select rows and act on them", "group": "Selection", "order": 1, "summary": "Check boxes, “select all matching”, and what to do with the picked rows." }
+</script>
+
+<template data-intro>
+  <p>Tick some rows, or tick the box in the header to take the whole page. A bar then offers to select <em>all</em> matching rows, across every page. The button shows what you would send to a server, and which rows that means.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <button type="button" id="act">Show what is selected</button>
+    <button type="button" id="late">Select the late ones</button>
+    <button type="button" id="none">Clear</button>
+  </div>
+  <div id="invoices"></div>
+  <pre id="result" aria-live="polite"></pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true },
+    ],
+    filters: [{ name: 'status', column: 'status', op: 'in' }],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  // The picked rows, for rows that are all in the page.
+  function chosenRows() {
+    const s = table.getSelection();
+    if (!s.allMatching) return invoices.filter((r) => s.ids.includes(r.no));
+    // "All matching": every row that passes the current search and filters, except those unticked afterwards.
+    const all = createTable({ spec: definition, source: localRows(invoices), query: s.query, paging: 'more' });
+    while (all.loadMore()) {}
+    return all.view().rows.map((r) => r.row).filter((r) => !s.except.includes(r.no));
+  }
+
+  const result = document.getElementById('result');
+  document.getElementById('act').addEventListener('click', () => {
+    const rows = chosenRows();
+    result.textContent =
+      JSON.stringify(table.getSelection()) +
+      '\n' + rows.length + ' rows' +
+      (rows.length ? ', first: ' + rows.slice(0, 3).map((r) => r.no).join(', ') : '');
+  });
+  document.getElementById('late').addEventListener('click', () => {
+    table.select(invoices.filter((r) => r.status === 'late').map((r) => r.no));
+  });
+  document.getElementById('none').addEventListener('click', () => table.clearSelection());
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Rows are remembered by their <code>rowId</code>, so the selection stays while you page and sort.</li>
+    <li>"All matching" is kept as <em>all matching, except these</em>. It ends when the search or a filter changes; rows you ticked one by one stay picked.</li>
+    <li><code>getSelection()</code> gives <code>{ allMatching, ids, except, query }</code>. With server data, send that to your server and let it find the rows with the same query: see <a href="../manual/server-node.html">the server chapters</a>.</li>
+    <li>Turn the check boxes off with <code>selectable: false</code>.</li>
+  </ul>
+</template>

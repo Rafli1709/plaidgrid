@@ -1,0 +1,69 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Draw it yourself with the core", "group": "Without the web table", "order": 1, "summary": "Use only @plaidgrid/core and write your own HTML, for React, Vue, a phone app or a list." }
+</script>
+
+<template data-intro>
+  <p><code>@plaidgrid/core</code> decides what to show and draws nothing. Here it feeds a plain list with a search box and two buttons that we wrote ourselves.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <label>Search <input type="search" id="search"></label>
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="next">Next</button>
+    <span id="status" aria-live="polite"></span>
+  </div>
+  <ul id="list"></ul>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', searchable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', format: 'idr' },
+    ],
+    paging: { size: 5 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices), locale: 'id-ID' });
+
+  const list = document.getElementById('list');
+  const status = document.getElementById('status');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+
+  function draw(view) {
+    list.textContent = '';
+    for (const row of view.rows) {
+      const [no, client, amount] = row.cells.map((cell) => cell.text); // already formatted
+      const item = document.createElement('li');
+      item.textContent = no + ': ' + client + ', ' + amount;
+      list.append(item);
+    }
+    status.textContent = view.total === 0 ? 'Nothing found' : view.from + '–' + view.to + ' of ' + view.total;
+    prev.disabled = view.page <= 1;
+    next.disabled = view.page >= view.pages;
+  }
+
+  table.subscribe(draw); // every later change
+  draw(table.view()); // the first time
+
+  document.getElementById('search').addEventListener('input', (event) => table.setSearch(event.target.value));
+  prev.addEventListener('click', () => table.goToPage(table.view().page - 1));
+  next.addEventListener('click', () => table.goToPage(table.view().page + 1));
+</script>
+
+<template data-explain>
+  <ul>
+    <li><code>view()</code> gives the rows on screen with each cell's <code>value</code> and formatted <code>text</code>, the headers with their sort state, the page numbers and the selection.</li>
+    <li>The same code runs in React Native or any other view: only <code>draw</code> changes.</li>
+    <li>The <a href="../core.html">core reference</a> lists every method.</li>
+  </ul>
+</template>

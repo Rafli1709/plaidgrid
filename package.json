@@ -21,6 +21,9 @@
     "demo:php": "node --conditions=source scripts/demo.ts && php -S 127.0.0.1:5174 -t demo/build demo/php/router.php",
     "demo:build": "node --conditions=source scripts/demo.ts",
     "docs:playground": "node --conditions=source scripts/demo.ts playground",
+    "docs:examples": "node scripts/examples.ts",
+    "examples": "node scripts/examples.ts serve",
+    "check:docs": "node scripts/examples-check.ts",
     "browser": "node --conditions=source scripts/browser-check.ts",
     "test:php": "php packages/php/tests/run.php"
   },

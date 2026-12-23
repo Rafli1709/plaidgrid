@@ -1,0 +1,53 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Turn features on and off", "group": "Basics", "order": 2, "summary": "A plain table: no search, sorting, check boxes or menus." }
+</script>
+
+<template data-intro>
+  <p>Every part can be switched off. This table has no search box, no sorting, no check boxes and no menus: only the rows, five at a time.</p>
+</template>
+
+<template data-html>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      // no "sortable" and no "searchable": no sort buttons and no search box
+      { id: 'no', title: 'Invoice', kind: 'text' },
+      { id: 'client', title: 'Client', kind: 'text' },
+      { id: 'amount', title: 'Amount', kind: 'decimal' },
+    ],
+    paging: { size: 5 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    selectable: false, // no check boxes
+    columnsMenu: false, // no Columns button
+    filters: false, // no Filters button
+    pageSizes: [], // no "Rows per page" choice
+  });
+</script>
+
+<template data-explain>
+  <table>
+    <tr><th>Part</th><th>Shown when</th></tr>
+    <tr><td>Search box</td><td>at least one column has <code>searchable: true</code></td></tr>
+    <tr><td>Sort buttons</td><td>the column has <code>sortable: true</code></td></tr>
+    <tr><td>Filters menu</td><td>the definition has <code>filters</code>, and the option <code>filters</code> is not <code>false</code></td></tr>
+    <tr><td>Columns menu</td><td>the option <code>columnsMenu</code> is not <code>false</code></td></tr>
+    <tr><td>Check boxes</td><td>the option <code>selectable</code> is not <code>false</code></td></tr>
+    <tr><td>Rows per page</td><td>more than one size is offered (<code>pageSizes</code> plus the definition's own size)</td></tr>
+    <tr><td>Pager</td><td>there is more than one page</td></tr>
+  </table>
+</template>
