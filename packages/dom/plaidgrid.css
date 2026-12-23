@@ -537,7 +537,7 @@
   overflow-wrap: anywhere;
 }
 
-.pg .pg-card-field.pg-align-end dd {
+.pg .pg-card-field.pg-align-end {
   text-align: start;
 }
 
