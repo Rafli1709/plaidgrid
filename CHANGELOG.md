@@ -4,6 +4,10 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+
+- Working on plaidgrid: `npm run check` no longer stops on Windows, where `python3` is not a real command. The shared cases run on the first Python 3.10+ found as `python3`, `python` or `py -3`.
+
 ## [0.1.0] - 2026-12-22
 
 The first version. Every package below is at 0.1.0.

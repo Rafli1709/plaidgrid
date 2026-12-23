@@ -10,8 +10,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --conditions=source --test \"packages/*/test/**/*.test.ts\"",
-    "cases": "python3 -I spec/tools/make_cases.py --check",
+    "test": "node --conditions=source --test \"packages/*/test/**/*.test.ts\" \"scripts/*.test.ts\"",
+    "cases": "node scripts/run-python.ts -I spec/tools/make_cases.py --check",
     "typecheck": "tsc -p tsconfig.json",
     "size": "node scripts/size.ts",
     "build": "node scripts/build.ts",

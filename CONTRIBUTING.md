@@ -11,7 +11,7 @@ For a security problem, please do not open a public issue: see [`SECURITY.md`](S
 ## Changing code
 
 1. `npm ci`, then `npm run check` and `npm run test:php` should pass before you start (see the README for what each needs).
-2. If a change touches what rows a query gives, it starts in `spec/`: add or change the case inputs in `spec/tools/make_cases.py`, let `spec/tools/reference.py` work out the answers (`python3 -I spec/tools/make_cases.py`), and never edit an `expect` by hand. The core, the Node adapter and the PHP adapter must then all pass.
+2. If a change touches what rows a query gives, it starts in `spec/`: add or change the case inputs in `spec/tools/make_cases.py`, let `spec/tools/reference.py` work out the answers (`node scripts/run-python.ts -I spec/tools/make_cases.py`), and never edit an `expect` by hand. The core, the Node adapter and the PHP adapter must then all pass.
 3. Keep the rules the packages already follow: no runtime dependencies in the core, no `innerHTML` or HTML strings in the web table, every SQL value as a bound parameter, and `// SPDX-License-Identifier: MIT` at the top of each source file.
 4. Add tests next to the change, and a line under "Unreleased" in `CHANGELOG.md`.
 5. Open a pull request with what was broken or missing before, what works after, and how you checked it.
