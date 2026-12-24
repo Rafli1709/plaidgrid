@@ -25,6 +25,9 @@ internal object Spec {
 
 internal val FILES = listOf("csv", "filter", "paging", "read", "roundtrip", "search", "selection", "sort")
 
+/** Case files for what this core does not do yet. */
+internal val NOT_YET = listOf("edit")
+
 @Suppress("UNCHECKED_CAST")
 class CasesTest {
     private val skips = (Spec.json("cases.skip.json") as List<Row>).associate { it["id"] as String to it["reason"] as String }
@@ -105,7 +108,7 @@ class CasesTest {
     @Test fun everyFileIsRunAndEverySkipExists() {
         // On a phone the folder is inside the test app and cannot be listed; the JVM run has already compared it.
         val folder = CasesTest::class.java.classLoader!!.getResource("cases/csv.json")!!
-        if (folder.protocol == "file") assertEquals(File(folder.toURI()).parentFile!!.list()!!.map { it.removeSuffix(".json") }.sorted(), FILES)
+        if (folder.protocol == "file") assertEquals(File(folder.toURI()).parentFile!!.list()!!.map { it.removeSuffix(".json") }.sorted(), (FILES + NOT_YET).sorted())
         val ids = FILES.flatMap { f -> ((Spec.json("cases/$f.json") as Row)["cases"] as List<Row>).map { it["id"] as String } }
         assertTrue(ids.size >= 150, "${ids.size} cases")
         for ((id, reason) in skips) assertTrue(id in ids && reason != "", "the skip of $id")

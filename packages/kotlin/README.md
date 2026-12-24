@@ -5,7 +5,7 @@ The same table definition that the browser, Node and PHP read, in Kotlin. Two pa
 - **`plaidgrid-core`**: search, sorting, filters, paging, selection, the query format and CSV, with no Android in it. Plain Kotlin on Java 11, so it runs on Android 8 (API 26) and later, and on a server or a desktop.
 - **`plaidgrid-compose`**: the table for Jetpack Compose with Material 3. Rows are cards on a phone and a table where there is room.
 
-The core gives the same answers as the others on the 191 shared cases.
+The core gives the same answers as the others on the 191 shared cases for reading and showing a table. The editing cases are not run: these packages do not edit, pin columns or export Excel yet, though they read definitions that do.
 
 ## Put it in an app
 

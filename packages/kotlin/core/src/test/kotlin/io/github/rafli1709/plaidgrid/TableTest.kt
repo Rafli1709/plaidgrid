@@ -255,6 +255,16 @@ class TableTest {
         assertEquals(Format.DATE, t.columns[3].format)
     }
 
+    @Test fun theFieldsForEditingAndPinningAreRead() {
+        val t = defineTable(base().apply {
+            val name = (this["columns"] as List<MutableMap<String, Any?>>)[1]
+            name["editable"] = true
+            name["required"] = true
+            name["pin"] = "start"
+        })
+        assertEquals(listOf<Any?>(true, true, Pin.START), t.columns[1].let { listOf(it.editable, it.required, it.pin) })
+    }
+
     @Test fun eachMistakeIsNamedByItsField() {
         fun fails(field: String, change: MutableMap<String, Any?>.() -> Unit) =
             assertEquals(field, assertFailsWith<TableSpecError>(field) { defineTable(base().apply(change)) }.field)
@@ -275,7 +285,10 @@ class TableTest {
         columns("columns[1].dbColumn", 1, "dbColumn", "a.b.c")
         columns("columns[1].priority", 1, "priority", 4)
         columns("columns[1].width", 1, "width", 0)
-        columns("columns[1].editable", 1, "editable", true)
+        columns("columns[0].editable", 0, "editable", true) // the row id
+        columns("columns[1].editable", 1, "editable", "yes")
+        columns("columns[1].required", 1, "required", true) // only an editable column
+        columns("columns[1].pin", 1, "pin", "left")
         columns("columns[1].colour", 1, "colour", "red")
         fails("rowId") { this["rowId"] = "nope" }
         fails("rowId") { this["rowId"] = "due" }

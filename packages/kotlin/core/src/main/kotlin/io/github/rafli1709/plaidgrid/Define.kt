@@ -11,7 +11,7 @@ private val NAME = Regex("[A-Za-z_][A-Za-z0-9_]{0,63}")
 private val DB_COLUMN = Regex("[A-Za-z_][A-Za-z0-9_]{0,63}(\\.[A-Za-z_][A-Za-z0-9_]{0,63})?")
 private val NUMBERS = setOf(Kind.INT, Kind.DECIMAL)
 private val RESERVED = setOf("sort", "page", "per_page")
-private val COLUMN_KEYS = setOf("id", "title", "kind", "dbColumn", "allowed", "sortable", "searchable", "align", "format", "hidden", "priority", "width", "editable")
+private val COLUMN_KEYS = setOf("id", "title", "kind", "dbColumn", "allowed", "sortable", "searchable", "align", "format", "hidden", "priority", "width", "editable", "required", "pin")
 private const val SIZE_MAX = 1000
 
 /** Checks a definition given as JSON text. Throws [TableSpecError], naming the place, when it cannot work. */
@@ -32,6 +32,7 @@ private fun define(json: Any?): TableSpec {
 
     val rowId = columns.find { it.id == spec["rowId"] } ?: throw TableSpecError("rowId", "must name one of the columns")
     if (rowId.kind != Kind.INT && rowId.kind != Kind.TEXT) throw TableSpecError("rowId", "the row id column must be an int or text column")
+    if (rowId.editable) throw TableSpecError("columns[${columns.indexOf(rowId)}].editable", "the row id cannot be edited")
 
     val searchable = columns.any { it.searchable }
     var search = if (searchable) Search("q", 100) else null
@@ -72,7 +73,6 @@ private fun define(json: Any?): TableSpec {
 private fun column(raw: Any?, where: String, before: List<Column>): Column {
     val c = record(raw, where)
     onlyKeys(c, COLUMN_KEYS, where)
-    if ("editable" in c) throw TableSpecError("$where.editable", "is reserved for inline editing, which comes in v1.x")
     val id = name(c["id"], "$where.id")
     if (before.any { it.id == id }) throw TableSpecError("$where.id", "the column \"$id\" is given twice")
     val title = c["title"] as? String
@@ -81,6 +81,8 @@ private fun column(raw: Any?, where: String, before: List<Column>): Column {
     val sortable = flag(c, "sortable", where)
     val searchable = flag(c, "searchable", where)
     val hidden = flag(c, "hidden", where)
+    val editable = flag(c, "editable", where)
+    val required = flag(c, "required", where)
     val align = if ("align" in c) oneOf(c["align"], Align.entries, "$where.align") { it.name.lowercase() } else if (kind in NUMBERS) Align.END else Align.START
     val format = if ("format" in c) oneOf(c["format"], Format.entries, "$where.format") { it.wire } else when (kind) {
         in NUMBERS -> Format.NUMBER
@@ -88,6 +90,7 @@ private fun column(raw: Any?, where: String, before: List<Column>): Column {
         else -> Format.PLAIN
     }
     if (searchable && kind != Kind.TEXT) throw TableSpecError("$where.searchable", "only a text column can be part of the search")
+    if (required && !editable) throw TableSpecError("$where.required", "is for an editable column")
     if (format == Format.DATE && kind != Kind.DATE) throw TableSpecError("$where.format", "the format \"date\" is for date columns")
     if (format != Format.DATE && format != Format.PLAIN && kind !in NUMBERS) throw TableSpecError("$where.format", "the format \"$format\" is for int and decimal columns")
     // Only a server uses dbColumn, but a wrong one is named here too, so that the definition fails in one place everywhere.
@@ -98,7 +101,8 @@ private fun column(raw: Any?, where: String, before: List<Column>): Column {
     }
     val priority = if ("priority" in c) wholeOf(c["priority"])?.takeIf { it in 1..3 }?.toInt() ?: throw TableSpecError("$where.priority", "must be 1, 2 or 3") else null
     val width = if ("width" !in c) null else (c["width"] as? Number)?.toDouble()?.takeIf { it > 0 && !it.isInfinite() } ?: throw TableSpecError("$where.width", "must be a number of pixels above 0")
-    return Column(id, title, kind, allowed, sortable, searchable, align, format, hidden, priority, width)
+    val pin = if ("pin" in c) oneOf(c["pin"], Pin.entries, "$where.pin") { it.wire } else null
+    return Column(id, title, kind, allowed, sortable, searchable, align, format, hidden, priority, width, editable, required, pin)
 }
 
 private fun filter(raw: Any?, where: String, columns: List<Column>, search: Search?, before: List<Filter>): Filter {

@@ -16,7 +16,7 @@ The next minor version (0.3.0). `@plaidgrid/vue`, `@plaidgrid/svelte` and `@plai
 - **A `<plaid-grid>` element** (`@plaidgrid/dom/element`), with its definition and rows as JSON inside it, and events.
 - **`@plaidgrid/vue`** (Vue 3.4+), **`@plaidgrid/svelte`** (Svelte 5.29+) and **`@plaidgrid/angular`** (Angular 21+): the web table as a component, with your own cell content the framework's way, and a check that packs them, installs them into an example app and uses it in three browsers.
 - `@plaidgrid/react`: the `save`, `editing`, `canEdit`, `onEdit`, `dragColumns` and `endless` props.
-- **Kotlin and Android** (`packages/kotlin`, not on Maven Central yet): `plaidgrid-core`, the core in plain Kotlin, which passes all 191 shared cases, and `plaidgrid-compose`, the table for Jetpack Compose with Material 3: `rememberPlaidTable()` with rows in memory or from a server, and `PlaidTable` with cards on a phone, a table where there is room, search, sort, a filter form, columns, selection, pages and Show more, in English and Indonesian. An example app in `examples/android`.
+- **Kotlin and Android** (`packages/kotlin`, not on Maven Central yet): `plaidgrid-core`, the core in plain Kotlin, which passes the 191 shared cases for reading and showing a table (it does not edit yet), and `plaidgrid-compose`, the table for Jetpack Compose with Material 3: `rememberPlaidTable()` with rows in memory or from a server, and `PlaidTable` with cards on a phone, a table where there is room, search, sort, a filter form, columns, selection, pages and Show more, in English and Indonesian. An example app in `examples/android`.
 
 ### Changed
 

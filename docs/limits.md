@@ -10,6 +10,7 @@ title: Known limits
 - **Editing** changes one cell, or one card's fields, at a time: no adding or deleting rows in the table, no changing many rows at once, and no checks beyond the column's kind, `allowed` and `required` (your `save` can refuse with a message).
 - **Big data on one screen.** No row virtualization or cursor paging yet; a page holds at most `paging.maxSize` rows (default 100). In the browser, `localRows` reports `too_many_rows` above 20,000 rows (`memoryLimit`), pointing to server data.
 - **Excel files** hold the visible columns as data, with a bold header: no colours, formulas or merged cells. With server rows, exporting every matching row asks the server page by page, so a very large table takes a while.
+- **Kotlin and Android:** those packages read the same definitions but do not edit, pin or drag columns, or export Excel yet.
 - **Dates** are days (`YYYY-MM-DD`), with no times or time zones.
 - **A classic script file.** The packages are ES modules; load them with a bundler, or with an import map from a CDN (see [Getting started](getting-started.md#install)). There is no single-file `<script>` build yet.
 

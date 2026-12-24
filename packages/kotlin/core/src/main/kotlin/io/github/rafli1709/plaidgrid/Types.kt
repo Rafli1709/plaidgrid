@@ -24,6 +24,13 @@ public enum class Format(public val wire: String) {
     override fun toString(): String = wire
 }
 
+/** The side a column is kept at while a table scrolls sideways. */
+public enum class Pin(public val wire: String) {
+    START("start"), END("end");
+
+    override fun toString(): String = wire
+}
+
 public data class Column(
     val id: String,
     val title: String,
@@ -38,6 +45,12 @@ public data class Column(
     val priority: Int? = null,
     /** In dp here, in pixels on the web; null for a width that fits. */
     val width: Double? = null,
+    /** A visitor may change the value. Read and checked here; these packages do not edit yet. */
+    val editable: Boolean = false,
+    /** An editable column that may not be emptied. */
+    val required: Boolean = false,
+    /** Read and checked here; the Compose table does not pin columns yet. */
+    val pin: Pin? = null,
 )
 
 public data class Filter(
