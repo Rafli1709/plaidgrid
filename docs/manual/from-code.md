@@ -109,8 +109,10 @@ import { PlaidTable } from '@plaidgrid/react';
 import '@plaidgrid/dom/plaidgrid.css';
 import definition from './invoices.table.json'; // from step 2
 
+const cells = { status: (cell) => <b>{cell.text}</b> }; // your own content for a column
+
 export function Invoices({ rows }) {
-  return <PlaidTable spec={definition} rows={rows} caption="Invoices" render={{ status: (cell) => <b>{cell.text}</b> }} />;
+  return <PlaidTable spec={definition} rows={rows} caption="Invoices" render={cells} />;
 }
 ```
 

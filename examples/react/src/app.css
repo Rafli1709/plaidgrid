@@ -10,6 +10,8 @@ body {
   max-width: 60rem;
   margin: 0 auto;
   padding: 1rem;
+  color: light-dark(#1c1f24, #e6e8eb);
+  background: light-dark(#ffffff, #16181c);
 }
 
 #react-root section > p button,

@@ -15,6 +15,10 @@ import { PlaidTable } from '@plaidgrid/react';
 import '@plaidgrid/dom/plaidgrid.css';
 import spec from './invoices.table.json';
 
+const cells = {
+  status: (cell, row) => <Badge tone={row.late ? 'red' : 'green'}>{cell.text}</Badge>,
+};
+
 export function Invoices({ invoices }) {
   return (
     <PlaidTable
@@ -22,7 +26,7 @@ export function Invoices({ invoices }) {
       rows={invoices}
       caption={`Invoices (${invoices.length})`}
       syncUrl
-      render={{ status: (cell, row) => <Badge tone={row.late ? 'red' : 'green'}>{cell.text}</Badge> }}
+      render={cells}
       onRowActivate={(row) => open(row.id)}
     />
   );
