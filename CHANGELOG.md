@@ -4,6 +4,10 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- **Kotlin and Android** (`packages/kotlin`, not on Maven Central yet): `plaidgrid-core`, the core in plain Kotlin, which passes all 191 shared cases, and `plaidgrid-compose`, the table for Jetpack Compose with Material 3: `rememberPlaidTable()` with rows in memory or from a server, and `PlaidTable` with cards on a phone, a table where there is room, search, sort, a filter form, columns, selection, pages and Show more, in English and Indonesian. An example app in `examples/android`.
+
 ### Fixed
 
 - With several tables on one page, each table's page buttons are now named after it ("Pages: Invoices"), so screen readers can tell them apart. A `messages.pages` of your own still comes first.

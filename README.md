@@ -18,6 +18,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 | [`@plaidgrid/core`](packages/core) | The headless core: definition, state, sorting, search, filters, paging, selection, query format, CSV. No dependencies |
 | [`@plaidgrid/dom`](packages/dom) | The web table and its phone card view, upgrading a printed `<table>`, and its CSS |
 | [`@plaidgrid/react`](packages/react) | The table as a React component, and the core as a hook |
+| [Kotlin and Android](packages/kotlin) (new, not on Maven Central yet) | The core in plain Kotlin, and the table for Jetpack Compose: cards on a phone, a table on a tablet |
 | [`@plaidgrid/server`](packages/server) | The Node adapter: reads the query and gives SQL pieces for MySQL, PostgreSQL and SQLite |
 | [`plaidgrid/plaidgrid`](packages/php) | The PHP adapter for PDO, PHP 8.1+, no Composer packages at run time |
 | [`spec/`](spec) (not published) | The definition schema, the query rules, 40 invented rows and the shared test cases |

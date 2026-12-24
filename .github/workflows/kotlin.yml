@@ -1,0 +1,60 @@
+name: kotlin
+# The Kotlin packages: the core's shared cases on a JVM, then the same cases and the Compose table on Android itself.
+on:
+  push:
+    paths: ['packages/kotlin/**', 'examples/android/**', 'spec/**', 'scripts/android-*', '.github/workflows/kotlin.yml']
+  pull_request:
+    paths: ['packages/kotlin/**', 'examples/android/**', 'spec/**', 'scripts/android-*', '.github/workflows/kotlin.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/kotlin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: ./gradlew :plaidgrid-core:test :plaidgrid-compose:assembleRelease publishAllPublicationsToFolderRepository
+      # The second way into an app: the example again, with the packages from a folder instead of from this repository.
+      - run: |
+          cp -r ../../examples/android "$RUNNER_TEMP/app"
+          cp -r build/maven "$RUNNER_TEMP/app/vendor"
+          cd "$RUNNER_TEMP/app"
+          sed -i 's|^includeBuild.*||; s|^        mavenCentral()$|&\n        maven { url = uri("vendor") }|' settings.gradle.kts
+          ./gradlew assembleDebug
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ['26', '36']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: scripts/android-emulator.sh ${{ matrix.api }}
+      # The example app takes the packages from this repository, as an app of your own would.
+      - run: ./gradlew installDebug
+        working-directory: examples/android
+      - run: python3 -I scripts/android-example.py pictures
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-${{ matrix.api }}
+          path: pictures
+      - if: ${{ !cancelled() }}
+        run: ./gradlew :plaidgrid-compose:connectedDebugAndroidTest
+        working-directory: packages/kotlin
+      - if: ${{ !cancelled() }}
+        run: python3 -I scripts/android-failures.py packages/kotlin/compose/build/outputs/androidTest-results

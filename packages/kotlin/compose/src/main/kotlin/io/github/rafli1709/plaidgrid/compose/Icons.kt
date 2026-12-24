@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MIT
+// The few icons the table needs, drawn here so that the library needs no icon package.
+
+package io.github.rafli1709.plaidgrid.compose
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+private fun icon(name: String, path: String): Lazy<ImageVector> = lazy(LazyThreadSafetyMode.NONE) {
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
+        addPathNodes(path), stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+    ).build()
+}
+
+internal object Icons {
+    val calendar by icon("calendar", "M8 3V7M16 3V7M4 10H20M6 5H18Q20 5 20 7V18Q20 20 18 20H6Q4 20 4 18V7Q4 5 6 5Z")
+    val expand by icon("expand", "M7 10L12 15L17 10")
+    val check by icon("check", "M5 12.5L10 17.5L19 7.5")
+    val close by icon("close", "M6 6L18 18M18 6L6 18")
+    val collapse by icon("collapse", "M7 14L12 9L17 14")
+    val left by icon("left", "M14.5 6L8.5 12L14.5 18")
+    val right by icon("right", "M9.5 6L15.5 12L9.5 18")
+    val up by icon("up", "M12 19V5M6 11L12 5L18 11")
+    val search by icon("search", "M20 20L15.5 15.5M17 11A6 6 0 1 1 5 11A6 6 0 1 1 17 11Z")
+    val filter by icon("filter", "M4 6H20M7 12H17M10 18H14")
+    val sort by icon("sort", "M8 5V19M4 15L8 19L12 15M16 19V5M12 9L16 5L20 9")
+    val columns by icon("columns", "M5 5H19V19H5ZM12 5V19")
+    val down by icon("down", "M12 5V19M6 13L12 19L18 13")
+}

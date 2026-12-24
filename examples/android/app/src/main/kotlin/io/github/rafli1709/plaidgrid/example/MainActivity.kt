@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: MIT
+// Invoices as cards on a phone and as a table on a tablet, from rows in memory or from a stand-in server.
+
+package io.github.rafli1709.plaidgrid.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.rafli1709.plaidgrid.LocalRows
+import io.github.rafli1709.plaidgrid.ServerAnswer
+import io.github.rafli1709.plaidgrid.Table
+import io.github.rafli1709.plaidgrid.compose.PlaidTable
+import io.github.rafli1709.plaidgrid.compose.rememberPlaidTable
+import io.github.rafli1709.plaidgrid.defineTable
+import io.github.rafli1709.plaidgrid.readQuery
+import java.time.LocalDate
+import java.util.Locale
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+                Surface(Modifier.fillMaxSize()) { Example() }
+            }
+        }
+    }
+}
+
+private class Invoice(val no: String, val client: String, val status: String, val amount: String, val due: LocalDate)
+
+private fun value(row: Invoice, column: String): Any? = when (column) {
+    "no" -> row.no
+    "client" -> row.client
+    "status" -> row.status
+    "amount" -> row.amount
+    else -> row.due
+}
+
+private val SPEC = defineTable(
+    """
+    { "v": 1, "rowId": "no", "columns": [
+      { "id": "no", "title": "Nomor", "kind": "text", "sortable": true, "searchable": true },
+      { "id": "client", "title": "Klien", "kind": "text", "sortable": true, "searchable": true, "priority": 1 },
+      { "id": "status", "title": "Status", "kind": "text", "allowed": ["draft", "sent", "paid", "late"], "sortable": true },
+      { "id": "amount", "title": "Jumlah", "kind": "decimal", "sortable": true, "format": "idr" },
+      { "id": "due", "title": "Jatuh tempo", "kind": "date", "sortable": true } ],
+      "filters": [
+        { "name": "status", "column": "status", "op": "in" },
+        { "name": "min", "column": "amount", "op": "gte" },
+        { "name": "from", "column": "due", "op": "gte" },
+        { "name": "to", "column": "due", "op": "lte" } ],
+      "sort": { "default": "-due" } }
+    """,
+)
+
+private val LABELS = mapOf("status" to mapOf("draft" to "Draf", "sent" to "Terkirim", "paid" to "Lunas", "late" to "Terlambat"))
+private val CLIENTS = listOf("Toko Mandiri", "CV Sinar Laut", "Warung Bu Tini", "PT Karya Timur", "Kopi Losari", "Bengkel Jaya", "Apotek Sehat")
+
+/** Invented invoices, the same every time. */
+private val INVOICES = List(133) { i ->
+    val n = i * 7919 % 1000
+    Invoice("INV-%04d".format(Locale.ROOT, i + 1), CLIENTS[n % CLIENTS.size], listOf("draft", "sent", "paid", "late")[n % 4], "${(n + 3) * 12500}.00", LocalDate.of(2026, 1, 5).plusDays(n % 360L))
+}
+
+/** Answers like a server with one of plaidgrid's adapters: only the page that was asked for. */
+private suspend fun server(query: String): ServerAnswer<Invoice> {
+    delay(700)
+    val view = Table(SPEC, LocalRows(INVOICES), query = query, read = ::value).view()
+    return ServerAnswer(view.rows.map { it.row }, view.total, view.page, view.perPage, readQuery(SPEC, query).problems)
+}
+
+@Composable
+private fun Example() {
+    val indonesian = Locale.forLanguageTag("id-ID")
+    var remote by rememberSaveable { mutableStateOf(false) }
+    var said by rememberSaveable { mutableStateOf<String?>(null) }
+    Column(Modifier.safeDrawingPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Tagihan", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            TextButton({ remote = !remote }) { Text(if (remote) "Dari server" else "Dari memori") }
+        }
+        key(remote) {
+            val state = if (remote) rememberPlaidTable(SPEC, indonesian, read = ::value, load = ::server) else rememberPlaidTable(SPEC, INVOICES, indonesian, read = ::value)
+            PlaidTable(
+                state, Modifier.weight(1f), indonesian, labels = LABELS,
+                cells = mapOf("status" to { cell, _ -> Badge(cell.text) }),
+                actions = { TextButton({ said = state.table.selection().let { if (it.allMatching) "Semua yang cocok dengan “${it.query}”, kecuali ${it.except.size}" else it.ids.joinToString(", ") } }) { Text("Arsipkan") } },
+                onRowClick = { said = "${it.id}, ${it.row.client}" },
+            )
+        }
+    }
+    said?.let { AlertDialog({ said = null }, { TextButton({ said = null }) { Text("OK") } }, text = { Text(it) }) }
+}
+
+@Composable
+private fun Badge(status: String) {
+    val colors = MaterialTheme.colorScheme
+    val (paper, ink) = when (status) {
+        "late" -> colors.errorContainer to colors.onErrorContainer
+        "paid" -> colors.primaryContainer to colors.onPrimaryContainer
+        else -> colors.surfaceContainerHighest to colors.onSurfaceVariant
+    }
+    Text(LABELS.getValue("status").getValue(status), Modifier.background(paper, MaterialTheme.shapes.small).padding(horizontal = 10.dp, vertical = 2.dp), color = ink, style = MaterialTheme.typography.labelLarge)
+}
