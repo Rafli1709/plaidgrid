@@ -4,6 +4,10 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+
+- With several tables on one page, each table's page buttons are now named after it ("Pages: Invoices"), so screen readers can tell them apart. A `messages.pages` of your own still comes first.
+
 ## [0.2.0] - 2026-12-24
 
 `@plaidgrid/react` is new. The other packages work as they did in 0.1.0; all of them move to 0.2.0 together.

@@ -130,7 +130,7 @@ test('the pager marks the current page, keeps the focus, and pages sizes come fr
   const { host, doc } = page();
   const table = peopleTable();
   mount(host, table, { caption: 'People' });
-  assert.equal($(host, 'nav').getAttribute('aria-label'), 'Pages');
+  assert.equal($(host, 'nav').getAttribute('aria-label'), 'Pages: People');
   assert.equal($(host, '[aria-current="page"]').textContent, '1');
   assert.equal($(host, '[data-pg-key="prev"]').getAttribute('aria-disabled'), 'true');
   const next = $(host, '[data-pg-key="next"]');
@@ -331,7 +331,7 @@ test('Indonesian texts and an own message', () => {
   mount(host, table, { caption: 'Orang', messages: 'id' });
   assert.equal($(host, '.pg-search label').textContent, 'Cari');
   assert.equal($(host, '.pg-status').textContent, '1–10 dari 40');
-  assert.equal($(host, 'nav').getAttribute('aria-label'), 'Halaman');
+  assert.equal($(host, 'nav').getAttribute('aria-label'), 'Halaman: Orang');
   assert.ok(texts(host, 'tbody td').includes('Ya'));
   const other = page();
   mount(other.host, peopleTable(), { caption: 'People', messages: { search: 'Find' } });

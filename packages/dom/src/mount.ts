@@ -220,7 +220,8 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   for (const n of sizes) sizeSelect.append(h('option', { value: String(n) }, num(n)));
   const sizeBox = h('div', { class: 'pg-size' }, h('label', { for: sizeId }, t.perPage), sizeSelect);
   const pagerList = h('ul');
-  const pager = part(h('nav', { 'aria-label': t.pages }), 'pager', 'pg-pager');
+  // named after its table, so two tables on one page do not give two landmarks the same name
+  const pager = part(h('nav', { 'aria-label': options.caption ? t.pages + ': ' + options.caption : t.pages }), 'pager', 'pg-pager');
   pager.append(pagerList);
   const moreButton = button(t.showMore, 'show-more', { hidden: '' });
   moreButton.classList.add('pg-more');

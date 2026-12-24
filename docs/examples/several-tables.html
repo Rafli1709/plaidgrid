@@ -36,8 +36,6 @@
       caption,
       selectable: false,
       columnsMenu: false,
-      // each pager is a landmark for screen readers: give each its own name
-      messages: { pages: 'Pages of ' + caption.toLowerCase() },
     });
   }
 
@@ -48,7 +46,7 @@
 <template data-explain>
   <ul>
     <li>Each table has its own <code>createTable</code> and its own element. Nothing is shared but the definition.</li>
-    <li>With two or more tables, name each pager with <code>messages: { pages: '...' }</code>, so screen reader users can tell them apart.</li>
+    <li>Each table's page buttons are named after its caption for screen readers, such as "Pages: Drafts", so give each table its own caption.</li>
     <li>Use <code>syncUrl</code> (keeping the view in the address) on one table per page at most.</li>
   </ul>
 </template>

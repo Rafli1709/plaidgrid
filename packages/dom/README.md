@@ -59,7 +59,7 @@ enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
 - Each row's label cell is a `<th scope="row">`: the first priority 1 column shown, else the first column shown. It names the row's check box ("Select Ann Lee") and holds the button when `onRowActivate` is set.
 - A selection column: a check box per row, and one for the page that shows the mixed state when some rows on the page are picked. When the whole page is picked and more rows match, a bar offers "Select all 133 matching rows"; it also offers Clear selection.
 - A status line with `aria-live="polite"`, such as "21–40 of 133 · 2 selected" or "No matching rows".
-- A pager in `<nav aria-label="Pages">` with the page window, `aria-current="page"` on the current page, and a page size choice. When a page number leaves the window, the focus moves to the current page.
+- A pager in a `<nav>` named after its table (`aria-label="Pages: Invoices"`, so two tables on a page can be told apart) with the page window, `aria-current="page"` on the current page, and a page size choice. When a page number leaves the window, the focus moves to the current page.
 - While loading, the table has `aria-busy="true"` and keeps the old rows, dimmed. A failed load shows a message with `role="alert"` and a Try again button.
 - A sticky header (`position: sticky`). It sticks inside the table's box, so give the box a height with `--pg-max-height` (for example `70vh`) to keep the header in view on long pages.
 - Every part that is drawn again keeps the focus where it was: a sort button, a row check box, a pager button, a column's move button.
