@@ -2,7 +2,7 @@
 
 plaidgrid in Svelte: `<PlaidTable>`, the web table of `@plaidgrid/dom` as a Svelte 5 component, `use:plaidTable` to draw it into an element of your own, and `createPlaidTable()`, the headless core as a store. The component needs Svelte 5.29 or newer. MIT, like the rest of [plaidgrid](https://github.com/Rafli1709/plaidgrid).
 
-Not on npm yet: it comes with the next release, as `npm install @plaidgrid/svelte` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; Svelte comes from your app).
+Version 0.3.0. Install with `npm install @plaidgrid/svelte` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; Svelte comes from your app).
 
 ```svelte
 <script lang="ts">

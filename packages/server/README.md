@@ -2,7 +2,7 @@
 
 The Node adapter of plaidgrid. It reads the query the web table sends, checks every value by the same rules as the browser, and gives back the pieces of a SQL statement for MySQL, PostgreSQL or SQLite. It never runs the statement, and it does not depend on a web framework or a database driver.
 
-Version 0.2.0. Install with `npm install @plaidgrid/server` (it brings `@plaidgrid/core`); a [step-by-step Node server](https://rafli1709.github.io/plaidgrid/manual/server-node.html) and the [reference](https://rafli1709.github.io/plaidgrid/servers.html) are on the docs site.
+Version 0.3.0. Install with `npm install @plaidgrid/server` (it brings `@plaidgrid/core`); a [step-by-step Node server](https://rafli1709.github.io/plaidgrid/manual/server-node.html) and the [reference](https://rafli1709.github.io/plaidgrid/servers.html) are on the docs site.
 
 ```ts
 import { defineTable } from '@plaidgrid/core';

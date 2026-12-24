@@ -4,7 +4,9 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
-The next minor version (0.3.0). `@plaidgrid/vue`, `@plaidgrid/svelte` and `@plaidgrid/angular` are new; every package moves to the same version together.
+## [0.3.0] - 2026-12-25
+
+`@plaidgrid/vue`, `@plaidgrid/svelte` and `@plaidgrid/angular` are new; every package moves to 0.3.0 together.
 
 ### Added
 
@@ -55,6 +57,7 @@ The first version. Every package below is at 0.1.0.
 - Read-only: inline editing comes in v1.x.
 - See [`docs/limits.md`](docs/limits.md) for the rest, including where MySQL, PostgreSQL and SQLite differ from the browser on capitals, accents and text order.
 
-[Unreleased]: https://github.com/Rafli1709/plaidgrid/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Rafli1709/plaidgrid/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.1.0

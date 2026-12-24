@@ -1,6 +1,6 @@
 {
   "name": "@plaidgrid/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The headless core of plaidgrid: table definition, state, sorting, search, filters, paging, selection, inline editing, query format, CSV and Excel export.",
   "keywords": [
     "table",

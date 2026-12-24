@@ -49,4 +49,4 @@ In a hurry? [Quick start](getting-started.md) puts install and the three common 
 
 ## Status
 
-Version 0.2.0 is out, without editing, Excel export, pinned and dragged columns, endless cards, the `<plaid-grid>` element or the Vue, Svelte and Angular packages, which come with 0.3.0. The core, the web table with its card view, the framework packages, the Node adapter and the PHP adapter are built and tested in Chromium, Firefox and WebKit, on Node 22 and 24, React 18 and 19, PHP 8.1 to 8.4, MySQL 8, PostgreSQL 16 and SQLite. See the [changelog](https://github.com/Rafli1709/plaidgrid/blob/main/CHANGELOG.md).
+Version 0.3.0. The core, the web table with its card view, the framework packages, the Node adapter and the PHP adapter are built and tested in Chromium, Firefox and WebKit, on Node 22 and 24, React 18 and 19, PHP 8.1 to 8.4, MySQL 8, PostgreSQL 16 and SQLite. See the [changelog](https://github.com/Rafli1709/plaidgrid/blob/main/CHANGELOG.md).

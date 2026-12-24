@@ -1,6 +1,6 @@
 {
   "name": "@plaidgrid/vue",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "plaidgrid in Vue 3: an accessible table with search, sorting, filters, paging, editing and phone cards as one component, or as a headless composable.",
   "keywords": [
     "vue",
@@ -57,8 +57,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@plaidgrid/core": "^0.2.0",
-    "@plaidgrid/dom": "^0.2.0"
+    "@plaidgrid/core": "^0.3.0",
+    "@plaidgrid/dom": "^0.3.0"
   },
   "peerDependencies": {
     "vue": "^3.4.0"

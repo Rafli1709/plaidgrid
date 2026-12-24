@@ -1,6 +1,6 @@
 {
   "name": "@plaidgrid/angular",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "plaidgrid in Angular: an accessible table with search, sorting, filters, paging, editing and phone cards as a standalone component.",
   "keywords": [
     "angular",
@@ -53,8 +53,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@plaidgrid/core": "^0.2.0",
-    "@plaidgrid/dom": "^0.2.0",
+    "@plaidgrid/core": "^0.3.0",
+    "@plaidgrid/dom": "^0.3.0",
     "tslib": "^2.3.0"
   },
   "peerDependencies": {

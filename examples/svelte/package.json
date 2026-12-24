@@ -7,9 +7,9 @@
     "build": "svelte-check --fail-on-warnings && vite build"
   },
   "dependencies": {
-    "@plaidgrid/core": "file:vendor/plaidgrid-core-0.2.0.tgz",
-    "@plaidgrid/dom": "file:vendor/plaidgrid-dom-0.2.0.tgz",
-    "@plaidgrid/svelte": "file:vendor/plaidgrid-svelte-0.2.0.tgz",
+    "@plaidgrid/core": "file:vendor/plaidgrid-core-0.3.0.tgz",
+    "@plaidgrid/dom": "file:vendor/plaidgrid-dom-0.3.0.tgz",
+    "@plaidgrid/svelte": "file:vendor/plaidgrid-svelte-0.3.0.tgz",
     "svelte": "^5.46.4"
   },
   "devDependencies": {

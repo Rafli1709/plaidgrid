@@ -2,7 +2,7 @@
 
 plaidgrid in Angular 21 and newer: `<plaid-table>`, the web table of `@plaidgrid/dom` as a standalone component. MIT, like the rest of [plaidgrid](https://github.com/Rafli1709/plaidgrid).
 
-Not on npm yet: it comes with the next release, as `npm install @plaidgrid/angular` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; Angular comes from your app). Add `node_modules/@plaidgrid/dom/plaidgrid.css` to the `styles` in `angular.json`.
+Version 0.3.0. Install with `npm install @plaidgrid/angular` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; Angular comes from your app). Add `node_modules/@plaidgrid/dom/plaidgrid.css` to the `styles` in `angular.json`.
 
 ```ts
 import { Component } from '@angular/core';

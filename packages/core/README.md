@@ -4,7 +4,7 @@ The headless core of plaidgrid. It takes a table definition and a source of rows
 
 No runtime dependencies. ES2020, no enums or namespaces, `.ts` import endings, and no `Buffer`, `fs`, `process`, `window` or `document` in its source (a test checks this), so it runs unchanged in browsers, Node 20+, Bun, Deno and Hermes.
 
-Version 0.2.0. The web table (`@plaidgrid/dom`), its phone card view and the server adapters are built on it. Install with `npm install @plaidgrid/core`; the [manual](https://rafli1709.github.io/plaidgrid/manual/), [examples](https://rafli1709.github.io/plaidgrid/examples/) and [reference](https://rafli1709.github.io/plaidgrid/core.html) are on the docs site.
+Version 0.3.0. The web table (`@plaidgrid/dom`), its phone card view and the server adapters are built on it. Install with `npm install @plaidgrid/core`; the [manual](https://rafli1709.github.io/plaidgrid/manual/), [examples](https://rafli1709.github.io/plaidgrid/examples/) and [reference](https://rafli1709.github.io/plaidgrid/core.html) are on the docs site.
 
 ```ts
 import { defineTable, createTable, localRows, remoteRows } from '@plaidgrid/core';

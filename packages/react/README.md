@@ -2,7 +2,7 @@
 
 plaidgrid in React 18 and 19: `<PlaidTable>`, the web table of `@plaidgrid/dom` as a component, and `usePlaidTable()`, the headless core as a hook. MIT, like the rest of [plaidgrid](https://github.com/Rafli1709/plaidgrid).
 
-Version 0.2.0. Install with `npm install @plaidgrid/react` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; React 18 or 19 comes from your app).
+Version 0.3.0. Install with `npm install @plaidgrid/react` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; React 18 or 19 comes from your app).
 
 ```tsx
 import { PlaidTable } from '@plaidgrid/react';
