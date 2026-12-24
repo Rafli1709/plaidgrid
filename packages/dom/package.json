@@ -1,6 +1,6 @@
 {
   "name": "@plaidgrid/dom",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The ready-made web table of plaidgrid: real HTML with no framework, on top of @plaidgrid/core.",
   "keywords": [
     "table",
@@ -59,6 +59,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@plaidgrid/core": "^0.1.0"
+    "@plaidgrid/core": "^0.2.0"
   }
 }

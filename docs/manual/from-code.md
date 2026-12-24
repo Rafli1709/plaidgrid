@@ -102,7 +102,7 @@ The core does not need the web table. `view()` and `subscribe()` are enough to d
 
 ## In React
 
-[`@plaidgrid/react`](../react.md) has the table as a component and the core as a hook. It comes to npm with the next version; the page says how to install it before that.
+[`@plaidgrid/react`](../react.md) has the table as a component and the core as a hook. Install it with `npm install @plaidgrid/react`.
 
 ```jsx
 import { PlaidTable } from '@plaidgrid/react';

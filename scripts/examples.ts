@@ -19,6 +19,8 @@ export const output = join(root, 'demo', 'examples');
 /** The groups of the sidebar and the index, in order. */
 const GROUPS = ['Basics', 'Columns and cells', 'Search and filters', 'Selection', 'Where rows come from', 'Control from code', 'Look and language', 'Phones', 'Without the web table'];
 const CDN = 'https://cdn.jsdelivr.net/npm/';
+// the minor version the CDN links of the full pages ask for, such as 0.2
+const MINOR = (JSON.parse(readFileSync(join(root, 'packages', 'dom', 'package.json'), 'utf8')) as { version: string }).version.replace(/\.\d+$/, '');
 const REPO = 'https://github.com/Rafli1709/plaidgrid';
 
 export interface Example {
@@ -143,12 +145,12 @@ export function fullPage(example: Example): string {
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1">',
     '  <title>' + escape(example.title) + '</title>',
-    '  <link rel="stylesheet" href="' + CDN + '@plaidgrid/dom@0.1/plaidgrid.css">',
+    '  <link rel="stylesheet" href="' + CDN + '@plaidgrid/dom@' + MINOR + '/plaidgrid.css">',
     '  <script type="importmap">',
     '  {',
     '    "imports": {',
-    '      "@plaidgrid/core": "' + CDN + '@plaidgrid/core@0.1/dist/index.js",',
-    '      "@plaidgrid/dom": "' + CDN + '@plaidgrid/dom@0.1/dist/index.js"',
+    '      "@plaidgrid/core": "' + CDN + '@plaidgrid/core@' + MINOR + '/dist/index.js",',
+    '      "@plaidgrid/dom": "' + CDN + '@plaidgrid/dom@' + MINOR + '/dist/index.js"',
     '    }',
     '  }',
     '  </script>',

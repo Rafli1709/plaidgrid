@@ -22,12 +22,12 @@ Make a folder, and in it a file called `table.html`. Put this in it and save:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My invoices</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.1/plaidgrid.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.2/plaidgrid.css">
   <script type="importmap">
     {
       "imports": {
-        "@plaidgrid/core": "https://cdn.jsdelivr.net/npm/@plaidgrid/core@0.1/dist/index.js",
-        "@plaidgrid/dom": "https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.1/dist/index.js"
+        "@plaidgrid/core": "https://cdn.jsdelivr.net/npm/@plaidgrid/core@0.2/dist/index.js",
+        "@plaidgrid/dom": "https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.2/dist/index.js"
       }
     }
   </script>

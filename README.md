@@ -9,7 +9,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 - **Safe by default:** cell text is always text, server values are checked and bound as parameters, CSV cells are guarded against formulas.
 - **Pinned by shared test cases** that the core and both server adapters must pass.
 
-**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.1.0; the [React package](docs/react.md) is built and comes with the next version.
+**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.2.0, with a [React package](docs/react.md).
 
 ## Packages
 
@@ -17,7 +17,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 |---|---|
 | [`@plaidgrid/core`](packages/core) | The headless core: definition, state, sorting, search, filters, paging, selection, query format, CSV. No dependencies |
 | [`@plaidgrid/dom`](packages/dom) | The web table and its phone card view, upgrading a printed `<table>`, and its CSS |
-| [`@plaidgrid/react`](packages/react) (new, not on npm yet) | The table as a React component, and the core as a hook |
+| [`@plaidgrid/react`](packages/react) | The table as a React component, and the core as a hook |
 | [`@plaidgrid/server`](packages/server) | The Node adapter: reads the query and gives SQL pieces for MySQL, PostgreSQL and SQLite |
 | [`plaidgrid/plaidgrid`](packages/php) | The PHP adapter for PDO, PHP 8.1+, no Composer packages at run time |
 | [`spec/`](spec) (not published) | The definition schema, the query rules, 40 invented rows and the shared test cases |
@@ -26,6 +26,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 
 ```sh
 npm install @plaidgrid/dom             # the web table, with the core
+npm install @plaidgrid/react           # in a React app
 npm install @plaidgrid/server          # on a Node server
 composer require plaidgrid/plaidgrid   # on a PHP server
 ```

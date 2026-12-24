@@ -4,7 +4,7 @@ title: The web table
 
 # The web table (`@plaidgrid/dom`)
 
-The web table draws a core table as real HTML with no framework, so it works in a PHP page, a React or Vue app, Electron and Tauri. It is read-only in v0.1 and follows the W3C *table* pattern, not the *grid* pattern, so normal Tab order and a screen reader's table commands work. Below a width you choose it shows each row as a card instead, from the same table and the same state.
+The web table draws a core table as real HTML with no framework, so it works in a PHP page, a React or Vue app, Electron and Tauri. It is read-only in v0.2 and follows the W3C *table* pattern, not the *grid* pattern, so normal Tab order and a screen reader's table commands work. Below a width you choose it shows each row as a card instead, from the same table and the same state.
 
 ```ts
 import { createTable, defineTable, localRows } from '@plaidgrid/core';

@@ -17,12 +17,12 @@ composer require plaidgrid/plaidgrid  # the PHP adapter, PHP 8.1+ with mbstring
 The npm packages are plain ES modules with type files, for browsers, Node 20+, Bun and Deno, with no runtime dependencies besides the core. Without a bundler, an import map can load them straight from a CDN that serves npm files:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.1/plaidgrid.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.2/plaidgrid.css">
 <script type="importmap">
   {
     "imports": {
-      "@plaidgrid/core": "https://cdn.jsdelivr.net/npm/@plaidgrid/core@0.1/dist/index.js",
-      "@plaidgrid/dom": "https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.1/dist/index.js"
+      "@plaidgrid/core": "https://cdn.jsdelivr.net/npm/@plaidgrid/core@0.2/dist/index.js",
+      "@plaidgrid/dom": "https://cdn.jsdelivr.net/npm/@plaidgrid/dom@0.2/dist/index.js"
     }
   }
 </script>

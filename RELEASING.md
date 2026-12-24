@@ -22,6 +22,7 @@ Repository, once the npm name is confirmed:
 - [ ] Set it in the four `package.json` files, in the `@plaidgrid/core` dependency of dom, server and react and the `@plaidgrid/dom` dependency of react (`^X.Y.Z`), in `examples/react/package.json`, and in the four `packages/*` entries of `package-lock.json` (or run `npm install` once).
 - [ ] Move the "Unreleased" notes in `CHANGELOG.md` under a new heading with the version and date, and update the links at the bottom.
 - [ ] Update the "Version" line at the top of each package README and in `docs/index.md`.
+- [ ] For a new minor version, change the `@0.X` of the CDN links under `docs/` (search for `cdn.jsdelivr.net`).
 - [ ] `npm ci && npm run check && npm run test:php` pass, and CI is green on main (all jobs, including databases, browser and docs).
 - [ ] Look at what each npm package would ship: `npm pack --dry-run --workspace packages/core` (and dom, server, react). It should list `dist/`, `src/`, `README.md`, `LICENSE` and, for dom, `plaidgrid.css`.
 
@@ -60,9 +61,8 @@ The first time, make `plaidgrid-php` a public repository, then submit its URL at
 
 ## 5. After
 
-- [ ] The first time the React package is on npm: take "not on npm yet" and "with the next version" out of `README.md`, `docs/index.md`, `docs/limits.md`, `docs/manual/from-code.md` and `docs/react.md`.
 - [ ] A GitHub release from the tag, with the changelog section as its notes.
-- [ ] Check from a clean folder: `npm install @plaidgrid/dom @plaidgrid/server` and `composer require plaidgrid/plaidgrid:^X.Y`, then the quick start in the README.
+- [ ] Check from a clean folder: `npm install @plaidgrid/dom @plaidgrid/server @plaidgrid/react react react-dom` and `composer require plaidgrid/plaidgrid:^X.Y`, then the quick start in the README.
 - [ ] Run the "docs site" workflow again so the docs and playground match the release.
 
 ## The road to 1.0.0

@@ -31,7 +31,7 @@ plaidgrid needs no jQuery, and the browser and the server read one definition. T
 
 DataTables sends `draw`, `start`, `length` and a long `columns[...]` list, and expects `recordsTotal`, `recordsFiltered` and `data`. plaidgrid sends readable words, `?q=ann&status=late&sort=-amount&page=2`, and expects `{ rows, total, page, perPage }`. You do not parse either by hand: the [Node](server-node.md) and [PHP](server-php.md) adapters check the query and give you safe SQL pieces.
 
-## What plaidgrid does not have (v0.1)
+## What plaidgrid does not have (v0.2)
 
 Be sure you do not need these before you move:
 

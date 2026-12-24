@@ -6,7 +6,11 @@ title: React
 
 The same table in React 18 and 19, in two shapes. `<PlaidTable>` is the [web table](web-table.md) as a component: search, filters, sorting, selection, columns menu, pager, and cards on a phone. `usePlaidTable()` is the [core](core.md) as a hook, for markup that is all yours. The component hands an element to `@plaidgrid/dom` and lets it draw, so it looks and behaves exactly like the web table elsewhere.
 
-This package is new and comes with the next version. It is not on npm yet: until then, [install it from the repository](#before-it-is-on-npm).
+```sh
+npm install @plaidgrid/react
+```
+
+This brings the core and the web table. React 18 or 19 comes from your app.
 
 ## A table
 
@@ -83,19 +87,15 @@ const { table, view } = usePlaidTable({ spec, rows });
 
 `view` holds everything the screen needs and `table` every method; both are described in [the core](core.md). The hook also takes `locale`, `read`, `query`, `paging` and `memoryLimit`. It draws in full on a server; `<PlaidTable>` is an empty box there and fills when the page's script runs. The package is marked `'use client'`.
 
-## Before it is on npm
+## Trying changes that are not released yet
 
 In a copy of the repository:
 
 ```sh
 npm ci
-npm run pack:app -- ../my-app     # writes .tgz files into ../my-app/vendor and prints the next line
+npm run pack:app -- ../my-app     # writes .tgz files into ../my-app/vendor and prints a line to run in the app
 ```
 
-In the app, with the `vendor` folder kept in its repository:
-
-```sh
-npm install ./vendor/plaidgrid-core-0.1.0.tgz ./vendor/plaidgrid-dom-0.1.0.tgz ./vendor/plaidgrid-react-0.1.0.tgz
-```
+Run the printed `npm install` line in the app, and keep the `vendor` folder in the app's repository.
 
 [`examples/react`](https://github.com/Rafli1709/plaidgrid/tree/main/examples/react) is a Vite app with all of the above.

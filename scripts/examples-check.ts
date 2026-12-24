@@ -50,10 +50,14 @@ async function axe(page: Page, label: string): Promise<void> {
   check(violations.length === 0, 'axe: ' + label + '\n         ' + violations.join('\n         '));
 }
 
+// only the current minor version is answered, so a CDN link left on an old one fails the check
+const minor = (JSON.parse(readFileSync(join(root, 'packages', 'dom', 'package.json'), 'utf8')) as { version: string }).version.replace(/\.\d+$/, '');
+const cdnFile = new RegExp('/npm/@plaidgrid/(core|dom)@' + minor.replaceAll('.', '\\.') + '/(.+)$');
+
 /** Answers the CDN addresses in the docs with this repo's built files, as jsDelivr will serve them once published. */
 async function localCdn(context: BrowserContext): Promise<void> {
   await context.route('https://cdn.jsdelivr.net/npm/**', (route) => {
-    const found = /\/npm\/@plaidgrid\/(core|dom)@0\.1\/(.+)$/.exec(new URL(route.request().url()).pathname);
+    const found = cdnFile.exec(new URL(route.request().url()).pathname);
     if (!found) return route.abort();
     const body = readFileSync(join(root, 'packages', found[1], found[2]));
     const type = found[2].endsWith('.css') ? 'text/css' : 'text/javascript';

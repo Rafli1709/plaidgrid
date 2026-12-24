@@ -1,6 +1,6 @@
 {
   "name": "@plaidgrid/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "plaidgrid in React: an accessible table with search, sorting, filters, paging and phone cards as one component, or as a headless hook.",
   "keywords": [
     "react",
@@ -56,8 +56,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@plaidgrid/core": "^0.1.0",
-    "@plaidgrid/dom": "^0.1.0"
+    "@plaidgrid/core": "^0.2.0",
+    "@plaidgrid/dom": "^0.2.0"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",

@@ -27,7 +27,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 |---|---|
 | A finished table in any web page | [`@plaidgrid/dom`](web-table.md) (it brings `@plaidgrid/core`) |
 | Your own markup or framework, with plaidgrid's state, sorting, filters and paging | [`@plaidgrid/core`](core.md) |
-| The table in a React app, or a hook for your own JSX | [`@plaidgrid/react`](react.md) (new, with the next version) |
+| The table in a React app, or a hook for your own JSX | [`@plaidgrid/react`](react.md) |
 | A Node server that answers the table's query from MySQL, PostgreSQL or SQLite | [`@plaidgrid/server`](servers.md#node) |
 | A PHP page or API that does the same with PDO | [`plaidgrid/plaidgrid`](servers.md#php) |
 
@@ -39,10 +39,10 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 4. [React](react.md): the table as a component, and the hook.
 5. [Servers](servers.md): the Node and PHP adapters.
 6. [Query and answer format](query-format.md): what the browser sends and what a server answers.
-7. [Known limits](limits.md): what v0.1 does not do yet, and where databases differ.
+7. [Known limits](limits.md): what v0.2 does not do yet, and where databases differ.
 
 In a hurry? [Quick start](getting-started.md) puts install and the three common setups on one page. Each package also has a full reference in its own README in the repository.
 
 ## Status
 
-Version 0.1.0. The core, the web table with its card view, the Node adapter and the PHP adapter are built and tested in Chromium, Firefox and WebKit, on Node 22 and 24, PHP 8.1 to 8.4, MySQL 8, PostgreSQL 16 and SQLite. The React package is built and comes with the next version. See the [changelog](https://github.com/Rafli1709/plaidgrid/blob/main/CHANGELOG.md).
+Version 0.2.0. The core, the web table with its card view, the React package, the Node adapter and the PHP adapter are built and tested in Chromium, Firefox and WebKit, on Node 22 and 24, React 18 and 19, PHP 8.1 to 8.4, MySQL 8, PostgreSQL 16 and SQLite. See the [changelog](https://github.com/Rafli1709/plaidgrid/blob/main/CHANGELOG.md).

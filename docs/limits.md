@@ -2,11 +2,11 @@
 title: Known limits
 ---
 
-# Known limits in v0.1
+# Known limits in v0.2
 
 ## Not built yet
 
-- **React:** [`@plaidgrid/react`](react.md) is built and comes to npm with the next version. On a server, `<PlaidTable>` draws an empty box that fills when the page's script runs; markup made with `usePlaidTable()` is drawn in full.
+- **Server rendering of the React table:** on a server, [`<PlaidTable>`](react.md) draws an empty box that fills when the page's script runs; markup made with `usePlaidTable()` is drawn in full.
 - **Read-only.** Inline editing comes in v1.x; `editable` is reserved in the definition.
 - **Big data on one screen.** No row virtualization or cursor paging yet; a page holds at most `paging.maxSize` rows (default 100). In the browser, `localRows` reports `too_many_rows` above 20,000 rows (`memoryLimit`), pointing to server data.
 - **Phones:** Show more, not endless scrolling (v1.x).

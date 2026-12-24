@@ -1,6 +1,6 @@
 {
   "name": "@plaidgrid/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The Node adapter of plaidgrid: reads the table query, checks every value and gives back the pieces of a SQL statement for MySQL, PostgreSQL and SQLite.",
   "keywords": [
     "table",
@@ -55,6 +55,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@plaidgrid/core": "^0.1.0"
+    "@plaidgrid/core": "^0.2.0"
   }
 }

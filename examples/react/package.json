@@ -7,9 +7,9 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
-    "@plaidgrid/core": "file:vendor/plaidgrid-core-0.1.0.tgz",
-    "@plaidgrid/dom": "file:vendor/plaidgrid-dom-0.1.0.tgz",
-    "@plaidgrid/react": "file:vendor/plaidgrid-react-0.1.0.tgz",
+    "@plaidgrid/core": "file:vendor/plaidgrid-core-0.2.0.tgz",
+    "@plaidgrid/dom": "file:vendor/plaidgrid-dom-0.2.0.tgz",
+    "@plaidgrid/react": "file:vendor/plaidgrid-react-0.2.0.tgz",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
