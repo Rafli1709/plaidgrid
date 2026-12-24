@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["packages/core/src", "packages/dom/src", "packages/server/src", "demo/*.ts"]
+  "include": ["packages/core/src", "packages/dom/src", "packages/server/src", "packages/react/src", "demo/*.ts"]
 }

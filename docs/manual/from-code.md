@@ -102,33 +102,17 @@ The core does not need the web table. `view()` and `subscribe()` are enough to d
 
 ## In React
 
-```jsx
-import { useEffect, useRef } from 'react';
-import { createTable, defineTable, localRows } from '@plaidgrid/core';
-import { mount } from '@plaidgrid/dom';
-import '@plaidgrid/dom/plaidgrid.css';
+[`@plaidgrid/react`](../react.md) has the table as a component and the core as a hook. It comes to npm with the next version; the page says how to install it before that.
 
-const definition = defineTable({
-  v: 1,
-  rowId: 'no',
-  columns: [{ id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true }],
-});
+```jsx
+import { PlaidTable } from '@plaidgrid/react';
+import '@plaidgrid/dom/plaidgrid.css';
+import definition from './invoices.table.json'; // from step 2
 
 export function Invoices({ rows }) {
-  const box = useRef(null);
-  useEffect(() => {
-    const table = createTable({ spec: definition, source: localRows(rows) });
-    const ui = mount(box.current, table, { caption: 'Invoices' });
-    return () => {
-      ui.destroy();
-      table.destroy();
-    };
-  }, [rows]);
-  return <div ref={box} />;
+  return <PlaidTable spec={definition} rows={rows} caption="Invoices" render={{ status: (cell) => <b>{cell.text}</b> }} />;
 }
 ```
-
-Keep `rows` stable (from state, or `useMemo`), or the table is rebuilt on every render.
 
 ## In Vue
 

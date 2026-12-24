@@ -7,3 +7,7 @@ packages/*/dist/
 demo/playground/
 demo/examples/
 _site/
+packed/
+examples/*/vendor/
+examples/*/dist/
+examples/*/package-lock.json

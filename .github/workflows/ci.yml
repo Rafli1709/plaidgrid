@@ -102,6 +102,28 @@ jobs:
           name: demo-pictures
           path: shots
           retention-days: 14
+  react:
+    # The React package as an app installs it: packed, installed into examples/react beside React and Vite, built by the app's own
+    # tools, and used in three browsers. Then the unit tests on React 18.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run check:react
+        env:
+          SHOTS: shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: react-pictures
+          path: shots
+          retention-days: 14
+      - run: npm install --no-save react@18 react-dom@18
+      - run: node --conditions=source --test "packages/react/test/**/*.test.ts"
   docs:
     # The docs site as the "docs site" workflow publishes it, kept as a download to look at.
     runs-on: ubuntu-latest

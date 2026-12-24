@@ -9,7 +9,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 - **Safe by default:** cell text is always text, server values are checked and bound as parameters, CSV cells are guarded against formulas.
 - **Pinned by shared test cases** that the core and both server adapters must pass.
 
-**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.1.0; a React wrapper comes before 1.0.
+**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.1.0; the [React package](docs/react.md) is built and comes with the next version.
 
 ## Packages
 
@@ -17,6 +17,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 |---|---|
 | [`@plaidgrid/core`](packages/core) | The headless core: definition, state, sorting, search, filters, paging, selection, query format, CSV. No dependencies |
 | [`@plaidgrid/dom`](packages/dom) | The web table and its phone card view, upgrading a printed `<table>`, and its CSS |
+| [`@plaidgrid/react`](packages/react) (new, not on npm yet) | The table as a React component, and the core as a hook |
 | [`@plaidgrid/server`](packages/server) | The Node adapter: reads the query and gives SQL pieces for MySQL, PostgreSQL and SQLite |
 | [`plaidgrid/plaidgrid`](packages/php) | The PHP adapter for PDO, PHP 8.1+, no Composer packages at run time |
 | [`spec/`](spec) (not published) | The definition schema, the query rules, 40 invented rows and the shared test cases |
@@ -96,7 +97,9 @@ npm run check:docs  # every example and the manual's programs, in a browser
 npm run demo:php  # the same demo on http://localhost:5174 with the PHP adapter, /printed and /enhanced
 npm run browser   # the demo in Chromium, Firefox and WebKit, wide and phone size, with axe checks
                   # (needs `npx playwright install chromium firefox webkit` once)
+npm run check:react  # the React package, packed and installed into examples/react, in the same browsers
 npm run build     # the npm packages' dist folders
+npm run pack:app -- ../my-app  # the packages as .tgz files in an app's vendor folder
 ```
 
 The adapters' shared cases run on SQLite by default; set `PLAIDGRID_MYSQL=mysql://user:password@127.0.0.1:3306/db` and `PLAIDGRID_POSTGRES=postgres://user:password@127.0.0.1:5432/db` to run them on MySQL 8 and PostgreSQL 16 too, as CI does.

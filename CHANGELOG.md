@@ -4,6 +4,11 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- **`@plaidgrid/react`** for React 18 and 19: `<PlaidTable>`, the web table as a component with rows from state (`rows`) or from a server (`load`), React content in cells and cards (`render`), and every option of `mount` as a prop; `usePlaidTable()` and `useTableView()` for markup of your own. An example app in `examples/react`, a [guide](docs/react.md), and a check that packs the packages, installs them into the app and uses it in three browsers.
+- `npm run pack:app -- ../my-app` writes the packages as `.tgz` files into an app's `vendor` folder, to try what is not on npm yet.
+
 ## [0.1.0] - 2026-12-24
 
 The first version. Every package below is at 0.1.0.

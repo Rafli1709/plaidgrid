@@ -25,15 +25,21 @@
     "examples": "node scripts/examples.ts serve",
     "check:docs": "node scripts/examples-check.ts",
     "browser": "node --conditions=source scripts/browser-check.ts",
+    "check:react": "node scripts/react-check.ts",
+    "pack:app": "node scripts/pack.ts",
     "test:php": "php packages/php/tests/run.php"
   },
   "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "axe-core": "4.14.1",
     "happy-dom": "21.0.4",
     "mysql2": "3.27.0",
     "pg": "8.23.1",
     "playwright": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "6.0.3"
   },
-  "description": "The plaidgrid workspace: the core, the web table and the server adapters."
+  "description": "The plaidgrid workspace: the core, the web table, the React package and the server adapters."
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Builds the npm packages: packages/{core,dom,server}/dist with JavaScript and type files, by tsc and nothing else. The repo
+// Builds the npm packages: packages/{core,dom,server,react}/dist with JavaScript and type files, by tsc and nothing else. The repo
 // itself runs the TypeScript sources (the "source" export condition); what npm ships is dist, because Node does not strip
 // types inside node_modules and browsers cannot run .ts. Run with `npm run build`; `npm pack` and `npm publish` run it too.
 
@@ -12,7 +12,7 @@ const local = join(root, 'node_modules', '.bin', process.platform === 'win32' ? 
 const tsc = existsSync(local) ? local : 'tsc'; // else a tsc on the PATH
 
 // core first: dom and server compile against core's built type files.
-for (const name of ['core', 'dom', 'server']) {
+for (const name of ['core', 'dom', 'server', 'react']) {
   const dir = join(root, 'packages', name);
   rmSync(join(dir, 'dist'), { recursive: true, force: true });
   execFileSync(tsc, ['-p', join(dir, 'tsconfig.build.json')], { stdio: 'inherit', shell: process.platform === 'win32' });

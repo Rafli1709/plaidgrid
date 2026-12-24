@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Size budgets: each package's source with the types stripped and comments removed, gzipped. The core must stay under 15 kB;
-// the web table under 25 kB with its CSS. This is an upper bound of what a bundler ships, since a bundler also minifies.
+// the web table under 25 kB with its CSS; the React package under 4 kB on top of both. This is an upper bound of what a bundler ships, since a bundler also minifies.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,4 +33,5 @@ function check(label: string, text: string, budgetKb: number): void {
 
 check('core', source('core'), 15);
 check('dom (with its CSS)', source('dom') + squeeze(readFileSync(join(packages, 'dom', 'plaidgrid.css'), 'utf8')), 25);
+check('react', source('react'), 4);
 if (failed) process.exit(1);

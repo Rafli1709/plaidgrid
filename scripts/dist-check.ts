@@ -22,8 +22,9 @@ const probe = [
   "import * as core from '@plaidgrid/core';",
   "import * as dom from '@plaidgrid/dom';",
   "import * as server from '@plaidgrid/server';",
-  "const want = { core: ['defineTable', 'createTable', 'localRows', 'remoteRows', 'readQuery', 'writeQuery'], dom: ['mount', 'enhance', 'en', 'id'], server: ['readQuery', 'sqlPieces', 'respond', 'pagination', 'enhanceAttributes'] };",
-  'const got = { core, dom, server };',
+  "import * as react from '@plaidgrid/react';",
+  "const want = { core: ['defineTable', 'createTable', 'localRows', 'remoteRows', 'readQuery', 'writeQuery'], dom: ['mount', 'enhance', 'en', 'id'], server: ['readQuery', 'sqlPieces', 'respond', 'pagination', 'enhanceAttributes'], react: ['PlaidTable', 'usePlaidTable', 'useTableView'] };",
+  'const got = { core, dom, server, react };',
   "for (const [name, list] of Object.entries(want)) for (const fn of list) if (got[name][fn] === undefined) throw new Error(name + '.' + fn + ' is missing');",
   "if (!import.meta.resolve('@plaidgrid/core').includes('/dist/')) throw new Error('@plaidgrid/core resolved outside dist');",
 ].join('\n');
@@ -42,11 +43,15 @@ try {
       "import { defineTable, createTable, localRows } from '@plaidgrid/core';",
       "import { mount } from '@plaidgrid/dom';",
       "import { readQuery, sqlPieces } from '@plaidgrid/server';",
+      "import { createElement } from 'react';",
+      "import { PlaidTable, usePlaidTable } from '@plaidgrid/react';",
       "const spec = defineTable({ v: 1, rowId: 'id', columns: [{ id: 'id', title: 'Id', kind: 'int' }] });",
       'const table = createTable({ spec, source: localRows([{ id: 1 }]) });',
       'export const n: number = table.view().total;',
       "export const sql: string = sqlPieces(spec, readQuery(spec, ''), { dialect: 'sqlite' }).orderBy;",
       'export const m: typeof mount = mount;',
+      "export const el = createElement(PlaidTable<{ id: number }>, { table, caption: 'Ids', render: { id: (_cell, row) => row.id + 1 } });",
+      'export const useIds = (): number[] => usePlaidTable({ spec, rows: [{ id: 1 }] }).view.rows.map((r) => r.row.id);',
     ].join('\n'),
   );
   writeFileSync(
@@ -68,7 +73,7 @@ try {
 }
 
 // 3. Each package ships its built files, README and LICENSE.
-for (const name of ['core', 'dom', 'server']) {
+for (const name of ['core', 'dom', 'server', 'react']) {
   const dir = join(root, 'packages', name);
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { files: string[]; version: string };
   for (const want of ['dist', 'README.md', 'LICENSE']) {
