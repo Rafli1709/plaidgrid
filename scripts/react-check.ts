@@ -66,6 +66,8 @@ const axeSource = (): string | null => {
 };
 
 async function axe(page: Page, check: Check, label: string): Promise<void> {
+  // Old rows are dimmed while new ones are on their way; axe looks at the page at rest.
+  await page.waitForFunction(() => document.querySelector('.pg-busy') === null);
   const source = axeSource();
   if (!source) return console.log('skipped: axe-core is not installed (' + label + ')');
   await page.evaluate(source);
