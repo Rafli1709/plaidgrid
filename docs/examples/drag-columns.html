@@ -1,0 +1,50 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Drag columns", "group": "Columns and cells", "order": 6, "summary": "Move a column by dragging its header with a mouse or a pen." }
+</script>
+
+<template data-intro>
+  <p>Drag a header onto another place. A line shows where it will go; <kbd>Escape</kbd> cancels.</p>
+</template>
+
+<template data-html>
+  <p id="order">Order: no, client, due, amount</p>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr' },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    dragColumns: true, // the default when the Columns menu is shown; false turns it off
+  });
+
+  table.subscribe(() => {
+    document.getElementById('order').textContent = 'Order: ' + table.view().headers.map((h) => h.id).join(', ');
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Dragging works with a mouse or a pen. By touch, a drag scrolls the table, so phones and keyboards move columns with the arrows in the Columns menu.</li>
+    <li>A dragged header does not sort: only a plain click does.</li>
+    <li>A column stays within its group: a pinned one cannot be dragged among the unpinned ones.</li>
+    <li>The new order is part of <code>table.getState()</code>, so you can keep it for the next visit.</li>
+  </ul>
+</template>

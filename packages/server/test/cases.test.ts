@@ -9,8 +9,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createTable, defineTable, pageCount, pageWindow, remoteRows, writeQuery } from '@plaidgrid/core';
-import { readQuery, respond, sqlPieces } from '../src/index.ts';
+import { compareDecimal, createTable, defineTable, pageCount, pageWindow, remoteRows, writeQuery } from '@plaidgrid/core';
+import { readEdit, readQuery, respond, sqlPieces, updateSql } from '../src/index.ts';
 import type { ServerQuery } from '../src/index.ts';
 import { peopleTable, specDir, wanted } from './db.ts';
 import type { Db } from './db.ts';
@@ -22,6 +22,7 @@ const skips: Record<string, Skip[]> = JSON.parse(readFileSync(join(import.meta.d
 interface Case {
   id: string;
   query: string;
+  body?: unknown; // an edit case
   steps?: unknown[];
   expect: Record<string, unknown>;
   tags: string[];
@@ -32,6 +33,7 @@ for (const file of readdirSync(join(specDir, 'cases')).filter((f) => f.endsWith(
   cases.push(...(JSON.parse(readFileSync(join(specDir, 'cases', file), 'utf8')) as { cases: Case[] }).cases);
 }
 const ids = new Set(cases.map((c) => c.id));
+const edits = cases.filter((c) => 'body' in c);
 
 /** One request, answered the way a v1 server does it with the adapter. */
 async function serve(db: Db, query: ServerQuery) {
@@ -95,6 +97,30 @@ async function throughCore(db: Db, c: Case): Promise<void> {
   t.destroy();
 }
 
+test('edit cases: read as the browser reads them', () => {
+  for (const c of edits) {
+    const e = readEdit(table, c.body);
+    assert.deepEqual({ id: e.id, changes: e.changes, problems: e.problems.map((p) => ({ column: p.column, code: p.code })) }, c.expect, c.id);
+    assert.equal(e.ok, (c.expect.problems as unknown[]).length === 0, c.id);
+  }
+});
+
+/** Saves a case's change and reads the row back: the database holds what was asked. */
+async function save(db: Db, c: Case): Promise<void> {
+  const edit = readEdit(table, c.body);
+  const sql = updateSql(table, edit, { dialect: db.dialect });
+  await db.all('UPDATE people SET ' + sql.set + ' WHERE ' + sql.where, sql.values);
+  const rows = await db.all('SELECT * FROM people WHERE id = ' + (db.dialect === 'postgres' ? '$1' : '?'), [edit.id]);
+  const got = respond(readQuery(table, ''), rows, 1).rows[0] as Record<string, unknown>;
+  for (const [column, value] of Object.entries(edit.changes)) {
+    const kind = table.columns.find((x) => x.id === column)!.kind;
+    const held = got[column];
+    if (value === null) assert.equal(held, null, column);
+    else if (kind === 'decimal') assert.equal(compareDecimal(String(held).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''), value), 0, column + ': ' + String(held));
+    else assert.equal(String(held), value, column);
+  }
+}
+
 for (const target of wanted()) {
   const list = skips[target.dialect] ?? [];
   test(target.dialect + ': cases.skip.json names only cases that exist, each with a reason', () => {
@@ -115,7 +141,7 @@ for (const target of wanted()) {
     try {
       for (const c of cases) {
         const tagSkip = (skips.all ?? []).find((s) => s.tag !== undefined && c.tags.indexOf(s.tag) >= 0);
-        if (tagSkip !== undefined || (c.steps !== undefined && c.steps.length > 0)) continue;
+        if (tagSkip !== undefined || 'body' in c || (c.steps !== undefined && c.steps.length > 0)) continue;
         const skip = list.find((s) => s.id === c.id);
         await t.test(c.id, async () => {
           const run = async () => {
@@ -125,6 +151,13 @@ for (const target of wanted()) {
           if (skip === undefined) return run();
           await assert.rejects(run(), undefined, 'skipped on ' + target.dialect + ' as "' + skip.reason + '" but it passes: remove it from cases.skip.json');
         });
+      }
+      // then the changes that can be saved, which leave the table changed
+      for (const c of edits) {
+        const e = c.expect as { changes: Record<string, unknown>; problems: unknown[] };
+        // the age column here is a 32-bit INTEGER, too small for the 18-digit case
+        if (e.problems.length > 0 || c.id === 'edit.int-of-18-digits') continue;
+        await t.test(c.id, () => save(db, c));
       }
     } finally {
       await db.close();

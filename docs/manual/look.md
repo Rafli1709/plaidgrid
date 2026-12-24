@@ -90,11 +90,13 @@ messages: {
 | `filters`, `filtersOn(count)` | Filters · Filters (2) |
 | `apply`, `reset`, `any`, `yes`, `no` | Apply · Reset · Any · Yes · No |
 | `filter(title, op)` | the label of a filter field, such as "Due from" |
-| `columns`, `moveUp(title)`, `moveDown(title)` | Columns · Move Due up · Move Due down |
+| `columns`, `moveUp(title)`, `moveDown(title)`, `pin(title)` | Columns · Move Due up · Move Due down · Pin Due |
 | `sort`, `sortBy`, `order`, `ascending`, `descending`, `defaultOrder` | Sort · Sort by · Order · Ascending · Descending · Default order |
 | `sortedAsc`, `sortedDesc`, `sortOrder(n)` | sorted ascending · sorted descending · sort 2 |
 | `cancel`, `close` | Cancel · Close |
 | `showMore`, `shownOf(count, total)`, `more`, `selectShown` | Show more · 40 of 133 · More · Select all shown |
+| `edit(column, row)`, `editRow(row)`, `save`, `saved`, `noValue` | Edit Due of INV-1 · Edit INV-1 · Save · Saved · (none) |
+| `editError(code, kind, example)` | why a value was not taken, such as "This cannot be empty." |
 
 </details>
 
@@ -119,6 +121,7 @@ Without `priority`, the first column is the title, the next three show and the r
 | `cardBelow: 640` | the width below which cards show; `0` turns cards off |
 | `layout: 'cards'` or `'table'` | force one, whatever the width |
 | `cardHeading: 3` | the heading level (2 to 6) of each card's title, to fit your page's headings |
+| `endless: true` | the next cards load as the end of the list comes near |
 
 [See it run](../examples/phone-cards.html), and try it on a real phone.
 

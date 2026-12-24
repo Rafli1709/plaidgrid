@@ -3,17 +3,17 @@
   "rowId": "id",
   "columns": [
     { "id": "id", "title": "ID", "kind": "int", "sortable": true, "align": "end", "format": "plain" },
-    { "id": "name", "title": "Name", "kind": "text", "sortable": true, "searchable": true, "priority": 1 },
-    { "id": "email", "title": "Email", "kind": "text", "searchable": true },
-    { "id": "team", "title": "Team", "kind": "text", "allowed": ["sales", "support", "ops", "dev"], "sortable": true },
-    { "id": "status", "title": "Status", "kind": "text", "allowed": ["active", "away", "left", "new"], "sortable": true },
+    { "id": "name", "title": "Name", "kind": "text", "sortable": true, "searchable": true, "priority": 1, "editable": true, "required": true },
+    { "id": "email", "title": "Email", "kind": "text", "searchable": true, "editable": true },
+    { "id": "team", "title": "Team", "kind": "text", "allowed": ["sales", "support", "ops", "dev"], "sortable": true, "editable": true },
+    { "id": "status", "title": "Status", "kind": "text", "allowed": ["active", "away", "left", "new"], "sortable": true, "editable": true, "required": true },
     { "id": "city", "title": "City", "kind": "text", "sortable": true },
     { "id": "desk", "title": "Desk", "kind": "text", "sortable": true },
-    { "id": "age", "title": "Age", "kind": "int", "sortable": true, "align": "end" },
-    { "id": "score", "title": "Score", "kind": "decimal", "sortable": true, "align": "end", "format": "decimal2" },
-    { "id": "joined", "title": "Joined", "kind": "date", "sortable": true, "format": "date" },
-    { "id": "remote", "title": "Remote", "kind": "bool", "sortable": true },
-    { "id": "note", "title": "Note", "kind": "text", "searchable": true, "priority": 3 }
+    { "id": "age", "title": "Age", "kind": "int", "sortable": true, "align": "end", "editable": true },
+    { "id": "score", "title": "Score", "kind": "decimal", "sortable": true, "align": "end", "format": "decimal2", "editable": true },
+    { "id": "joined", "title": "Joined", "kind": "date", "sortable": true, "format": "date", "editable": true },
+    { "id": "remote", "title": "Remote", "kind": "bool", "sortable": true, "editable": true },
+    { "id": "note", "title": "Note", "kind": "text", "searchable": true, "priority": 3, "editable": true }
   ],
   "search": { "name": "q", "maxLength": 100 },
   "filters": [

@@ -4,22 +4,25 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 
 - **One definition for every side.** A table is plain JSON that the browser, Node and PHP all read, so a filter means the same thing everywhere.
 - **A real, accessible HTML table** with search, sorting by up to three columns, filters, a columns menu, selection (also "all 133 matching"), a pager and page sizes, in English or Indonesian, with no framework.
+- **Change values in place**, checked by each column's kind and stored by your own function; **pinned columns**, columns moved by dragging, and **Excel** and CSV export.
 - **Phones built in:** below a width you choose, rows become cards with bottom sheets for sort and filters.
 - **Works with pages your server prints:** `enhance()` takes over a printed `<table>`, also one the server paged, and the printed page still works with JavaScript off.
 - **Safe by default:** cell text is always text, server values are checked and bound as parameters, CSV cells are guarded against formulas.
+- **In React, Vue, Svelte and Angular**, or as a `<plaid-grid>` tag.
 - **Pinned by shared test cases** that the core and both server adapters must pass.
 
-**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.2.0, with a [React package](docs/react.md).
+**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.2.0, with a [React package](docs/react.md). Editing, Excel, pinned and dragged columns, endless cards, the `<plaid-grid>` element and the [Vue, Svelte and Angular](docs/frameworks.md) packages are on the way to 0.3.0 and not released yet.
 
 ## Packages
 
 | Package | What it holds |
 |---|---|
-| [`@plaidgrid/core`](packages/core) | The headless core: definition, state, sorting, search, filters, paging, selection, query format, CSV. No dependencies |
+| [`@plaidgrid/core`](packages/core) | The headless core: definition, state, sorting, search, filters, paging, selection, editing, query format, CSV and Excel. No dependencies |
 | [`@plaidgrid/dom`](packages/dom) | The web table and its phone card view, upgrading a printed `<table>`, and its CSS |
 | [`@plaidgrid/react`](packages/react) | The table as a React component, and the core as a hook |
+| [`@plaidgrid/vue`](packages/vue) · [`@plaidgrid/svelte`](packages/svelte) · [`@plaidgrid/angular`](packages/angular) | The table as a Vue, Svelte or Angular component (from 0.3.0) |
 | [Kotlin and Android](packages/kotlin) (new, not on Maven Central yet) | The core in plain Kotlin, and the table for Jetpack Compose: cards on a phone, a table on a tablet |
-| [`@plaidgrid/server`](packages/server) | The Node adapter: reads the query and gives SQL pieces for MySQL, PostgreSQL and SQLite |
+| [`@plaidgrid/server`](packages/server) | The Node adapter: reads the query and saved changes, and gives SQL pieces for MySQL, PostgreSQL and SQLite |
 | [`plaidgrid/plaidgrid`](packages/php) | The PHP adapter for PDO, PHP 8.1+, no Composer packages at run time |
 | [`spec/`](spec) (not published) | The definition schema, the query rules, 40 invented rows and the shared test cases |
 
@@ -100,6 +103,7 @@ npm run demo:php  # the same demo on http://localhost:5174 with the PHP adapter,
 npm run browser   # the demo in Chromium, Firefox and WebKit, wide and phone size, with axe checks
                   # (needs `npx playwright install chromium firefox webkit` once)
 npm run check:react  # the React package, packed and installed into examples/react, in the same browsers
+npm run check:frameworks  # the same for Vue, Svelte and Angular
 npm run build     # the npm packages' dist folders
 npm run pack:app -- ../my-app  # the packages as .tgz files in an app's vendor folder
 ```

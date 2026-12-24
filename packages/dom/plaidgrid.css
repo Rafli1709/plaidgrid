@@ -242,6 +242,7 @@
 /* ---------------------------------------------------------------- table */
 .pg .pg-scroll {
   overflow: auto;
+  isolation: isolate; /* sticky and pinned cells stay under the toolbar's menus */
   max-height: var(--pg-max-height);
   border: 1px solid var(--pg-border);
   border-radius: var(--pg-radius);
@@ -263,7 +264,7 @@
 .pg thead th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--pg-bg);
   border-block-end: 1px solid var(--pg-border);
   color: var(--pg-muted);
@@ -606,6 +607,187 @@
 
 .pg .pg-more {
   font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- icons */
+.pg .pg-glyph {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pg .pg-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.pg .pg-move {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.pg .pg-pin-toggle[aria-pressed='false'] {
+  color: var(--pg-muted);
+}
+
+.pg .pg-pin-toggle[aria-pressed='true'] {
+  color: var(--pg-accent);
+  border-color: var(--pg-accent);
+  background: var(--pg-selected);
+}
+
+/* ---------------------------------------------------------------- editing */
+/* the pencil in a cell stays quiet until its row has the pointer or the focus; without a pointer it always shows */
+.pg .pg-edit {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  margin-block: -0.25rem;
+  margin-inline-start: 0.25rem;
+  vertical-align: middle;
+  color: var(--pg-muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+.pg .pg-edit:hover {
+  color: var(--pg-accent);
+}
+
+/* in a column of numbers the pencil goes to the other side, so the values stay in line with their header */
+.pg tbody .pg-align-end .pg-edit {
+  float: inline-start;
+  margin-inline: 0 0.25rem;
+}
+
+@media (hover: hover) {
+  .pg tbody .pg-edit {
+    opacity: 0;
+  }
+  .pg tbody tr:hover .pg-edit,
+  .pg tbody tr:focus-within .pg-edit {
+    opacity: 1;
+  }
+}
+
+.pg .pg-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: -0.25rem 0;
+  font-weight: normal;
+}
+
+.pg .pg-editor .pg-input {
+  flex: 1 1 6rem;
+  min-width: 6rem;
+}
+
+.pg textarea.pg-input {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.pg .pg-save {
+  color: var(--pg-accent);
+}
+
+.pg .pg-edit-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--pg-danger);
+  font-size: 0.8125rem;
+  text-align: start;
+}
+
+/* the pencil of a card, beside its check box */
+.pg .pg-card-edit {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--pg-muted);
+}
+
+.pg .pg-card-select ~ .pg-card-edit {
+  inset-inline-end: 3rem;
+}
+
+.pg .pg-card-editable .pg-card-title {
+  padding-inline-end: 6rem;
+}
+
+/* ---------------------------------------------------------------- pinned columns */
+.pg tbody .pg-pin {
+  position: sticky;
+  z-index: 1;
+  background: var(--pg-bg);
+}
+
+.pg thead th.pg-pin {
+  z-index: 3;
+}
+
+.pg .pg-pin-start.pg-pin-edge {
+  border-inline-end: 1px solid var(--pg-border);
+}
+
+.pg .pg-pin-end.pg-pin-edge {
+  border-inline-start: 1px solid var(--pg-border);
+}
+
+/* pinned columns wider than most of the table scroll like the rest */
+.pg .pg-table.pg-unpinned tbody .pg-pin {
+  position: static;
+}
+
+.pg .pg-table.pg-unpinned thead .pg-pin {
+  inset-inline: auto !important;
+}
+
+/* ---------------------------------------------------------------- dragging a column */
+.pg.pg-drag thead th[data-pg-col] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pg.pg-dragging,
+.pg.pg-dragging * {
+  cursor: grabbing !important;
+}
+
+.pg thead th.pg-dragged {
+  opacity: 0.5;
+}
+
+.pg thead th.pg-drop-before::before,
+.pg thead th.pg-drop-after::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  background: var(--pg-accent);
+}
+
+.pg thead th.pg-drop-before::before {
+  inset-inline-start: 0;
+}
+
+.pg thead th.pg-drop-after::after {
+  inset-inline-end: 0;
 }
 
 /* ---------------------------------------------------------------- bottom sheets */

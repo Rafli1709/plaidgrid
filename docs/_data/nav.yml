@@ -17,6 +17,7 @@ reference:
   - { title: The core, url: /core.html }
   - { title: The web table, url: /web-table.html }
   - { title: React, url: /react.html }
+  - { title: "Vue, Svelte and Angular", url: /frameworks.html }
   - { title: Servers, url: /servers.html }
   - { title: Query and answer format, url: /query-format.html }
   - { title: Known limits, url: /limits.html }

@@ -19,12 +19,13 @@ Repository, once the npm name is confirmed:
 ## 2. Prepare the version
 
 - [ ] Pick the version: a patch (0.1.1) for fixes, a minor (0.2.0) for anything else while at 0.x.
-- [ ] Set it in the four `package.json` files, in the `@plaidgrid/core` dependency of dom, server and react and the `@plaidgrid/dom` dependency of react (`^X.Y.Z`), in `examples/react/package.json`, and in the four `packages/*` entries of `package-lock.json` (or run `npm install` once).
+- [ ] Set it in the seven `packages/*/package.json` files, in the `@plaidgrid/core` dependency of dom, server, react, vue, svelte and angular and the `@plaidgrid/dom` dependency of react, vue, svelte and angular (`^X.Y.Z`), in `examples/{react,vue,svelte,angular}/package.json`, and in the `packages/*` entries of `package-lock.json` (or run `npm install` once).
 - [ ] Move the "Unreleased" notes in `CHANGELOG.md` under a new heading with the version and date, and update the links at the bottom.
-- [ ] Update the "Version" line at the top of each package README and in `docs/index.md`.
+- [ ] Update the "Version" line at the top of each package README (the first release of a new package replaces its "Not on npm yet" line), the status lines of `README.md` and `docs/index.md`, and the "not released yet" words there.
 - [ ] For a new minor version, change the `@0.X` of the CDN links under `docs/` (search for `cdn.jsdelivr.net`).
-- [ ] `npm ci && npm run check && npm run test:php` pass, and CI is green on main (all jobs, including databases, browser and docs).
-- [ ] Look at what each npm package would ship: `npm pack --dry-run --workspace packages/core` (and dom, server, react). It should list `dist/`, `src/`, `README.md`, `LICENSE` and, for dom, `plaidgrid.css`.
+- [ ] `npm ci && npm run check && npm run test:php` pass, and CI is green on main (all jobs, including databases, browser, docs, react and frameworks).
+- [ ] Look at what each npm package would ship: `npm pack --dry-run --workspace packages/core` (and dom, server, react, vue, svelte, angular). It should list `dist/`, `src/`, `README.md`, `LICENSE` and, for dom, `plaidgrid.css`.
+- [ ] When Vue, Svelte, Angular or React has a new major, check the peer range in that package's `package.json` against it.
 
 ## 3. Tag
 
@@ -44,6 +45,9 @@ npm publish --workspace packages/core
 npm publish --workspace packages/dom
 npm publish --workspace packages/server
 npm publish --workspace packages/react
+npm publish --workspace packages/vue
+npm publish --workspace packages/svelte
+npm publish --workspace packages/angular
 ```
 
 `prepack` builds `dist/` for each. Each package has `publishConfig.access: public`, which a scoped package needs.
@@ -62,7 +66,7 @@ The first time, make `plaidgrid-php` a public repository, then submit its URL at
 ## 5. After
 
 - [ ] A GitHub release from the tag, with the changelog section as its notes.
-- [ ] Check from a clean folder: `npm install @plaidgrid/dom @plaidgrid/server @plaidgrid/react react react-dom` and `composer require plaidgrid/plaidgrid:^X.Y`, then the quick start in the README.
+- [ ] Check from a clean folder: `npm install @plaidgrid/dom @plaidgrid/server @plaidgrid/react react react-dom` and `composer require plaidgrid/plaidgrid:^X.Y`, then the quick start in the README; and one of `@plaidgrid/vue`, `@plaidgrid/svelte` or `@plaidgrid/angular` in a new app of its framework.
 - [ ] Run the "docs site" workflow again so the docs and playground match the release.
 
 ## The road to 1.0.0

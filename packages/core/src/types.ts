@@ -6,6 +6,7 @@ export type Kind = 'text' | 'int' | 'decimal' | 'date' | 'bool';
 export type Op = 'eq' | 'in' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains' | 'starts';
 export type Align = 'start' | 'center' | 'end';
 export type Format = 'plain' | 'number' | 'decimal2' | 'idr' | 'percent' | 'date';
+export type Pin = 'start' | 'end';
 
 export interface ColumnSpec {
   id: string; // 1-64 letters, digits or _, not starting with a digit
@@ -20,7 +21,9 @@ export interface ColumnSpec {
   hidden?: boolean;
   priority?: 1 | 2 | 3; // phone card: 1 = card title, 2 = shown, 3 = behind "More"
   width?: number; // px, web table only
-  editable?: never; // reserved for inline editing in v1.x
+  editable?: boolean; // the visitor may change it; not the row id
+  required?: boolean; // an editable column that may not be emptied
+  pin?: Pin; // web table only: kept at the start or end while the table scrolls sideways
 }
 
 export interface FilterSpec {
@@ -48,7 +51,7 @@ export interface SortItem {
 export interface DefinedTable {
   readonly v: 1;
   readonly rowId: string;
-  readonly columns: readonly Readonly<Required<Pick<ColumnSpec, 'id' | 'title' | 'kind' | 'sortable' | 'searchable' | 'align' | 'format' | 'hidden'>> & Pick<ColumnSpec, 'dbColumn' | 'priority' | 'width'> & { readonly allowed?: readonly string[] }>[];
+  readonly columns: readonly Readonly<Required<Pick<ColumnSpec, 'id' | 'title' | 'kind' | 'sortable' | 'searchable' | 'align' | 'format' | 'hidden' | 'editable' | 'required'>> & Pick<ColumnSpec, 'dbColumn' | 'priority' | 'width' | 'pin'> & { readonly allowed?: readonly string[] }>[];
   readonly search: { readonly name: string; readonly maxLength: number } | null;
   readonly filters: readonly Readonly<FilterSpec>[];
   readonly sort: { readonly default: readonly Readonly<SortItem>[]; readonly maxColumns: number };
@@ -106,6 +109,9 @@ export interface HeaderView {
   kind: Kind;
   width: number | null;
   priority: 1 | 2 | 3;
+  pin: Pin | null;
+  /** The column is editable and this table can save a change (local rows, or server rows with a save function). */
+  editable: boolean;
 }
 
 export interface CellView {
@@ -171,11 +177,46 @@ export interface SavedState {
   page: number;
   perPage: number;
   paging: PagingMode;
-  columns: { order: string[]; hidden: string[]; widths: Record<string, number> };
+  columns: { order: string[]; hidden: string[]; widths: Record<string, number>; pinned: Record<string, Pin> };
 }
 
 export interface CsvOptions {
   rows: 'page' | 'matching';
   formatted?: boolean;
   bom?: boolean;
+}
+
+export type EditCode = 'bad_value' | 'not_allowed' | 'too_long' | 'required' | 'not_editable' | 'not_found' | 'save_failed';
+
+export interface EditProblem {
+  column: string; // '' when it is about the whole change
+  code: EditCode;
+  reason: string; // for logs; for save_failed, the message of the error the save function threw
+}
+
+/** A change as a server receives it, checked: every value in its normal form (the text a query would hold), or null. */
+export interface EditRequest {
+  id: string;
+  changes: Record<string, string | null>;
+  problems: EditProblem[];
+}
+
+/** A checked change on its way to be saved: typed values (numbers, booleans, YYYY-MM-DD dates, null) of the changed columns. */
+export interface Change<Row> {
+  id: string;
+  changes: Record<string, unknown>;
+  row: Row; // as it was before the change
+}
+
+export interface EditResult {
+  ok: boolean;
+  /** What was saved: the changed values, and whatever else the save function gave back. */
+  changes: Record<string, unknown>;
+  problems: EditProblem[];
+}
+
+/** The visible columns and the raw values of the rows, for an export of your own. */
+export interface ExportData {
+  columns: DefinedColumn[];
+  rows: unknown[][];
 }

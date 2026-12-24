@@ -26,11 +26,17 @@ The **Filters** button opens a form made from your definition. Nothing changes u
 
 ## Columns
 
-The **Columns** menu shows, hides and moves columns. The last visible column cannot be hidden. [See it run](../examples/hidden-and-moved-columns.html).
+The **Columns** menu shows, hides, moves and pins columns. The last visible column cannot be hidden. [See it run](../examples/hidden-and-moved-columns.html).
+
+With a mouse or a pen, a header can also be dragged to another place ([see it run](../examples/drag-columns.html)). A **pinned** column stays in place while a wide table scrolls sideways: pin it in the menu, or with `pin: 'start'` in the definition ([see it run](../examples/pinned-columns.html)).
 
 ## Selecting rows
 
 A check box on each row, and one in the header for the whole page. When the whole page is picked and more rows match, **Select all N matching rows** appears, which covers every page. [Act on the selection](from-code.md#selected-rows).
+
+## Editing
+
+Columns marked `editable: true` in the definition get a pencil button on each cell (a double-click opens it too, when rows are not opened by a click). <kbd>Enter</kbd> saves and <kbd>Escape</kbd> leaves. On a phone card the pencil opens all the card's editable fields. [Save the changes](from-code.md#save-edits) with your own function. [See it run](../examples/editing.html).
 
 ## Pages
 
@@ -38,7 +44,7 @@ A pager with the page numbers and **Rows per page** (10, 20, 50 and 100, changea
 
 ## On a phone
 
-When the table's own space is narrower than 640 px, each row becomes a card, with **Sort** and **Filters** sheets and a **Show more** button. [See it run](../examples/phone-cards.html).
+When the table's own space is narrower than 640 px, each row becomes a card, with **Sort** and **Filters** sheets and a **Show more** button, or with `endless: true` the next cards load as you scroll. [See it run](../examples/phone-cards.html).
 
 ## Turning parts off
 
@@ -46,7 +52,9 @@ When the table's own space is narrower than 640 px, each row becomes a card, wit
 |---|---|---|
 | `selectable: false` | on | no check boxes |
 | `filters: false` | on, when the definition has filters | no Filters button |
-| `columnsMenu: false` | on | no Columns button |
+| `columnsMenu: false` | on | no Columns button, no dragging |
+| `dragColumns: false` | on, with the columns menu | headers cannot be dragged |
+| `editing: false` | on, for `editable` columns | no pencil buttons |
 | `pageSizes: []` | `[10, 20, 50, 100]` | no "Rows per page" (the definition's size is used) |
 | `cardBelow: 0` | 640 | the table stays a table on phones |
 

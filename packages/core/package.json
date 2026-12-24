@@ -1,7 +1,7 @@
 {
   "name": "@plaidgrid/core",
   "version": "0.2.0",
-  "description": "The headless core of plaidgrid: table definition, state, sorting, search, filters, paging, selection, query format and CSV.",
+  "description": "The headless core of plaidgrid: table definition, state, sorting, search, filters, paging, selection, inline editing, query format, CSV and Excel export.",
   "keywords": [
     "table",
     "datatable",
@@ -11,7 +11,10 @@
     "filter",
     "sort",
     "search",
-    "headless"
+    "headless",
+    "xlsx",
+    "excel",
+    "editable"
   ],
   "license": "MIT",
   "author": "Rafli (https://github.com/Rafli1709)",
@@ -31,6 +34,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./xlsx": {
+      "source": "./src/xlsx.ts",
+      "types": "./dist/xlsx.d.ts",
+      "default": "./dist/xlsx.js"
     }
   },
   "main": "./dist/index.js",

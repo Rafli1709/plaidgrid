@@ -1,7 +1,7 @@
 {
   "name": "@plaidgrid/dom",
   "version": "0.2.0",
-  "description": "The ready-made web table of plaidgrid: real HTML with no framework, on top of @plaidgrid/core.",
+  "description": "The ready-made web table of plaidgrid: real HTML with no framework, on top of @plaidgrid/core. Editing, pinned columns, and a <plaid-grid> element.",
   "keywords": [
     "table",
     "datatable",
@@ -15,7 +15,10 @@
     "table-component",
     "responsive",
     "accessibility",
-    "progressive-enhancement"
+    "progressive-enhancement",
+    "inline-editing",
+    "web-components",
+    "custom-element"
   ],
   "license": "MIT",
   "author": "Rafli (https://github.com/Rafli1709)",
@@ -30,13 +33,20 @@
   },
   "type": "module",
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./dist/element.js",
+    "./src/element.ts"
   ],
   "exports": {
     ".": {
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./element": {
+      "source": "./src/element.ts",
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
     },
     "./plaidgrid.css": "./plaidgrid.css"
   },

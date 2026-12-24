@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createTable, defineTable, localRows } from '../src/index.ts';
+import { createTable, defineTable, localRows, readEdit } from '../src/index.ts';
 import type { Table } from '../src/index.ts';
 
 const specDir = join(import.meta.dirname, '..', '..', '..', 'spec');
@@ -18,6 +18,7 @@ const skips: { id: string; reason: string }[] = JSON.parse(readFileSync(skipFile
 interface Case {
   id: string;
   query: string;
+  body?: unknown; // an edit case: what a server is sent
   steps?: unknown[][];
   expect: Record<string, unknown>;
   tags: string[];
@@ -27,6 +28,11 @@ const files = readdirSync(join(specDir, 'cases')).filter((f) => f.endsWith('.jso
 const allIds = new Set<string>();
 
 async function run(c: Case): Promise<void> {
+  if ('body' in c) {
+    const r = readEdit(table, c.body);
+    assert.deepEqual({ id: r.id, changes: r.changes, problems: r.problems.map((p) => ({ column: p.column, code: p.code })) }, c.expect);
+    return;
+  }
   const t: Table<Record<string, unknown>> = createTable({ spec: table, source: localRows(rows), locale: 'en', query: c.query });
   let csv: string | undefined;
   for (const step of c.steps ?? []) {

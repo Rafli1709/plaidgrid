@@ -18,17 +18,17 @@ interface OwnProps<Row> extends Omit<MountOptions<Row>, 'render'> {
   render?: Partial<Record<string, (cell: CellView, row: Row) => ReactNode>>;
 }
 
-type TableKeys = 'spec' | 'rows' | 'load' | 'source' | 'answer' | 'read' | 'memoryLimit' | 'paging' | 'query';
+type TableKeys = 'spec' | 'rows' | 'load' | 'source' | 'answer' | 'read' | 'memoryLimit' | 'paging' | 'query' | 'save';
 
 /** Either a table of your own (from usePlaidTable), or the definition, the rows and the other options of usePlaidTable. */
 export type PlaidTableProps<Row> = OwnProps<Row> &
   Omit<HTMLAttributes<HTMLDivElement>, keyof OwnProps<Row> | 'children' | 'dangerouslySetInnerHTML'> &
   ((PlaidTableOptions<Row> & { table?: undefined }) | ({ table: Table<Row> } & { [K in TableKeys]?: undefined }));
 
-const TABLE: readonly string[] = ['table', 'spec', 'rows', 'load', 'source', 'answer', 'read', 'memoryLimit', 'paging', 'query'];
+const TABLE: readonly string[] = ['table', 'spec', 'rows', 'load', 'source', 'answer', 'read', 'memoryLimit', 'paging', 'query', 'save'];
 const SETTINGS = [
   'messages', 'locale', 'syncUrl', 'selectable', 'filters', 'columnsMenu', 'pageSizes', 'valueLabels', 'onRowActivate', 'unstyled', 'classes', 'cardBelow', 'layout',
-  'cardHeading', 'fallbackLink',
+  'cardHeading', 'fallbackLink', 'editing', 'canEdit', 'onEdit', 'dragColumns', 'endless',
 ] as const;
 
 interface Cell<Row> {
@@ -80,6 +80,17 @@ function TableOnPage<Row>({ table, props, outer }: { table: Table<Row>; props: P
   }, [table, key]);
 
   useBrowserLayoutEffect(() => writeCaption(box.current!, props.caption), [table, key, props.caption]);
+  // canEdit is asked when rows are drawn: when its answers change (a signed-in role, say), the rows are drawn again
+  const answered = useRef('');
+  useBrowserLayoutEffect(() => {
+    const ask = props.canEdit;
+    if (!ask || !mounted.current) return;
+    const view = table.view();
+    const answers = view.rows.map((r) => view.headers.map((x) => (x.editable ? (ask(r.row, x.id) ? '1' : '0') : '')).join('')).join();
+    const before = answered.current;
+    answered.current = answers;
+    if (before !== '' && before !== answers) mounted.current.redraw();
+  });
   useImperativeHandle(outer, () => mounted.current!, [table, key]);
 
   const attributes: Record<string, unknown> = { ...props };

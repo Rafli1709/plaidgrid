@@ -39,9 +39,10 @@ export function Invoices({ invoices }) {
 
 - **`rows` is your state.** A new array shows at once and keeps the search, filters, sort, page and selection. Only rows that differ count, so `rows={all.filter(...)}` is fine; rows built anew on every render (`all.map((r) => ({ ...r }))`) belong in `useMemo`.
 - **`render`** gives React content for a column's cells, in the table and on the cards. It follows your state and keeps the state of its own components. Buttons in it work; they do not open the row.
-- **Every other option of [`mount`](web-table.md#options-of-mountelement-table-options)** is a prop: `messages`, `locale`, `syncUrl`, `selectable`, `filters`, `columnsMenu`, `pageSizes`, `valueLabels`, `onRowActivate`, `cardBelow`, `layout`, `cardHeading`, `classes`, `unstyled`, `fallbackLink`. Options are compared by content and functions follow the newest render, so writing them inline costs nothing. One that really changed draws the table again in place, with its state and focus.
+- **Editing** (since 0.3): columns marked [`editable`](definition.md#editing) get edit buttons; `save` stores a change, `onEdit` hears of it, and `canEdit` chooses the cells. With rows from your state, `save={({ id, changes }) => setInvoices(...)}` keeps your state right.
+- **Every other option of [`mount`](web-table.md#options-of-mountelement-table-options)** is a prop: `messages`, `locale`, `syncUrl`, `selectable`, `filters`, `columnsMenu`, `pageSizes`, `valueLabels`, `onRowActivate`, `cardBelow`, `layout`, `cardHeading`, `classes`, `unstyled`, `fallbackLink`, `editing`, `canEdit`, `onEdit`, `dragColumns`, `endless`. Options are compared by content and functions follow the newest render, so writing them inline costs nothing. One that really changed draws the table again in place, with its state and focus.
 - `className`, `id`, `style`, `data-*` and `aria-*` go on a `<div>` around the table.
-- The `ref` is what `mount` returns: `table` and `layout()`.
+- The `ref` is what `mount` returns: `table`, `layout()` and `redraw()`.
 
 ## Rows from a server
 
@@ -85,7 +86,7 @@ const { table, view } = usePlaidTable({ spec, rows });
 <button disabled={view.page === view.pages} onClick={() => table.goToPage(view.page + 1)}>Next</button>
 ```
 
-`view` holds everything the screen needs and `table` every method; both are described in [the core](core.md). The hook also takes `locale`, `read`, `query`, `paging` and `memoryLimit`. It draws in full on a server; `<PlaidTable>` is an empty box there and fills when the page's script runs. The package is marked `'use client'`.
+`view` holds everything the screen needs and `table` every method; both are described in [the core](core.md). The hook also takes `locale`, `read`, `query`, `paging`, `memoryLimit` and `save`. It draws in full on a server; `<PlaidTable>` is an empty box there and fills when the page's script runs. The package is marked `'use client'`.
 
 ## Trying changes that are not released yet
 

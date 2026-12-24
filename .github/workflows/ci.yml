@@ -124,6 +124,26 @@ jobs:
           retention-days: 14
       - run: npm install --no-save react@18 react-dom@18
       - run: node --conditions=source --test "packages/react/test/**/*.test.ts"
+  frameworks:
+    # The Vue, Svelte and Angular packages the same way: packed, installed into examples/vue, svelte and angular, type-checked and
+    # built by each framework's own tools, and used in three browsers. Their unit tests are part of the check job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run check:frameworks
+        env:
+          SHOTS: shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: frameworks-pictures
+          path: shots
+          retention-days: 14
   docs:
     # The docs site as the "docs site" workflow publishes it, kept as a download to look at.
     runs-on: ubuntu-latest

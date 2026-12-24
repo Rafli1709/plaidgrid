@@ -5,7 +5,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import { createTable } from '@plaidgrid/core';
-import type { DefinedTable, PagingMode, QueryInput, RemoteSource, ServerResponse, Source, Table, TableSpec, View } from '@plaidgrid/core';
+import type { DefinedTable, PagingMode, QueryInput, RemoteSource, ServerResponse, Source, Table, TableOptions, TableSpec, View } from '@plaidgrid/core';
 import { contentOf, following, useBrowserLayoutEffect, useLatest } from './latest.ts';
 
 interface Common<Row> {
@@ -21,6 +21,8 @@ interface Common<Row> {
   paging?: PagingMode;
   /** The state the table starts with, as toQuery() wrote it. */
   query?: QueryInput;
+  /** Stores a change to an editable column; the newest render's function is called. Server rows need it to be edited. */
+  save?: TableOptions<Row>['save'];
 }
 
 /** Where the rows come from: an array, or a function that asks a server for one page. */
@@ -82,6 +84,7 @@ function hold<Row>(key: string, options: PlaidTableOptions<Row>, now: () => Plai
     locale: options.locale,
     read: following(options.read, () => now().read),
     memoryLimit: options.memoryLimit,
+    save: options.save ? (change) => now().save?.(change) : undefined,
     ...(from ? {} : { paging: options.paging, query: options.query, answer: options.answer }),
   });
   if (from) {
@@ -127,7 +130,7 @@ export function useTable<Row>(options: PlaidTableOptions<Row>): Table<Row> {
   const local = rowsOf(options);
   if (!local && !loadOf(options)) throw new TypeError('A table needs rows, load or source');
   const latest = useLatest(options);
-  const key = contentOf([contentOf(options.spec), options.locale, options.read, options.memoryLimit, local ? 'local' : 'remote']);
+  const key = contentOf([contentOf(options.spec), options.locale, options.read, options.memoryLimit, local ? 'local' : 'remote', options.save !== undefined]);
   const [first, setHeld] = useState(() => hold(key, options, () => latest.current));
   let held = first;
   if (held.key !== key) {

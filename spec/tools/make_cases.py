@@ -243,7 +243,53 @@ CSV = [
 ]
 
 
+# What a server is sent when a cell is changed: { id, changes }, as an object or as its JSON text.
+EDIT = [
+    ("text-trimmed", {"id": 1, "changes": {"name": "  Ann Lee  "}}),
+    ("several-columns-in-definition-order", {"id": "2", "changes": {"score": "2.50", "age": "030", "name": "Bo"}}),
+    ("numbers-from-json", {"id": 3, "changes": {"age": 41, "score": 12.5}}),
+    ("int-with-a-fraction", {"id": 3, "changes": {"age": 1.5}}),
+    ("int-with-an-exponent", {"id": 3, "changes": {"age": "1e3"}}),
+    ("int-of-18-digits", {"id": 3, "changes": {"age": "-999999999999999999"}}),
+    ("decimal-too-precise", {"id": 4, "changes": {"score": "1.1234567"}}),
+    ("decimal-comma", {"id": 4, "changes": {"score": "1,5"}}),
+    ("date-that-exists", {"id": 5, "changes": {"joined": "2028-02-29"}}),
+    ("date-that-does-not", {"id": 5, "changes": {"joined": "2027-02-29"}}),
+    ("bool-word", {"id": 6, "changes": {"remote": "YES"}}),
+    ("bool-false", {"id": 6, "changes": {"remote": False}}),
+    ("bool-bad-word", {"id": 6, "changes": {"remote": "maybe"}}),
+    ("bool-as-a-number", {"id": 6, "changes": {"remote": 1}}),
+    ("allowed-value", {"id": 7, "changes": {"team": "sales"}}),
+    ("allowed-exact-capitals", {"id": 7, "changes": {"team": "Sales"}}),
+    ("empty-clears", {"id": 8, "changes": {"email": "", "note": None, "age": "  "}}),
+    ("required-cannot-be-empty", {"id": 8, "changes": {"name": " ", "status": None}}),
+    ("not-editable", {"id": 9, "changes": {"city": "Bogor", "id": "10", "nope": "x"}}),
+    ("problems-in-definition-order", {"id": 9, "changes": {"nope": 1, "age": "x", "team": "zz", "name": ""}}),
+    ("text-with-a-nul", {"id": 10, "changes": {"name": "a\u0000b"}}),
+    ("text-given-a-number", {"id": 10, "changes": {"name": 5}}),
+    ("object-as-a-value", {"id": 10, "changes": {"name": {"a": 1}}}),
+    ("list-as-a-value", {"id": 10, "changes": {"age": [1]}}),
+    ("text-too-long", {"id": 11, "changes": {"note": "a" * 10001}}),
+    ("row-id-in-normal-form", {"id": "007", "changes": {"age": "5"}}),
+    ("row-id-not-a-number", {"id": "seven", "changes": {"age": "5"}}),
+    ("row-id-missing", {"changes": {"age": "5"}}),
+    ("row-id-with-a-fraction", {"id": 1.5, "changes": {"age": "5"}}),
+    ("body-as-json-text", '{"id": 12, "changes": {"age": 30}}'),
+    ("body-not-json", "id=12&age=30"),
+    ("body-a-list", [1, 2]),
+    ("body-without-changes", {"id": 12}),
+    ("changes-empty", {"id": 12, "changes": {}}),
+    ("changes-a-list", {"id": 12, "changes": ["age"]}),
+]
+
+
 # ---------------------------------------------------------------------------------------------------------------------- the answers
+def edit_case(cid: str, body) -> dict:
+    r = reference.read_edit(TABLE, body)
+    expect = {"id": r["id"], "changes": r["changes"], "problems": r["problems"]}
+    return {"id": "edit." + cid, "body": body, "expect": expect, "tags": []}
+
+
 def query_case(group: str, cid: str, query: str, tags: list[str]) -> dict:
     t = reference.Table(TABLE, ROWS)
     r = t.read(query)
@@ -375,6 +421,7 @@ def build() -> dict[str, list]:
         "roundtrip": [query_case("roundtrip", *c) for c in ROUNDTRIP],
         "selection": [steps_case("selection", c[0], c[1], c[2], "selection") for c in SELECTION],
         "csv": [steps_case("csv", c[0], c[1], c[2], "csv") for c in CSV],
+        "edit": [edit_case(*c) for c in EDIT],
     }
     seen = set()
     for cases in files.values():

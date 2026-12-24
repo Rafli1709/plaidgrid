@@ -10,4 +10,5 @@ _site/
 packed/
 examples/*/vendor/
 examples/*/dist/
+examples/*/.angular/
 examples/*/package-lock.json

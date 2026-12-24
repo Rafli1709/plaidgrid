@@ -21,7 +21,8 @@ const ui = mount(element, table, { caption: 'Invoices' });
 | Filter | `table.setFilter('status', ['late', 'sent'])` (the filter's name; a list for `in`) |
 | Remove filters | `table.clearFilter('status')`, `table.clearFilters()` |
 | Change page or size | `table.goToPage(3)`, `table.setPageSize(50)` |
-| Show and move columns | `table.setColumnHidden('note', false)`, `table.moveColumn('amount', 0)`, `table.setColumnWidth('client', 240)` |
+| Show, move and pin columns | `table.setColumnHidden('note', false)`, `table.moveColumn('amount', 0)`, `table.setColumnWidth('client', 240)`, `table.setColumnPinned('no', 'start')` |
+| Change a value | `await table.edit('INV-1', { note: 'called' })` ([editing](#save-edits)) |
 | Tick rows | `table.select(['INV-1'])`, `table.unselect(ids)`, `table.selectPage()`, `table.selectAllMatching()`, `table.clearSelection()` |
 | Draw again after the data changed | `table.refresh()` |
 | Stop listening | `table.destroy()`, and `ui.destroy()` to empty the element |
@@ -77,6 +78,40 @@ const csv = await table.exportCsv({ rows: 'matching', formatted: true, bom: true
 
 `rows` is `'page'` or `'matching'`; `formatted` writes numbers and dates as on screen; `bom` helps Excel read accents. [With a download button](../examples/csv-export.html).
 
+## Download as Excel
+
+A real `.xlsx` file, with numbers and dates as Excel values. It is a separate import, so only pages that use it download it:
+
+```js
+import { exportXlsx, XLSX_TYPE } from '@plaidgrid/core/xlsx';
+
+const bytes = await exportXlsx(table, { rows: 'matching' });
+const link = document.createElement('a');
+link.href = URL.createObjectURL(new Blob([bytes], { type: XLSX_TYPE }));
+link.download = 'invoices.xlsx';
+link.click();
+URL.revokeObjectURL(link.href);
+```
+
+[With a download button](../examples/excel-export.html).
+
+## Save edits
+
+[Editable](features.md#editing) columns change in the table. Give `save` to `createTable` (or to `enhance`) to store a change; it gets the row's id, the changed values (numbers, `YYYY-MM-DD` dates, `true`/`false`, `null`) and the row:
+
+```js
+const table = createTable({
+  spec,
+  source: localRows(invoices),
+  async save({ id, changes }) {
+    const res = await fetch('/api/invoices/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, changes }) });
+    if (!res.ok) throw new Error('Could not save'); // the field stays open with this message
+  },
+});
+```
+
+The server checks the change again with [`readEdit`](../servers.md#saving-edits), and **must also check who may change what**.
+
 ## Remember the view
 
 ```js
@@ -116,37 +151,27 @@ export function Invoices({ rows }) {
 }
 ```
 
-## In Vue
+## In Vue, Svelte and Angular
+
+The table is a component there too, with your own content in its cells the framework's way: [Vue, Svelte and Angular](../frameworks.md).
 
 ```html
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { createTable, defineTable, localRows } from '@plaidgrid/core';
-import { mount } from '@plaidgrid/dom';
+import { PlaidTable } from '@plaidgrid/vue';
 import '@plaidgrid/dom/plaidgrid.css';
+import definition from './invoices.table.json'; // from step 2
 
-const props = defineProps(['rows']);
-const definition = defineTable({
-  v: 1,
-  rowId: 'no',
-  columns: [{ id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true }],
-});
-const box = ref(null);
-let ui;
-onMounted(() => {
-  const table = createTable({ spec: definition, source: localRows(props.rows) });
-  ui = mount(box.value, table, { caption: 'Invoices' });
-});
-onBeforeUnmount(() => {
-  ui.destroy();
-  ui.table.destroy();
-});
+defineProps(['rows']);
 </script>
 
 <template>
-  <div ref="box"></div>
+  <PlaidTable :spec="definition" :rows="rows" caption="Invoices">
+    <template #cell-status="{ cell }"><b>{{ cell.text }}</b></template>
+  </PlaidTable>
 </template>
 ```
+
+In a page with no framework, the [`<plaid-grid>` element](../web-table.md#the-plaid-grid-element) is the table as a tag.
 
 ## Next
 

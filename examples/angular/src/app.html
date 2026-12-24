@@ -1,0 +1,61 @@
+<!-- SPDX-License-Identifier: MIT -->
+<p>
+  <label>
+    Language of the tables
+    <select id="locale" (change)="language($event)">
+      <option value="en">English</option>
+      <option value="id">Bahasa Indonesia</option>
+    </select>
+  </label>
+</p>
+
+<section id="in-page">
+  <h3>Rows from your state</h3>
+  <p>
+    <button type="button" (click)="add()">Add an order</button>
+    <output>{{ opened() && 'You opened ' + opened() }}</output>
+  </p>
+  <plaid-table [spec]="spec" [rows]="orders()" [caption]="'Orders (' + orders().length + ')'" [locale]="intl()" [messages]="locale()" [save]="save" selectable (rowActivate)="open($event)">
+    <ng-template plaidCell="status" let-cell="cell" let-row="row">
+      <span class="badge" [class]="cell.text">{{ cell.text }}</span>
+      @if (cell.text === 'new') {
+        <button type="button" (click)="pack(row.no)">Pack {{ row.no }}</button>
+      }
+    </ng-template>
+  </plaid-table>
+</section>
+
+<section id="from-server">
+  <h3>Rows from a server</h3>
+  <p>
+    <button type="button" [disabled]="serverView().selection.count === 0 || serverView().status === 'loading'" (click)="send()">Mark {{ serverView().selection.count }} as sent</button>
+    The server was asked <output>{{ asked() }}</output> times.
+  </p>
+  <plaid-table [table]="fromServer" caption="Orders on the server" [messages]="locale()" selectable>
+    <ng-template plaidCell="status" let-cell="cell">
+      <span class="badge" [class]="cell.text">{{ cell.text }}</span>
+    </ng-template>
+  </plaid-table>
+</section>
+
+<section id="own-markup">
+  <h3>Your own markup</h3>
+  <p>
+    <label>Search <input type="search" [value]="ownView().search" (input)="search($event)" /></label>
+    <button type="button" (click)="own.sortBy('total')">Sort by total</button>
+  </p>
+  <ul>
+    @for (row of ownView().rows; track row.id) {
+      <li>
+        @for (cell of row.cells; track cell.id) {
+          <span>{{ cell.text }} </span>
+        }
+      </li>
+    }
+  </ul>
+  <p>
+    <button type="button" [disabled]="ownView().page === 1" (click)="own.goToPage(ownView().page - 1)">Back</button>
+    <output>Page {{ ownView().page }} of {{ ownView().pages }}</output>
+    <button type="button" [disabled]="ownView().page === ownView().pages" (click)="own.goToPage(ownView().page + 1)">On</button>
+  </p>
+</section>

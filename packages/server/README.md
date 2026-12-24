@@ -34,6 +34,8 @@ On PostgreSQL the placeholders are `$1`, `$2` and so on. When your statement alr
 | `sqlPieces(spec, query, { dialect, firstPlaceholder? })` | `where` (without the word WHERE, `''` when nothing is filtered), `values`, `orderBy` (always ending with the row id), `limit`, `offset`. Dialects: `mysql`, `postgres` (or `pgsql`), `sqlite`. |
 | `respond(query, rows, total)` | The answer in response format v1: `{ v, rows, total, page, perPage, ignored }`. It puts driver values in the form the core reads: decimals as text, dates as YYYY-MM-DD (a driver's `Date` is read on this computer's clock, the way drivers make it), yes/no as `true` and `false`, and whole numbers past 2^53 as text. Keys that are not column ids are left as they are. |
 | `pagination(query, total)` | `{ page, pages, perPage, total, from, to, window }` for a pager the server prints itself. A page past the end becomes the last page. |
+| `readEdit(spec, body)` | Reads a saved change `{ id, changes }`, the body the web table's `save` sends. Never throws on a visitor's input: a wrong value is listed in `problems` and left out. |
+| `updateSql(spec, edit, { dialect, firstPlaceholder?, table? })` | `set`, `where` and `values` for an `UPDATE` of one row, or `null` when nothing valid changes. **Check who may change that row and those columns before running it.** |
 | `enhanceAttributes(query, total, src)` | `data-pg-src`, `data-pg-total` and `data-pg-query` for the `<table>` tag of a table the page prints, escaped for HTML, so the web table's `enhance()` can take it over while this server keeps the paging. The query is the printed page's, moved to the last page past the end. |
 
 The rows should be keyed by column id, so alias a column whose `dbColumn` differs: `SELECT c.name AS client`.

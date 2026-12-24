@@ -17,7 +17,7 @@ const source = join(root, 'docs', 'examples');
 export const output = join(root, 'demo', 'examples');
 
 /** The groups of the sidebar and the index, in order. */
-const GROUPS = ['Basics', 'Columns and cells', 'Search and filters', 'Selection', 'Where rows come from', 'Control from code', 'Look and language', 'Phones', 'Without the web table'];
+const GROUPS = ['Basics', 'Columns and cells', 'Search and filters', 'Selection', 'Editing', 'Where rows come from', 'Control from code', 'Look and language', 'Phones', 'Without the web table'];
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 // the minor version the CDN links of the full pages ask for, such as 0.2
 const MINOR = (JSON.parse(readFileSync(join(root, 'packages', 'dom', 'package.json'), 'utf8')) as { version: string }).version.replace(/\.\d+$/, '');
@@ -138,6 +138,13 @@ export function fullPage(example: Example): string {
     () => '// 12 invented invoices: put your own rows here.\nconst invoices = [\n' + rows + ',\n];',
   );
   const indent = (text: string, by: string) => text.split('\n').map((l) => (l ? by + l : l)).join('\n');
+  // core and dom always; the two extra entry points only when the example imports them
+  const imports = [
+    ['@plaidgrid/core', 'core', 'index.js'],
+    ['@plaidgrid/dom', 'dom', 'index.js'],
+    ['@plaidgrid/core/xlsx', 'core', 'xlsx.js'],
+    ['@plaidgrid/dom/element', 'dom', 'element.js'],
+  ].filter(([name], i) => i < 2 || example.js.includes("'" + name + "'"));
   return [
     '<!doctype html>',
     '<html lang="en">',
@@ -149,8 +156,7 @@ export function fullPage(example: Example): string {
     '  <script type="importmap">',
     '  {',
     '    "imports": {',
-    '      "@plaidgrid/core": "' + CDN + '@plaidgrid/core@' + MINOR + '/dist/index.js",',
-    '      "@plaidgrid/dom": "' + CDN + '@plaidgrid/dom@' + MINOR + '/dist/index.js"',
+    imports.map(([name, pack, file]) => '      "' + name + '": "' + CDN + '@plaidgrid/' + pack + '@' + MINOR + '/dist/' + file + '"').join(',\n'),
     '    }',
     '  }',
     '  </script>',
@@ -280,7 +286,7 @@ ${example.explain}
 </div>
 <nav class="pager-links" aria-label="Previous and next example">${link(examples[at - 1], 'prev')}${link(examples[at + 1], 'next')}</nav>`;
   const head = [
-    '<script type="importmap">{"imports":{"@plaidgrid/core":"./lib/core/index.js","@plaidgrid/dom":"./lib/dom/index.js"}}</script>',
+    '<script type="importmap">{"imports":{"@plaidgrid/core":"./lib/core/index.js","@plaidgrid/core/xlsx":"./lib/core/xlsx.js","@plaidgrid/dom":"./lib/dom/index.js","@plaidgrid/dom/element":"./lib/dom/element.js"}}</script>',
     example.css ? '<style>\n' + example.css + '\n</style>' : '',
   ].join('\n');
   return shell(example.title, example.slug, examples, head, main, '<script type="module">\n' + example.js + '\n</script>');

@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["packages/core/src", "packages/dom/src", "packages/server/src", "packages/react/src", "demo/*.ts"]
+  "include": ["packages/core/src", "packages/dom/src", "packages/server/src", "packages/react/src", "packages/vue/src", "packages/svelte/src", "demo/*.ts"]
 }

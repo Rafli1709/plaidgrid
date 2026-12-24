@@ -2,17 +2,14 @@
 title: Known limits
 ---
 
-# Known limits in v0.2
+# Known limits
 
 ## Not built yet
 
-- **Server rendering of the React table:** on a server, [`<PlaidTable>`](react.md) draws an empty box that fills when the page's script runs; markup made with `usePlaidTable()` is drawn in full.
-- **Read-only.** Inline editing comes in v1.x; `editable` is reserved in the definition.
+- **Server rendering of the framework components:** on a server, [`<PlaidTable>`](react.md) and its [Vue, Svelte and Angular](frameworks.md) versions draw an empty box that fills in the browser; markup made with the React hook, the Vue composable or the Svelte store is drawn in full.
+- **Editing** changes one cell, or one card's fields, at a time: no adding or deleting rows in the table, no changing many rows at once, and no checks beyond the column's kind, `allowed` and `required` (your `save` can refuse with a message).
 - **Big data on one screen.** No row virtualization or cursor paging yet; a page holds at most `paging.maxSize` rows (default 100). In the browser, `localRows` reports `too_many_rows` above 20,000 rows (`memoryLimit`), pointing to server data.
-- **Phones:** Show more, not endless scrolling (v1.x).
-- **Columns:** moved by menu, not by drag; no pinned columns (v1.x).
-- **Export:** CSV only; Excel comes in v1.x.
-- **Other frameworks:** Vue, Svelte, Angular and a `<plaid-grid>` element come in v1.x. The web table already works in any page.
+- **Excel files** hold the visible columns as data, with a bold header: no colours, formulas or merged cells. With server rows, exporting every matching row asks the server page by page, so a very large table takes a while.
 - **Dates** are days (`YYYY-MM-DD`), with no times or time zones.
 - **A classic script file.** The packages are ES modules; load them with a bundler, or with an import map from a CDN (see [Getting started](getting-started.md#install)). There is no single-file `<script>` build yet.
 
@@ -24,7 +21,7 @@ title: Known limits
 
 ## Databases
 
-In the browser, text compares by `Intl.Collator`: natural order (Item 2 before Item 10), ignoring capitals and accents. On a server the column's collation decides. Each adapter runs all 191 shared cases and skips, with a written reason, only these:
+In the browser, text compares by `Intl.Collator`: natural order (Item 2 before Item 10), ignoring capitals and accents. On a server the column's collation decides. Each adapter runs all the shared cases and skips, with a written reason, only these:
 
 - **MySQL 8** with `utf8mb4_0900_ai_ci`: nothing skipped. That collation also ignores capitals in `eq` and `in` filters on text (`city=jakarta` finds Jakarta), where the browser does not.
 - **PostgreSQL 16** (`und-x-icu`): 5 cases. `ILIKE` ignores capitals but not accents (`el` does not find Élodie), and the order puts `andre` before `André` where plaidgrid ties them.

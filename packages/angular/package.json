@@ -1,0 +1,63 @@
+{
+  "name": "@plaidgrid/angular",
+  "version": "0.2.0",
+  "description": "plaidgrid in Angular: an accessible table with search, sorting, filters, paging, editing and phone cards as a standalone component.",
+  "keywords": [
+    "angular",
+    "table",
+    "datatable",
+    "data-table",
+    "grid",
+    "pagination",
+    "filter",
+    "sort",
+    "search",
+    "table-component",
+    "responsive",
+    "accessibility"
+  ],
+  "license": "MIT",
+  "author": "Rafli (https://github.com/Rafli1709)",
+  "homepage": "https://github.com/Rafli1709/plaidgrid/tree/main/packages/angular#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rafli1709/plaidgrid.git",
+    "directory": "packages/angular"
+  },
+  "bugs": {
+    "url": "https://github.com/Rafli1709/plaidgrid/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/build.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@plaidgrid/core": "^0.2.0",
+    "@plaidgrid/dom": "^0.2.0",
+    "tslib": "^2.3.0"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=21.0.0"
+  }
+}

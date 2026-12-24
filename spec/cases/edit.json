@@ -1,0 +1,706 @@
+{
+  "v": 1,
+  "table": "tables/people.table.json",
+  "data": "data/people.json",
+  "cases": [
+    {
+      "id": "edit.text-trimmed",
+      "body": {
+        "id": 1,
+        "changes": {
+          "name": "  Ann Lee  "
+        }
+      },
+      "expect": {
+        "id": "1",
+        "changes": {
+          "name": "Ann Lee"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.several-columns-in-definition-order",
+      "body": {
+        "id": "2",
+        "changes": {
+          "score": "2.50",
+          "age": "030",
+          "name": "Bo"
+        }
+      },
+      "expect": {
+        "id": "2",
+        "changes": {
+          "name": "Bo",
+          "age": "30",
+          "score": "2.5"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.numbers-from-json",
+      "body": {
+        "id": 3,
+        "changes": {
+          "age": 41,
+          "score": 12.5
+        }
+      },
+      "expect": {
+        "id": "3",
+        "changes": {
+          "age": "41",
+          "score": "12.5"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.int-with-a-fraction",
+      "body": {
+        "id": 3,
+        "changes": {
+          "age": 1.5
+        }
+      },
+      "expect": {
+        "id": "3",
+        "changes": {},
+        "problems": [
+          {
+            "column": "age",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.int-with-an-exponent",
+      "body": {
+        "id": 3,
+        "changes": {
+          "age": "1e3"
+        }
+      },
+      "expect": {
+        "id": "3",
+        "changes": {},
+        "problems": [
+          {
+            "column": "age",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.int-of-18-digits",
+      "body": {
+        "id": 3,
+        "changes": {
+          "age": "-999999999999999999"
+        }
+      },
+      "expect": {
+        "id": "3",
+        "changes": {
+          "age": "-999999999999999999"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.decimal-too-precise",
+      "body": {
+        "id": 4,
+        "changes": {
+          "score": "1.1234567"
+        }
+      },
+      "expect": {
+        "id": "4",
+        "changes": {},
+        "problems": [
+          {
+            "column": "score",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.decimal-comma",
+      "body": {
+        "id": 4,
+        "changes": {
+          "score": "1,5"
+        }
+      },
+      "expect": {
+        "id": "4",
+        "changes": {},
+        "problems": [
+          {
+            "column": "score",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.date-that-exists",
+      "body": {
+        "id": 5,
+        "changes": {
+          "joined": "2028-02-29"
+        }
+      },
+      "expect": {
+        "id": "5",
+        "changes": {
+          "joined": "2028-02-29"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.date-that-does-not",
+      "body": {
+        "id": 5,
+        "changes": {
+          "joined": "2027-02-29"
+        }
+      },
+      "expect": {
+        "id": "5",
+        "changes": {},
+        "problems": [
+          {
+            "column": "joined",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.bool-word",
+      "body": {
+        "id": 6,
+        "changes": {
+          "remote": "YES"
+        }
+      },
+      "expect": {
+        "id": "6",
+        "changes": {
+          "remote": "true"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.bool-false",
+      "body": {
+        "id": 6,
+        "changes": {
+          "remote": false
+        }
+      },
+      "expect": {
+        "id": "6",
+        "changes": {
+          "remote": "false"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.bool-bad-word",
+      "body": {
+        "id": 6,
+        "changes": {
+          "remote": "maybe"
+        }
+      },
+      "expect": {
+        "id": "6",
+        "changes": {},
+        "problems": [
+          {
+            "column": "remote",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.bool-as-a-number",
+      "body": {
+        "id": 6,
+        "changes": {
+          "remote": 1
+        }
+      },
+      "expect": {
+        "id": "6",
+        "changes": {},
+        "problems": [
+          {
+            "column": "remote",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.allowed-value",
+      "body": {
+        "id": 7,
+        "changes": {
+          "team": "sales"
+        }
+      },
+      "expect": {
+        "id": "7",
+        "changes": {
+          "team": "sales"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.allowed-exact-capitals",
+      "body": {
+        "id": 7,
+        "changes": {
+          "team": "Sales"
+        }
+      },
+      "expect": {
+        "id": "7",
+        "changes": {},
+        "problems": [
+          {
+            "column": "team",
+            "code": "not_allowed"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.empty-clears",
+      "body": {
+        "id": 8,
+        "changes": {
+          "email": "",
+          "note": null,
+          "age": "  "
+        }
+      },
+      "expect": {
+        "id": "8",
+        "changes": {
+          "email": null,
+          "age": null,
+          "note": null
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.required-cannot-be-empty",
+      "body": {
+        "id": 8,
+        "changes": {
+          "name": " ",
+          "status": null
+        }
+      },
+      "expect": {
+        "id": "8",
+        "changes": {},
+        "problems": [
+          {
+            "column": "name",
+            "code": "required"
+          },
+          {
+            "column": "status",
+            "code": "required"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.not-editable",
+      "body": {
+        "id": 9,
+        "changes": {
+          "city": "Bogor",
+          "id": "10",
+          "nope": "x"
+        }
+      },
+      "expect": {
+        "id": "9",
+        "changes": {},
+        "problems": [
+          {
+            "column": "id",
+            "code": "not_editable"
+          },
+          {
+            "column": "city",
+            "code": "not_editable"
+          },
+          {
+            "column": "nope",
+            "code": "not_editable"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.problems-in-definition-order",
+      "body": {
+        "id": 9,
+        "changes": {
+          "nope": 1,
+          "age": "x",
+          "team": "zz",
+          "name": ""
+        }
+      },
+      "expect": {
+        "id": "9",
+        "changes": {},
+        "problems": [
+          {
+            "column": "name",
+            "code": "required"
+          },
+          {
+            "column": "team",
+            "code": "not_allowed"
+          },
+          {
+            "column": "age",
+            "code": "bad_value"
+          },
+          {
+            "column": "nope",
+            "code": "not_editable"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.text-with-a-nul",
+      "body": {
+        "id": 10,
+        "changes": {
+          "name": "a\u0000b"
+        }
+      },
+      "expect": {
+        "id": "10",
+        "changes": {},
+        "problems": [
+          {
+            "column": "name",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.text-given-a-number",
+      "body": {
+        "id": 10,
+        "changes": {
+          "name": 5
+        }
+      },
+      "expect": {
+        "id": "10",
+        "changes": {},
+        "problems": [
+          {
+            "column": "name",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.object-as-a-value",
+      "body": {
+        "id": 10,
+        "changes": {
+          "name": {
+            "a": 1
+          }
+        }
+      },
+      "expect": {
+        "id": "10",
+        "changes": {},
+        "problems": [
+          {
+            "column": "name",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.list-as-a-value",
+      "body": {
+        "id": 10,
+        "changes": {
+          "age": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "id": "10",
+        "changes": {},
+        "problems": [
+          {
+            "column": "age",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.text-too-long",
+      "body": {
+        "id": 11,
+        "changes": {
+          "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expect": {
+        "id": "11",
+        "changes": {},
+        "problems": [
+          {
+            "column": "note",
+            "code": "too_long"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.row-id-in-normal-form",
+      "body": {
+        "id": "007",
+        "changes": {
+          "age": "5"
+        }
+      },
+      "expect": {
+        "id": "7",
+        "changes": {
+          "age": "5"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.row-id-not-a-number",
+      "body": {
+        "id": "seven",
+        "changes": {
+          "age": "5"
+        }
+      },
+      "expect": {
+        "id": "",
+        "changes": {
+          "age": "5"
+        },
+        "problems": [
+          {
+            "column": "id",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.row-id-missing",
+      "body": {
+        "changes": {
+          "age": "5"
+        }
+      },
+      "expect": {
+        "id": "",
+        "changes": {
+          "age": "5"
+        },
+        "problems": [
+          {
+            "column": "id",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.row-id-with-a-fraction",
+      "body": {
+        "id": 1.5,
+        "changes": {
+          "age": "5"
+        }
+      },
+      "expect": {
+        "id": "",
+        "changes": {
+          "age": "5"
+        },
+        "problems": [
+          {
+            "column": "id",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.body-as-json-text",
+      "body": "{\"id\": 12, \"changes\": {\"age\": 30}}",
+      "expect": {
+        "id": "12",
+        "changes": {
+          "age": "30"
+        },
+        "problems": []
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.body-not-json",
+      "body": "id=12&age=30",
+      "expect": {
+        "id": "",
+        "changes": {},
+        "problems": [
+          {
+            "column": "",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.body-a-list",
+      "body": [
+        1,
+        2
+      ],
+      "expect": {
+        "id": "",
+        "changes": {},
+        "problems": [
+          {
+            "column": "",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.body-without-changes",
+      "body": {
+        "id": 12
+      },
+      "expect": {
+        "id": "",
+        "changes": {},
+        "problems": [
+          {
+            "column": "",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.changes-empty",
+      "body": {
+        "id": 12,
+        "changes": {}
+      },
+      "expect": {
+        "id": "",
+        "changes": {},
+        "problems": [
+          {
+            "column": "",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "edit.changes-a-list",
+      "body": {
+        "id": 12,
+        "changes": [
+          "age"
+        ]
+      },
+      "expect": {
+        "id": "",
+        "changes": {},
+        "problems": [
+          {
+            "column": "",
+            "code": "bad_value"
+          }
+        ]
+      },
+      "tags": []
+    }
+  ]
+}

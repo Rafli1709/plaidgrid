@@ -1,6 +1,6 @@
 # @plaidgrid/dom
 
-The ready-made web table of plaidgrid. It draws a `@plaidgrid/core` table as real HTML with no framework, so it works in a PHP page, a React app, Electron and Tauri. It is read-only in v1 and follows the W3C table pattern, not the grid pattern, so normal Tab order and a screen reader's table commands work. Below a width you choose it shows each row as a card instead, from the same core table and the same state.
+The ready-made web table of plaidgrid. It draws a `@plaidgrid/core` table as real HTML with no framework, so it works in a PHP page, a React app, Electron and Tauri. It follows the W3C table pattern, not the grid pattern, so normal Tab order and a screen reader's table commands work, also when cells can be edited. Below a width you choose it shows each row as a card instead, from the same core table and the same state.
 
 Version 0.2.0. Install with `npm install @plaidgrid/dom` (it brings `@plaidgrid/core`). The [manual](https://rafli1709.github.io/plaidgrid/manual/), [live examples](https://rafli1709.github.io/plaidgrid/examples/) and [reference](https://rafli1709.github.io/plaidgrid/web-table.html) are on the docs site. For React there is [`@plaidgrid/react`](../react).
 
@@ -36,7 +36,12 @@ enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
 | `syncUrl` | `false` | Keeps the state in the address (one table per page). Each change adds a history entry; typing in the search box adds one entry and then replaces it. Other parameters in the address are kept. When it is on, the address wins at mount |
 | `selectable` | `true` | A check box per row and one for the page |
 | `filters` | `true` when the definition has filters | A filter form built from the definition |
-| `columnsMenu` | `true` | A menu to show, hide and move columns |
+| `columnsMenu` | `true` | A menu to show, hide, move and pin columns |
+| `dragColumns` | `true` with the columns menu | Headers can be dragged to another place with a mouse or a pen |
+| `editing` | `true` | A pencil on each cell of an `editable` column; `false` leaves editing out |
+| `canEdit` | every editable cell | `(row, column) => boolean`. **The server must check this too** |
+| `onEdit` | none | Called after a change is stored: `({ id, changes, row })` |
+| `endless` | `false` | The card view loads the next cards as the end of the list comes near |
 | `pageSizes` | `[10, 20, 50, 100]` | Sizes to offer; the definition's own size is added, and none above its `maxSize` is kept |
 | `render` | none | Per column: `(cell, row) => Node \| string` |
 | `valueLabels` | none | Per column: words for raw values |
@@ -48,13 +53,15 @@ enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
 | `cardHeading` | `3` | The heading level of each card's title (2 to 6), to fit the page's own headings |
 | `fallbackLink` | `false` (`true` under `enhance` with server paging) | When a load fails, a link beside Try again to the same view as a page the server prints. `true` links to this page with the table's query in its address (other parameters kept); a function gets the query and returns the link |
 
-`mount` returns `{ table, element, layout(), destroy() }`; `layout()` says which layout is on screen. `destroy()` drops its listeners and empties the element; the core table stays as it was.
+`mount` returns `{ table, element, layout(), redraw(), destroy() }`; `layout()` says which layout is on screen, `redraw()` draws again (after what `canEdit` reads has changed), and `destroy()` drops its listeners and empties the element; the core table stays as it was.
+
+`@plaidgrid/dom/element` defines the `<plaid-grid>` element, the same table written as a tag: see [the reference](https://rafli1709.github.io/plaidgrid/web-table.html#the-plaid-grid-element).
 
 ## What the markup holds
 
 - A search box of type search with a visible label. It searches 250 ms after typing stops, or at once on Enter.
 - A Filters menu (`<details>`) with a form built from the definition: `in` on a column with allowed values is a check box per value, `eq` on one is a choice list, a `bool` is Any, Yes or No, a date is a date input, and the rest are text inputs (an `in` typed as text is a comma list). Nothing changes until Apply; Reset clears every filter. The summary counts the filters that are on, and a value the core turned down marks its field `aria-invalid`.
-- A Columns menu: a check box per column to show or hide it, and buttons to move it up or down. The last shown column cannot be hidden. Disabled buttons use `aria-disabled`, so the focus is never lost.
+- A Columns menu: a check box per column to show or hide it, and buttons to pin it and to move it up or down. The last shown column cannot be hidden. Disabled buttons use `aria-disabled`, so the focus is never lost.
 - A `<table>` with a `<caption>` and a `<colgroup>` carrying each column's width. Each sortable header holds a `<button>`; Shift-click or Shift+Enter adds a sort column. `aria-sort` goes on the first sort column only, as ARIA asks; the second and third say their place in hidden text ("sorted ascending, sort 2").
 - Each row's label cell is a `<th scope="row">`: the first priority 1 column shown, else the first column shown. It names the row's check box ("Select Ann Lee") and holds the button when `onRowActivate` is set.
 - A selection column: a check box per row, and one for the page that shows the mixed state when some rows on the page are picked. When the whole page is picked and more rows match, a bar offers "Select all 133 matching rows"; it also offers Clear selection.
@@ -79,7 +86,7 @@ enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
   An empty value is left out of the card. Hidden columns stay hidden, and `render` and `valueLabels` work as in the table.
 - **Markup:** the cards are a `<ul>` named by the caption, of `<li><article>` items, each labelled by its heading (`<h3>` unless `cardHeading` says otherwise). Each item carries `aria-setsize` and `aria-posinset`, so a screen reader says "21 of 133", not "21 of 40". With `onRowActivate` the heading is a button; the rest of the card is not one big tap target. The selection check box sits in the card's top corner and names the row ("Select INV-2026-0042").
 - **The bar** above the cards holds the search box, Sort, Filters (with a count, "Filters (2)") and "Select all shown". Sort and Filters each open a native `<dialog>` shown as a bottom sheet. The sort sheet picks one column and its order, or the definition's default order; the filter sheet holds the same filter form as the table's menu. Nothing changes until Apply; Escape, Cancel, × and a tap on the backdrop close a sheet without a change, and the focus goes back to its button. Sorting starts the cards again from the first page.
-- **Paging:** under cards the core switches to `'more'` paging (`setPagingMode`): a "Show more" button under the cards, with "40 of 133" beside it, adds the next page under the cards already shown. With server rows only the new page is asked for. The first new card takes the focus, so a keyboard or screen reader user goes on from there. Endless scrolling waits for v1.x. With `syncUrl`, Show more writes `page=2` and so on into the address, so a reload or a link shows the same cards and Back takes the last page away. With cards off (`cardBelow: 0` and no `layout`), the core's own paging mode is left alone.
+- **Paging:** under cards the core switches to `'more'` paging (`setPagingMode`): a "Show more" button under the cards, with "40 of 133" beside it, adds the next page under the cards already shown. With server rows only the new page is asked for. The first new card takes the focus, so a keyboard or screen reader user goes on from there. With `endless: true` the next cards load as the end of the list comes near. With `syncUrl`, Show more writes `page=2` and so on into the address, so a reload or a link shows the same cards and Back takes the last page away. With cards off (`cardBelow: 0` and no `layout`), the core's own paging mode is left alone.
 - **Touch:** every tap target in the card layout, the sheets included, is at least 44 by 44 px; a check box counts by the label around it.
 
 ## Safety
@@ -88,7 +95,7 @@ Cell text is always set as text, never as HTML. A render function returns a DOM 
 
 ## Upgrading a printed table: `enhance(table, options)`
 
-Each `<th>` in the last head row names its column with `data-pg-col`; a column without it (an Actions column) is left out. Each body `<tr>` has `data-pg-id`. A cell's value is its `data-pg-value` when given (a raw number or `YYYY-MM-DD` beside formatted text), else its text; a `bool` reads `1`, `true`, `yes`, `on` and `0`, `false`, `no`, `off`. An unknown `data-pg-col` throws. `enhance` takes every option of `mount`, plus `spec`, `locale` and these:
+Each `<th>` in the last head row names its column with `data-pg-col`; a column without it (an Actions column) is left out. Each body `<tr>` has `data-pg-id`. A cell's value is its `data-pg-value` when given (a raw number or `YYYY-MM-DD` beside formatted text), else its text; a `bool` reads `1`, `true`, `yes`, `on` and `0`, `false`, `no`, `off`. An unknown `data-pg-col` throws. `enhance` takes every option of `mount`, plus `spec`, `locale`, `save` (to store edits) and these:
 
 | Option | What it does |
 |---|---|

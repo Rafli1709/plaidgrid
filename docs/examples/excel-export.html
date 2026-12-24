@@ -1,0 +1,64 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Download as Excel", "group": "Control from code", "order": 7, "summary": "A real .xlsx file, with numbers and dates that Excel can add up and sort." }
+</script>
+
+<template data-intro>
+  <p>Search or sort first: the file follows what you see. Numbers and dates arrive as Excel values, not as text.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <button type="button" id="page">Download this page</button>
+    <button type="button" id="matching">Download every matching row</button>
+  </div>
+  <div id="invoices"></div>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { exportXlsx, XLSX_TYPE } from '@plaidgrid/core/xlsx';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr' },
+      { id: 'monthly', title: 'Monthly', kind: 'bool' },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+
+  async function download(rows) {
+    const bytes = await exportXlsx(table, { rows, sheet: 'Invoices' }); // rows: 'page' or 'matching'
+    const url = URL.createObjectURL(new Blob([bytes], { type: XLSX_TYPE }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'invoices.xlsx';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  document.getElementById('page').addEventListener('click', () => download('page'));
+  document.getElementById('matching').addEventListener('click', () => download('matching'));
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Excel is a separate import, <code>@plaidgrid/core/xlsx</code>, so only pages that offer it download it.</li>
+    <li>Columns are the visible ones, in their order. The header row is bold, stays in view while you scroll, and has Excel's filter buttons.</li>
+    <li>Numbers keep their format (<code>Rp 6.325.000</code> is still the number 6325000), and dates are real dates.</li>
+    <li>With <code>formatted: true</code> every cell is the text as shown on screen instead.</li>
+    <li>With server rows, "every matching row" is fetched page by page from your server.</li>
+  </ul>
+</template>

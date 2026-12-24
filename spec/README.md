@@ -7,7 +7,7 @@ This folder is the real definition of plaidgrid's behaviour. The core, the Node 
 | `table.schema.json` | JSON Schema of a table definition (format v1) |
 | `tables/people.table.json` | The definition the cases use: 12 columns, 18 filters covering all 8 operators, search, sort and paging |
 | `data/people.json` | 40 invented rows (no real data): an empty value in every column, accents (André, Élodie), numbers inside text (Desk 2, Desk 10), values holding commas, `%`, `_` and `!`, text that looks like a formula, equal values that only the row id orders, negative and 18-digit decimals, 29 February 2028 |
-| `cases/*.json` | The shared cases (191 today), one file per subject |
+| `cases/*.json` | The shared cases (226 today), one file per subject |
 | `tools/reference.py` | A plain, slow second implementation in Python that works out every expected answer |
 | `tools/make_cases.py` | The hand-written case inputs; writes `cases/*.json` from them (`--check` in CI) |
 
@@ -30,6 +30,8 @@ The inputs of each case (its id, query, steps and tags) are written by hand in `
   "tags": ["collation"]
 }
 ```
+
+An edit case holds a request `body`, `{ "id", "changes": { column: value } }`, in place of a query, and expects what `readEdit` makes of it: `{ "id", "changes", "problems": [{ "column", "code" }] }`.
 
 `ids` are the rows of the page, in order. `ignored` lists what was left out, in reading order. `query` under `expect` is what toQuery writes back, which pins the normal form. Selection and CSV cases add `steps` (calls such as `selectAllMatching` or `exportCsv`, run in order after reading the query) and expect `selection` or `csv`.
 
@@ -63,3 +65,5 @@ Writing (the normal form): search, then the filters in definition order, then so
 CSV (memory only): RFC 4180, a CRLF after every line, a header line of titles, the visible columns in their current order. Raw values by default: the row's own text for decimals, YYYY-MM-DD for dates, `true` and `false`, nothing for an empty value. A text cell starting with `=`, `+`, `-`, `@`, a tab or a CR gets a leading `'`; number cells are left as they are.
 
 Selection (memory only): by row id; it survives sorting and paging. `selectAllMatching()` keeps "all matching, except these ids"; changing the search or a filter turns it off but keeps the ids picked one by one.
+
+Reading an edit (`readEdit` in the browser and both adapters): `changes` must be an object of column ids and values with at least one of them, else the whole request is refused (`bad_value`). The row id is a whole number for an `int` row id, else text. Only `editable` columns are taken (`not_editable` for others, unknown names too). A value is trimmed like a query value; empty is `null`, or `required` when the column is required. Text takes up to 10,000 characters and only the `allowed` values when given; the other kinds take what a query takes, in its normal form. An `int` sent as a JSON number must be exact (within ±(2^53 − 1)), so send larger ones as text.

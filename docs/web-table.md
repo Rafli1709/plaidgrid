@@ -4,7 +4,7 @@ title: The web table
 
 # The web table (`@plaidgrid/dom`)
 
-The web table draws a core table as real HTML with no framework, so it works in a PHP page, a React or Vue app, Electron and Tauri. It is read-only in v0.2 and follows the W3C *table* pattern, not the *grid* pattern, so normal Tab order and a screen reader's table commands work. Below a width you choose it shows each row as a card instead, from the same table and the same state.
+The web table draws a core table as real HTML with no framework, so it works in a PHP page, a React or Vue app, Electron and Tauri. It follows the W3C *table* pattern, not the *grid* pattern, so normal Tab order and a screen reader's table commands work, and columns marked `editable` can be changed in place (since 0.3). Below a width you choose it shows each row as a card instead, from the same table and the same state.
 
 ```ts
 import { createTable, defineTable, localRows } from '@plaidgrid/core';
@@ -37,6 +37,60 @@ const ui = mount(document.querySelector('#invoices'), table, {
 
 The switch follows the element's own width, so a table in a narrow side panel gets cards too. Each column's `priority` decides its place: `1` is the card's heading, `2` a label and value list, `3` behind "More details". A bar above the cards holds the search box, Sort and Filters, which open as bottom sheets, and "Select all shown". Paging becomes a Show more button with "40 of 133" beside it. Every tap target is at least 44 by 44 px. Switching layout keeps the search, filters, sort, selection, page and focus.
 
+## Editing
+
+A column with `"editable": true` in the [definition](definition.md#editing) gets an edit button (a pencil) in each of its cells; a double-click opens it too, when rows are not opened by a click. The cell turns into a field: a list for `allowed` values and yes-or-no, a date field, or a text field where numbers are typed the way the locale writes them (and a percent column as a percent). Enter saves and Escape leaves; a wrong value stays in the field with what is wrong below it. On a phone card the pencil opens a sheet with all the card's editable fields, and only the changed ones are saved.
+
+With rows in the page, the change shows at once. Give `save` to the core table (or to `enhance`) to store it: it gets `{ id, changes, row }` with typed values (numbers, booleans, `YYYY-MM-DD` dates, `null`), and a rejected promise keeps the field open with your message. Rows from a server can only be edited with `save`.
+
+```ts
+const table = createTable({
+  spec,
+  source: remoteRows({ load }),
+  save: async ({ id, changes }) => {
+    const res = await fetch('/api/invoices/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, changes }) });
+    if (!res.ok) throw new Error('Could not save');
+  },
+});
+mount(element, table, { caption: 'Invoices', canEdit: (row, column) => row.status !== 'paid' });
+```
+
+`canEdit` only chooses what the screen offers. **The server must still check who may change which row and column**, and protect the request against cross-site forgery as it does any other change; see [Saving edits](servers.md#saving-edits).
+
+## Pinned columns and dragging
+
+A column with `"pin": "start"` or `"end"` stays in place while a wide table scrolls sideways; the columns menu has a pin button for each column, and `table.setColumnPinned(id, 'start' | 'end' | null)` does it from code. When pinned columns would cover most of a narrow table, they scroll with the rest. Cells wrap their text before a table grows wider than its box (a `width` is a wish, not a minimum), so for a table that should scroll sideways, keep cells on one line: `#invoices tbody { white-space: nowrap; }`.
+
+A column header can be dragged with a mouse or a pen to another place (Escape cancels). On touch screens, and for keyboard users, the columns menu moves columns. `dragColumns: false` turns dragging off.
+
+## Endless cards
+
+With `endless: true`, the card view loads the next cards as the end of the list comes near, without pressing Show more; the button stays for those who prefer it.
+
+## The `<plaid-grid>` element
+
+For a page that writes its table in HTML, `@plaidgrid/dom/element` defines a custom element. Its settings are attributes; the definition and the rows are JSON in `<script>` children, or properties set from script.
+
+```html
+<plaid-grid caption="Invoices" locale="id-ID" messages="id">
+  <script type="application/json" data-pg="definition">{ "v": 1, "rowId": "no", "columns": [ { "id": "no", "title": "No", "kind": "text" } ] }</script>
+  <script type="application/json" data-pg="rows">[ { "no": "INV-001" } ]</script>
+</plaid-grid>
+<script type="module">import '@plaidgrid/dom/element';</script>
+```
+
+| Attribute | What it does |
+|---|---|
+| `caption` | The table's caption |
+| `src` | Rows from a server: the address that answers in [format v1](query-format.md) |
+| `locale`, `messages` | As `mount`'s, `messages` being `en` or `id` |
+| `selectable`, `filters`, `columns-menu`, `editing`, `drag-columns` | `"false"` turns it off |
+| `sync-url`, `endless`, `unstyled` | Present turns it on |
+| `open-rows` | Rows open on a click and send `plaidgrid:activate` |
+| `card-below`, `layout`, `page-sizes`, `card-heading` | As `mount`'s; `page-sizes="10,50"` |
+
+Properties: `definition`, `rows` (new rows keep the search, sort, page and selection), `load`, `save`, `canEdit`, `render`, `valueLabels`, `messages`, `update()`, and `table`, the core table. It sends `plaidgrid:ready`, `plaidgrid:change` (`{ query }`), `plaidgrid:selection`, `plaidgrid:edit` and `plaidgrid:activate`, which bubble. Importing the file defines the element; `definePlaidGrid(window, name)` defines it under another name. Put `plaidgrid.css` on the page as usual.
+
 ## Options of `mount(element, table, options)`
 
 | Option | Default | What it does |
@@ -58,8 +112,13 @@ The switch follows the element's own width, so a table in a narrow side panel ge
 | `layout` | `'auto'` | `'table'` or `'cards'` forces one |
 | `cardHeading` | `3` | The heading level of each card's title, 2 to 6 |
 | `fallbackLink` | `false` (`true` under `enhance` with server paging) | A link beside Try again to the same view as a page the server prints; `true`, or a function that gets the query |
+| `editing` | `true` | Edit buttons on editable columns ([Editing](#editing)) |
+| `canEdit` | all | `(row, columnId) => boolean`: which cells the screen offers to edit |
+| `onEdit` | none | Called after a change is stored |
+| `dragColumns` | the value of `columnsMenu` | Moving a column by dragging its header |
+| `endless` | `false` | Cards load the next ones as the end comes near |
 
-`mount` returns `{ table, element, layout(), destroy() }`. `destroy()` drops its listeners and empties the element; the core table stays.
+`mount` returns `{ table, element, layout(), redraw(), destroy() }`. `redraw()` draws the rows again, such as after what `canEdit` or `render` depend on has changed; `destroy()` drops its listeners and empties the element, and the core table stays.
 
 ## Upgrading a printed table
 
@@ -77,6 +136,7 @@ The switch follows the element's own width, so a table in a narrow side panel ge
 | `locale` | The core table's locale, for text order and formats |
 | `caption` | Defaults to the printed `<caption>` |
 | `server` | `{ url?, load?, total?, query? }`: the server paged the table. On by itself when the `<table>` has `data-pg-src` |
+| `save` | Stores a change ([Editing](#editing)); needed to edit a table the server paged |
 | `replaces` | More printed elements to hide while the web table is shown; those with `data-pg-for="<table id>"` are found by themselves |
 
 | Attribute | On | What it holds |

@@ -22,7 +22,7 @@ const ALIGNS = ['start', 'center', 'end'];
 const FORMATS: readonly Format[] = ['plain', 'number', 'decimal2', 'idr', 'percent', 'date'];
 const NUMBER_FORMATS = ['number', 'decimal2', 'idr', 'percent'];
 const RESERVED = ['sort', 'page', 'per_page'];
-const COLUMN_KEYS = ['id', 'title', 'kind', 'dbColumn', 'allowed', 'sortable', 'searchable', 'align', 'format', 'hidden', 'priority', 'width', 'editable'];
+const COLUMN_KEYS = ['id', 'title', 'kind', 'dbColumn', 'allowed', 'sortable', 'searchable', 'align', 'format', 'hidden', 'priority', 'width', 'editable', 'required', 'pin'];
 const SIZE_MAX = 1000;
 const DEFINED = new WeakSet<object>();
 
@@ -45,7 +45,6 @@ export function defineTable(json: TableSpec | unknown): DefinedTable {
     const where = 'columns[' + i + ']';
     const c = record(rawColumns[i], where);
     onlyKeys(c, COLUMN_KEYS, where);
-    if ('editable' in c) throw new TableSpecError(where + '.editable', 'is reserved for inline editing, which comes in v1.x');
     const id = name(c.id, where + '.id');
     if (Object.prototype.hasOwnProperty.call(byId, id)) throw new TableSpecError(where + '.id', 'the column "' + id + '" is given twice');
     if (typeof c.title !== 'string' || c.title === '') throw new TableSpecError(where + '.title', 'must be text that is not empty');
@@ -57,10 +56,13 @@ export function defineTable(json: TableSpec | unknown): DefinedTable {
       sortable: flag(c.sortable, where + '.sortable'),
       searchable: flag(c.searchable, where + '.searchable'),
       hidden: flag(c.hidden, where + '.hidden'),
+      editable: flag(c.editable, where + '.editable'),
+      required: flag(c.required, where + '.required'),
       align: c.align === undefined ? (kind === 'int' || kind === 'decimal' ? 'end' : 'start') : oneOf(c.align, ALIGNS, where + '.align'),
       format: c.format === undefined ? defaultFormat(kind) : oneOf(c.format, FORMATS, where + '.format'),
     };
     if (column.searchable && kind !== 'text') throw new TableSpecError(where + '.searchable', 'only a text column can be part of the search');
+    if (column.required && !column.editable) throw new TableSpecError(where + '.required', 'is for an editable column');
     const format = column.format as string;
     if (NUMBER_FORMATS.indexOf(format) >= 0 && kind !== 'int' && kind !== 'decimal') throw new TableSpecError(where + '.format', 'the format "' + format + '" is for int and decimal columns');
     if (format === 'date' && kind !== 'date') throw new TableSpecError(where + '.format', 'the format "date" is for date columns');
@@ -80,6 +82,7 @@ export function defineTable(json: TableSpec | unknown): DefinedTable {
       if (typeof c.width !== 'number' || !isFinite(c.width) || c.width <= 0) throw new TableSpecError(where + '.width', 'must be a number of pixels above 0');
       column.width = c.width;
     }
+    if (c.pin !== undefined) column.pin = oneOf(c.pin, ['start', 'end'], where + '.pin');
     const frozen = Object.freeze(column) as unknown as DefinedTable['columns'][number];
     columns.push(frozen);
     byId[id] = frozen;
@@ -88,6 +91,7 @@ export function defineTable(json: TableSpec | unknown): DefinedTable {
   if (typeof spec.rowId !== 'string' || !Object.prototype.hasOwnProperty.call(byId, spec.rowId)) throw new TableSpecError('rowId', 'must name one of the columns');
   const rowKind = byId[spec.rowId].kind;
   if (rowKind !== 'int' && rowKind !== 'text') throw new TableSpecError('rowId', 'the row id column must be an int or text column');
+  if (byId[spec.rowId].editable) throw new TableSpecError('columns[' + columns.indexOf(byId[spec.rowId]) + '].editable', 'the row id cannot be edited');
 
   let search: DefinedTable['search'] = null;
   const searchable = columns.some((c) => c.searchable);

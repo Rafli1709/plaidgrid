@@ -3,12 +3,17 @@
 // network or files: a remote source's load function does the fetching.
 
 import type {
+  Change,
   CsvOptions,
   DefinedColumn,
   DefinedTable,
+  EditResult,
+  ExportData,
   HeaderView,
+  Kind,
   LocalSource,
   PagingMode,
+  Pin,
   Problem,
   QueryInput,
   QueryState,
@@ -24,12 +29,14 @@ import type {
 } from './types.ts';
 import { defineTable, sortText } from './define.ts';
 import { PAGE_MAX, readFilter, readPage, readPerPage, readQuery, readSearch, sameSort, writeQuery } from './query.ts';
-import { comparator, fullSort, matcher, textCompare } from './rows.ts';
+import { comparator, fullSort, isEmpty, matcher, textCompare } from './rows.ts';
 import type { Reader, TextCompare } from './rows.ts';
 import { pageCount, pageWindow } from './paging.ts';
 import { makeFormatter, rawText } from './format.ts';
 import type { Formatter } from './format.ts';
 import { csvText } from './csv.ts';
+import { readEdit } from './edit.ts';
+import { boolValue, dateText, numberText } from './values.ts';
 
 export function localRows<Row>(rows: readonly Row[]): LocalSource<Row> {
   if (!Array.isArray(rows)) throw new TypeError('localRows needs an array of rows');
@@ -53,10 +60,16 @@ export interface TableOptions<Row> {
   /** Server rows only: the server's answer for the starting state, already on the page (a table PHP printed). The table shows
    *  it at once and asks the server for nothing until the state changes. */
   answer?: ServerResponse<Row>;
+  /** Stores a change to the columns the definition marks editable. Server rows need it; with local rows the table also keeps
+   *  the new value itself. Throw to refuse: the message is shown. It may give back more of the row (or all of it), such as
+   *  a time the server set. */
+  save?: (change: Change<Row>) => unknown;
 }
 
 export interface Table<Row> {
   readonly spec: DefinedTable;
+  /** The locale the cells are formatted with, as given. */
+  readonly locale: string | undefined;
   setSearch(text: string): void;
   sortBy(columnId: string, options?: { add?: boolean }): void;
   setFilter(name: string, value: string | number | boolean | readonly (string | number)[] | null): void;
@@ -77,6 +90,13 @@ export interface Table<Row> {
   setColumnHidden(id: string, hidden: boolean): void;
   moveColumn(id: string, toIndex: number): void;
   setColumnWidth(id: string, px: number): void;
+  /** Keeps a column at the start or the end while the table scrolls sideways; null lets it scroll again. */
+  setColumnPinned(id: string, pin: Pin | null): void;
+  /** Checks new values, saves them, and shows them in the row, which stays where it is until the next search, filter or sort.
+   *  A wrong value is never thrown: nothing is saved and `problems` says why. */
+  edit(id: string | number, changes: Record<string, unknown>): Promise<EditResult>;
+  /** The visible columns and the raw values of the page's rows or every matching row. */
+  exportData(options: { rows: 'page' | 'matching' }): Promise<ExportData>;
   getState(): SavedState;
   setState(state: SavedState | Record<string, unknown>): void;
   toQuery(): string;
@@ -94,6 +114,7 @@ interface Layout {
   order: string[];
   hidden: Record<string, boolean>;
   widths: Record<string, number>;
+  pinned: Record<string, Pin>;
 }
 
 interface RemoteData<Row> {
@@ -133,11 +154,19 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
     order: spec.columns.map((c) => c.id),
     hidden: {},
     widths: {},
+    pinned: {},
   };
   for (const c of spec.columns) {
     if (c.hidden) layout.hidden[c.id] = true;
     if (c.width !== undefined) layout.widths[c.id] = c.width;
+    if (c.pin !== undefined) layout.pinned[c.id] = c.pin;
   }
+  const save = options.save;
+  const canSave = source.kind === 'local' || save !== undefined;
+  // Edited local rows, by the row they replace: the caller's rows are not changed, and a new row from the caller wins.
+  const edited = new WeakMap<object, Row>();
+  let anyEdited = false;
+  const saving = new Map<string, Promise<unknown>>(); // changes to one row are saved one after another
   const picked = new Set<string>();
   const except = new Set<string>();
   let allMatching = false;
@@ -158,12 +187,17 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
     const key = JSON.stringify([state.search, state.filters, state.sort]);
     if (key !== cacheKey) {
       const test = matcher(spec, state, read);
-      const found = local.rows.filter(test);
+      const all = anyEdited ? local.rows.map(latest) : local.rows;
+      const found = all.filter(test);
       found.sort(comparator(spec, fullSort(spec, state.sort), read, compareText));
       cacheRows = found;
       cacheKey = key;
     }
     return cacheRows;
+  }
+
+  function latest(row: Row): Row {
+    return edited.get(row as object) ?? row;
   }
 
   // ------------------------------------------------------------------ remote rows
@@ -261,8 +295,13 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
   // ------------------------------------------------------------------ the view
   let viewCache: View<Row> | null = null;
 
+  /** The columns shown, in the order on screen: pinned at the start, then the others, then pinned at the end. */
   function visibleColumns(): DefinedColumn[] {
-    return layout.order.filter((id) => !layout.hidden[id]).map((id) => columns[id]);
+    const rank = (id: string) => (layout.pinned[id] === 'start' ? 0 : layout.pinned[id] === 'end' ? 2 : 1);
+    return layout.order
+      .filter((id) => !layout.hidden[id])
+      .sort((a, b) => rank(a) - rank(b))
+      .map((id) => columns[id]);
   }
 
   function rowId(row: Row): string {
@@ -306,6 +345,8 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
         kind: c.kind,
         width: layout.widths[c.id] ?? null,
         priority: c.priority ?? 2,
+        pin: layout.pinned[c.id] ?? null,
+        editable: c.editable && canSave,
       };
     });
     let onPage = 0;
@@ -398,6 +439,11 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
     if (problem) problems.push(problem);
   }
 
+  /** After a new search, filter or sort, edited rows go where they belong: the order is worked out again. */
+  function reorder(): void {
+    if (anyEdited) cacheKey = null;
+  }
+
   function dropAllMatching(): void {
     allMatching = false;
     except.clear();
@@ -408,9 +454,75 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
     return columns[id];
   }
 
+  // ------------------------------------------------------------------ editing
+  /** The row with this id, as shown now; undefined when it is not held. */
+  function findRow(id: string): Row | undefined {
+    if (source.kind === 'local') {
+      for (const row of source.rows) if (rowId(row) === id) return latest(row);
+    } else {
+      for (const rows of data.pages.values()) for (const row of rows) if (rowId(row) === id) return row;
+    }
+    return undefined;
+  }
+
+  function put(id: string, patch: Record<string, unknown>): void {
+    if (source.kind === 'remote') {
+      for (const [page, rows] of data.pages) if (rows.some((r) => rowId(r) === id)) data.pages.set(page, rows.map((r) => (rowId(r) === id ? merged(r, patch) : r)));
+      return;
+    }
+    for (const original of source.rows) {
+      if (rowId(original) !== id) continue;
+      const now = latest(original);
+      let next = original;
+      // the save function may have written the change into the caller's own row already
+      if (Object.keys(patch).every((key) => read(original, key) === patch[key])) edited.delete(original as object);
+      else {
+        next = merged(now, patch);
+        edited.set(original as object, next);
+        anyEdited = true;
+      }
+      const at = cacheRows.indexOf(now);
+      if (at >= 0) cacheRows[at] = next; // it stays where it is until the next search, filter or sort
+    }
+  }
+
+  async function editRow(id: string, input: Record<string, unknown>): Promise<EditResult> {
+    const no = (column: string, code: EditResult['problems'][number]['code'], reason: string): EditResult => ({ ok: false, changes: {}, problems: [{ column, code, reason }] });
+    const row = findRow(id);
+    if (row === undefined) return no('', 'not_found', 'no such row');
+    if (source.kind === 'local') matchingLocal(); // the order as it is now, before a value in it changes
+    const request = readEdit(spec, { id, changes: input });
+    if (request.problems.length > 0) return { ok: false, changes: {}, problems: request.problems };
+    const changes: Record<string, unknown> = {};
+    for (const column of Object.keys(request.changes)) {
+      const value = request.changes[column];
+      const before = read(row, column);
+      if (!sameValue(columns[column].kind, before, value)) changes[column] = typedValue(columns[column].kind, value, before);
+    }
+    if (Object.keys(changes).length === 0) return { ok: true, changes, problems: [] };
+    let more: unknown;
+    if (save) {
+      try {
+        more = await save({ id, changes: { ...changes }, row });
+      } catch (e) {
+        return no('', 'save_failed', e instanceof Error ? e.message : String(e));
+      }
+    }
+    if (destroyed) return { ok: true, changes, problems: [] };
+    const patch: Record<string, unknown> = typeof more === 'object' && more !== null ? { ...changes, ...(more as Record<string, unknown>) } : changes;
+    const given = patch[spec.rowId];
+    if (given !== undefined && String(given) !== id) delete patch[spec.rowId]; // an edit never moves a row to another id
+    put(id, patch);
+    // a load that was running may have read the server before this change
+    if (source.kind === 'remote' && running !== null) startLoad();
+    else notify();
+    return { ok: true, changes: patch, problems: [] };
+  }
+
   // ------------------------------------------------------------------ the methods
   const table: Table<Row> = {
     spec,
+    locale,
 
     setSearch(text) {
       if (spec.search === null) throw new Error('This table has no searchable column');
@@ -421,6 +533,7 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
       state.search = value;
       state.page = 1;
       dropAllMatching();
+      reorder();
       changed(true);
     },
 
@@ -448,6 +561,7 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
       state.sort = next.length === 0 || sameSort(next, spec.sort.default) ? null : next;
       state.page = 1;
       setProblem('sort', undefined);
+      reorder();
       changed(true);
     },
 
@@ -469,6 +583,7 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
       if (JSON.stringify(state.filters[name] ?? null) === before) return changed(false);
       state.page = 1;
       dropAllMatching();
+      reorder();
       changed(true);
     },
 
@@ -483,6 +598,7 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
       if (!had) return changed(false);
       state.page = 1;
       dropAllMatching();
+      reorder();
       changed(true);
     },
 
@@ -583,6 +699,26 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
       notify();
     },
 
+    setColumnPinned(id, pin) {
+      requireColumn(id);
+      if (pin !== null && pin !== 'start' && pin !== 'end') throw new Error("A column is pinned at 'start' or 'end', or null");
+      if (pin === null) delete layout.pinned[id];
+      else layout.pinned[id] = pin;
+      notify();
+    },
+
+    async edit(id, changes) {
+      const key = String(id);
+      for (const column of Object.keys(changes)) if (!requireColumn(column).editable) throw new Error('The column "' + column + '" is not editable');
+      if (!canSave) throw new Error('Editing server rows needs the save option');
+      if (Object.keys(changes).length === 0) return { ok: true, changes: {}, problems: [] };
+      const run = (saving.get(key) ?? Promise.resolve()).then(() => editRow(key, changes));
+      const done = run.catch(() => {});
+      saving.set(key, done);
+      void done.then(() => saving.get(key) === done && saving.delete(key));
+      return run;
+    },
+
     getState() {
       const hidden: string[] = [];
       for (const id of layout.order) if (layout.hidden[id]) hidden.push(id);
@@ -594,7 +730,7 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
         page: state.page,
         perPage: state.perPage,
         paging: mode,
-        columns: { order: layout.order.slice(), hidden, widths: { ...layout.widths } },
+        columns: { order: layout.order.slice(), hidden, widths: { ...layout.widths }, pinned: { ...layout.pinned } },
       };
     },
 
@@ -628,6 +764,12 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
           layout.widths = {};
           for (const [id, px] of Object.entries(cols.widths as Record<string, unknown>)) {
             if (Object.prototype.hasOwnProperty.call(columns, id) && typeof px === 'number' && isFinite(px) && px > 0) layout.widths[id] = px;
+          }
+        }
+        if (typeof cols.pinned === 'object' && cols.pinned !== null) {
+          layout.pinned = {};
+          for (const [id, pin] of Object.entries(cols.pinned as Record<string, unknown>)) {
+            if (Object.prototype.hasOwnProperty.call(columns, id) && (pin === 'start' || pin === 'end')) layout.pinned[id] = pin;
           }
         }
       }
@@ -670,19 +812,19 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
       return new Promise((resolve) => idleWaiters.push(() => resolve(view())));
     },
 
-    async exportCsv(opts) {
+    async exportData(opts) {
       const which = opts && opts.rows === 'matching' ? 'matching' : 'page';
       const cols = visibleColumns();
       let rows: Row[];
       if (which === 'page') rows = view().rows.map((r) => r.row);
       else if (source.kind === 'local') rows = matchingLocal().slice();
       else rows = await loadAll();
-      const lines = rows.map((row) =>
-        cols.map((c) => {
-          const value = read(row, c.id);
-          return opts && opts.formatted ? formatters[c.id](value) : rawText(c, value);
-        }),
-      );
+      return { columns: cols, rows: rows.map((row) => cols.map((c) => read(row, c.id))) };
+    },
+
+    async exportCsv(opts) {
+      const { columns: cols, rows } = await table.exportData(opts);
+      const lines = rows.map((values) => values.map((value, i) => (opts && opts.formatted ? formatters[cols[i].id](value) : rawText(cols[i], value))));
       return csvText(cols, lines, !!(opts && opts.bom));
     },
 
@@ -711,6 +853,7 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
   function applyRead(r: ReturnType<typeof readQuery>): void {
     const sameMatching = r.state.search === state.search && JSON.stringify(r.state.filters) === JSON.stringify(state.filters);
     if (!sameMatching) dropAllMatching();
+    if (!sameMatching || JSON.stringify(r.state.sort) !== JSON.stringify(state.sort)) reorder();
     state = r.state;
     problems = r.problems;
   }
@@ -726,6 +869,28 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
     } else startLoad();
   } else if (options.answer !== undefined) throw new TypeError('answer is for server rows (remoteRows) only');
   return table;
+}
+
+function merged<Row>(row: Row, patch: Record<string, unknown>): Row {
+  if (Array.isArray(row)) return Object.assign(row.slice(), patch) as unknown as Row;
+  return Object.assign(Object.create(Object.getPrototypeOf(row)), row, patch) as Row;
+}
+
+/** Whether a new value in its normal form is what the row holds already. */
+function sameValue(kind: Kind, before: unknown, value: string | null): boolean {
+  if (value === null || isEmpty(before)) return value === null && isEmpty(before);
+  if (kind === 'int' || kind === 'decimal') return numberText(before) === value;
+  if (kind === 'bool') return boolValue(before) === (value === 'true');
+  if (kind === 'date') return dateText(before) === value;
+  return String(before) === value;
+}
+
+/** A normal form as the value to hold, in the type the row used: a number stays a number while no digit is lost. */
+function typedValue(kind: Kind, value: string | null, before: unknown): unknown {
+  if (value === null) return null;
+  if (kind === 'bool') return typeof before === 'number' ? (value === 'true' ? 1 : 0) : value === 'true';
+  if (kind === 'int' || kind === 'decimal') return typeof before !== 'string' && numberText(Number(value)) === value ? Number(value) : value;
+  return value;
 }
 
 function copyFilters(filters: Record<string, string | string[]>): Record<string, string | string[]> {

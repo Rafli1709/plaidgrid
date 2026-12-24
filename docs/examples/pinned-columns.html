@@ -1,0 +1,54 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Pinned columns", "group": "Columns and cells", "order": 5, "summary": "Keep a column in place at either side while a wide table scrolls." }
+</script>
+
+<template data-intro>
+  <p>Scroll the table sideways: the invoice stays at the start and the amount at the end. Open <strong>Columns</strong> and press the pin of another column to keep it in place too.</p>
+</template>
+
+<template data-html>
+  <div id="invoices" class="wide-table"></div>
+</template>
+
+<style>
+  .wide-table { max-width: 40rem; }
+  /* cells on one line, so the table is wider than its box and scrolls sideways */
+  .wide-table tbody { white-space: nowrap; }
+</style>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true, pin: 'start', width: 150 },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true, width: 200 },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], sortable: true, width: 100 },
+      { id: 'issued', title: 'Issued', kind: 'date', sortable: true, width: 130 },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true, width: 130 },
+      { id: 'note', title: 'Note', kind: 'text', width: 220 },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr', pin: 'end', width: 140 },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    cardBelow: 0, // a table at every width, so the pinned columns show on a phone too
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li><code>pin: 'start'</code> or <code>pin: 'end'</code> in the definition, or the pin in the Columns menu, or <code>table.setColumnPinned('client', 'start')</code>.</li>
+    <li>Pinned columns come first and last, whatever their place in the definition. In a right-to-left page, start is the right side.</li>
+    <li>The check boxes stay with a column pinned at the start.</li>
+    <li>When pinned columns would cover most of the table, as on a narrow phone, they scroll with the rest.</li>
+  </ul>
+</template>

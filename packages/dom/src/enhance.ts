@@ -5,7 +5,8 @@
 // asking for it again. With JavaScript off, or before the script runs, the printed table and its links still work.
 
 import { createTable, defineTable, isDefined, localRows, pageCount, readQuery, remoteRows, writeQuery } from '@plaidgrid/core';
-import type { CellView, DefinedTable, RemoteSource, ServerResponse, Table, TableSpec } from '@plaidgrid/core';
+import type { CellView, DefinedTable, RemoteSource, ServerResponse, Table, TableOptions, TableSpec } from '@plaidgrid/core';
+import { jsonLoad } from './fetch.ts';
 import { mount } from './mount.ts';
 import type { Mounted, MountOptions } from './mount.ts';
 
@@ -32,6 +33,8 @@ export interface EnhanceOptions extends Omit<MountOptions<PrintedRow>, 'caption'
   locale?: string;
   /** The server pages the table. On by itself when the <table> has data-pg-src. */
   server?: PrintedServer;
+  /** Stores a change to an editable column, as createTable's save does. Needed to edit a table the server pages. */
+  save?: TableOptions<PrintedRow>['save'];
   /** More printed parts the web table takes the place of, such as the printed pager or search form. They are hidden while
    *  enhanced and come back on destroy(). Elements with data-pg-for="<the table's id>" are found by themselves. */
   replaces?: Element[];
@@ -88,19 +91,22 @@ export function enhance(printed: HTMLTableElement, options: EnhanceOptions): Mou
     const query = writeQuery(spec, state);
     const answer: ServerResponse<PrintedRow> | undefined =
       server.total === undefined ? undefined : { rows, total: server.total, page: state.page, perPage: state.perPage };
-    table = createTable({ spec, source: remoteRows({ load: server.load }), locale: options.locale, query, answer });
+    table = createTable({ spec, source: remoteRows({ load: server.load }), locale: options.locale, query, answer, save: options.save });
     // with syncUrl the address wins at mount: give it the printed page's query first, so nothing is asked again for it
     if (options.syncUrl && win && answer) alignAddress(win, spec, query);
     // a failed load can still reach the same view as the page the server prints
     if (fallbackLink === undefined) fallbackLink = true;
   } else {
-    table = createTable({ spec, source: localRows(rows), locale: options.locale });
-    // a printed cell keeps its own markup; a column the project renders itself goes through its function
+    table = createTable({ spec, source: localRows(rows), locale: options.locale, save: options.save });
+    const printedValue = new Map(rows.map((row) => [String(row[spec.rowId]), row]));
+    // a printed cell keeps its own markup until its value is changed; a column the project renders itself goes through its
+    // function
     for (const id of at) {
       if (!id) continue;
       const column = id;
       render[column] = (cell: CellView, row: PrintedRow) => {
-        const kept = content.get(String(row[spec.rowId]))?.get(column);
+        const key = String(row[spec.rowId]);
+        const kept = printedValue.get(key)?.[column] === cell.value ? content.get(key)?.get(column) : undefined;
         const frag = doc.createDocumentFragment();
         if (kept) for (const n of kept) frag.append(n.cloneNode(true));
         else frag.append(cell.text);
@@ -136,6 +142,7 @@ export function enhance(printed: HTMLTableElement, options: EnhanceOptions): Mou
     table,
     element: host,
     layout: mounted.layout,
+    redraw: mounted.redraw,
     destroy() {
       mounted.destroy();
       table.destroy();
@@ -176,17 +183,7 @@ function serverOf(printed: HTMLTableElement, given: PrintedServer | undefined): 
   let load = given?.load;
   if (load === undefined) {
     if (url === '') throw new Error('enhance: server paging needs server.url, server.load or data-pg-src');
-    const win = printed.ownerDocument.defaultView;
-    const get: typeof fetch = win && typeof win.fetch === 'function' ? win.fetch.bind(win) : fetch;
-    load = async (query, signal) => {
-      const res = await get(url + (query === '' ? '' : (url.indexOf('?') >= 0 ? '&' : '?') + query), {
-        headers: { Accept: 'application/json' },
-        credentials: 'same-origin',
-        signal,
-      });
-      if (!res.ok) throw new Error('The server answered ' + res.status);
-      return (await res.json()) as ServerResponse<PrintedRow>;
-    };
+    load = jsonLoad<PrintedRow>(printed.ownerDocument.defaultView, url);
   }
   let total = given?.total;
   if (total === undefined) {

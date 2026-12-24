@@ -41,6 +41,7 @@ app.get('/api/invoices', async (req, res) => {
 | `respond(query, rows, total)` | The JSON answer, with driver values put in the form the core reads |
 | `pagination(query, total)` | Page, pages, from, to and the page window, for a pager the server prints |
 | `enhanceAttributes(query, total, src)` | The `data-pg-*` attributes for a printed `<table>` |
+| `readEdit(spec, body)`, `updateSql(spec, edit, { dialect })` | A checked change and the pieces of its `UPDATE` ([Saving edits](#saving-edits), since 0.3) |
 
 Reference: the [`@plaidgrid/server` README](https://github.com/Rafli1709/plaidgrid/blob/main/packages/server/README.md).
 
@@ -69,6 +70,42 @@ echo json_encode($query->respond($rows->fetchAll(PDO::FETCH_ASSOC), (int) $count
 Every placeholder is `?`, on PostgreSQL too, because PDO numbers them itself. The methods match the Node adapter: `problems()`, `toQuery()`, `sql()`, `respond()`, `pagination()`, `withPage()` and `enhanceAttributes()`.
 
 Reference: the [`plaidgrid/plaidgrid` README](https://github.com/Rafli1709/plaidgrid/blob/main/packages/php/README.md).
+
+## Saving edits
+
+Since 0.3 both adapters also check a change the [web table](web-table.md#editing) sends, `{ id, changes: { column: value } }`, by the browser's rules, and give the pieces of its `UPDATE`. Only `editable` columns are taken; a wrong value is reported in `problems`, never thrown.
+
+```ts
+import { readEdit, updateSql } from '@plaidgrid/server';
+
+app.patch('/api/invoices/:id', async (req, res) => {
+  const edit = readEdit(spec, req.body); // express.json()
+  if (!edit.ok) return res.status(422).json({ problems: edit.problems });
+  const sql = updateSql(spec, edit, { dialect: 'postgres' });
+  // your own condition for who may change the row
+  await pool.query('UPDATE invoices SET ' + sql.set + ' WHERE ' + sql.where + ' AND owner_id = $' + (sql.values.length + 1),
+    [...sql.values, req.user.id]);
+  res.sendStatus(204);
+});
+```
+
+```php
+$edit = $table->readEdit(file_get_contents('php://input'));
+if (!$edit->ok()) {
+    http_response_code(422);
+    exit(json_encode(['problems' => $edit->problems()]));
+}
+$sql = $edit->sql($pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
+$st = $pdo->prepare('UPDATE invoices SET ' . $sql->set() . ' WHERE ' . $sql->where() . ' AND owner_id = ?');
+$st->execute([...$sql->values(), $userId]);
+```
+
+The adapters check **what** a new value may be, not **who** may make it. Your endpoint must still:
+
+- check that the visitor is signed in and may change this row and these columns (`changes`); the web table's `canEdit` only chooses what the screen offers;
+- refuse cross-site forged requests, as for any change (a CSRF token, or a same-site cookie and a content type check).
+
+A column with `dbColumn` written as `table.column` needs `table` in the options (PHP: the second argument of `sql()`), and only columns of the updated table can be saved.
 
 ## A printed table the web table takes over
 

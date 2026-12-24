@@ -10,6 +10,7 @@ digits and spaces in the columns that are sorted); cases that depend on them car
 from __future__ import annotations
 
 import datetime
+import json
 import math
 import re
 import unicodedata
@@ -22,6 +23,8 @@ LIST_MAX = 50
 TEXT_MAX = 200
 SEARCH_OP_MAX = 100
 PAGE_MAX = 1_000_000
+EDIT_TEXT_MAX = 10_000
+SAFE_INT = 2 ** 53 - 1  # the whole numbers every language holds exactly
 INT_RE = re.compile(r"-?[0-9]{1,18}")
 DEC_RE = re.compile(r"-?[0-9]{1,18}(\.[0-9]{1,6})?")
 DATE_RE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
@@ -135,6 +138,82 @@ def check_value(t: str, kind: str, allowed, longest: int):
         w = t.lower() if t.isascii() else t
         return (("true" if BOOLS[w] else "false"), None) if w in BOOLS else (None, "bad_value")
     raise ValueError(kind)
+
+
+def bad_text(s: str) -> bool:
+    return "\x00" in s or any(0xD800 <= ord(ch) <= 0xDFFF for ch in s)
+
+
+def is_number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def is_safe_whole(v) -> bool:
+    return is_number(v) and float(v).is_integer() and abs(v) <= SAFE_INT
+
+
+def check_edit(col: dict, value):
+    """One new value for a column: (normal text, None), (None, None) when it empties the cell, or (None, code)."""
+    kind = col["kind"]
+    text = ""
+    if isinstance(value, str):
+        if bad_text(value):
+            return None, "bad_value"
+        text = trim(value)
+    elif value is not None:
+        if kind == "bool" and isinstance(value, bool):
+            text = "true" if value else "false"
+        elif kind == "int" and is_safe_whole(value):
+            text = str(int(value))
+        elif kind == "decimal" and is_number(value):
+            text = format(Decimal(repr(value)), "f")
+        else:
+            return None, "bad_value"
+    if text == "":
+        return (None, "required") if col.get("required") else (None, None)
+    return check_value(text, kind, col.get("allowed"), EDIT_TEXT_MAX)
+
+
+def read_edit(spec: dict, body) -> dict:
+    """A change sent to a server, { id, changes }, as an object or its JSON text."""
+    problems: list[dict] = []
+    out = {"id": "", "changes": {}, "problems": problems}
+    if isinstance(body, str):
+        try:
+            body = json.loads(body)
+        except ValueError:
+            body = None
+    changes = body.get("changes") if isinstance(body, dict) else None
+    if not isinstance(changes, dict) or not changes:
+        problems.append({"column": "", "code": "bad_value"})
+        return out
+
+    rid = body.get("id")
+    if next(c for c in spec["columns"] if c["id"] == spec["rowId"])["kind"] == "int":
+        text = trim(rid) if isinstance(rid, str) else str(int(rid)) if is_safe_whole(rid) else ""
+        ident = canon_int(text) if INT_RE.fullmatch(text) else None
+    else:
+        ident = rid if isinstance(rid, str) and rid != "" and not bad_text(rid) and clen(rid) <= TEXT_MAX else None
+    if ident is None:
+        problems.append({"column": spec["rowId"], "code": "bad_value"})
+    else:
+        out["id"] = ident
+
+    # the columns in the definition's order, then the names it does not know
+    for col in spec["columns"]:
+        if col["id"] not in changes:
+            continue
+        if not col.get("editable"):
+            problems.append({"column": col["id"], "code": "not_editable"})
+            continue
+        value, code = check_edit(col, changes[col["id"]])
+        if code:
+            problems.append({"column": col["id"], "code": code})
+        else:
+            out["changes"][col["id"]] = value
+    known = {c["id"] for c in spec["columns"]}
+    problems.extend({"column": name, "code": "not_editable"} for name in changes if name not in known)
+    return out
 
 
 class Table:

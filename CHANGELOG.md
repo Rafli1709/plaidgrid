@@ -4,9 +4,23 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+The next minor version (0.3.0). `@plaidgrid/vue`, `@plaidgrid/svelte` and `@plaidgrid/angular` are new; every package moves to the same version together.
+
 ### Added
 
+- **Editing in the table.** Columns marked `editable` (and `required`) in the definition get a pencil in each cell, a sheet of fields on a phone card, checks by the column's kind, and your own `save` function (core option; also `enhance`), with `canEdit` and `onEdit`. `table.edit(id, changes)` does it from code. The Node and PHP adapters check a change with `readEdit` and write the `UPDATE` pieces; the shared cases grew to cover it.
+- **Excel export:** `exportXlsx(table, { rows: 'page' | 'matching', formatted?, sheet? })` from `@plaidgrid/core/xlsx`, with real numbers, dates and yes/no values and no library. `table.exportData()` gives the same rows for your own format.
+- **Pinned columns:** `pin: 'start' | 'end'` in the definition, a pin button in the Columns menu, and `table.setColumnPinned()`.
+- **Drag to move columns** with a mouse or a pen (`dragColumns`); the Columns menu still does it by keyboard and touch.
+- **Endless scrolling** for the card view (`endless: true`).
+- **A `<plaid-grid>` element** (`@plaidgrid/dom/element`), with its definition and rows as JSON inside it, and events.
+- **`@plaidgrid/vue`** (Vue 3.4+), **`@plaidgrid/svelte`** (Svelte 5.29+) and **`@plaidgrid/angular`** (Angular 21+): the web table as a component, with your own cell content the framework's way, and a check that packs them, installs them into an example app and uses it in three browsers.
+- `@plaidgrid/react`: the `save`, `editing`, `canEdit`, `onEdit`, `dragColumns` and `endless` props.
 - **Kotlin and Android** (`packages/kotlin`, not on Maven Central yet): `plaidgrid-core`, the core in plain Kotlin, which passes all 191 shared cases, and `plaidgrid-compose`, the table for Jetpack Compose with Material 3: `rememberPlaidTable()` with rows in memory or from a server, and `PlaidTable` with cards on a phone, a table where there is room, search, sort, a filter form, columns, selection, pages and Show more, in English and Indonesian. An example app in `examples/android`.
+
+### Changed
+
+- The core package is a little larger (its size budget went from 15 to 17 kB, gzipped) for editing and pinned columns. Excel export is a separate import.
 
 ### Fixed
 

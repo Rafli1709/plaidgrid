@@ -44,9 +44,14 @@ history.replaceState(null, '', '?' + table.toQuery());
 | `refresh()` | Loads the current page again |
 | `settled()` | Resolves with the view once no load is running |
 | `exportCsv({ rows: 'page' or 'matching', formatted?, bom? })` | CSV text (a Promise); server data is fetched `paging.maxSize` rows at a time |
+| `exportData({ rows, formatted? })` | The same columns and rows as data (a Promise), for another file format |
+| `edit(id, changes)` | Checks and stores a change to `editable` columns (a Promise of `{ ok, changes, problems }`), through the `save` option |
+| `setColumnPinned(id, 'start' \| 'end' \| null)` | Keeps a column at one side of a wide table |
 | `destroy()` | Drops listeners and aborts a running load |
 
-`readQuery(spec, input)` and `writeQuery(spec, state)` read and write the query format on their own, for the server adapters.
+`readQuery(spec, input)` and `writeQuery(spec, state)` read and write the query format on their own, and `readEdit(spec, body)` checks a saved change, all for the server adapters.
+
+`exportXlsx(table, { rows, formatted?, sheet? })` from `@plaidgrid/core/xlsx` (a separate import) makes an Excel file.
 
 With server rows, `answer` gives the server's answer for the starting state when it is already on the page (a table a PHP page printed, which `enhance()` in `@plaidgrid/dom` takes over). The table shows it at once and asks for nothing until the state changes. A change that only needs pages the table already holds asks for nothing either: the same query again (as an address read at start can give), or switching between `'pages'` and `'more'` paging over the same rows. A load still running for another state is then dropped.
 
@@ -57,7 +62,7 @@ A wrong value from a visitor (in the address, a saved state or a setter) is neve
 ```ts
 interface View<Row> {
   status: 'ready' | 'loading' | 'error';
-  headers: { id; title; align; sort: 'asc' | 'desc' | null; sortIndex: number | null; sortable; kind; width; priority }[];
+  headers: { id; title; align; sort: 'asc' | 'desc' | null; sortIndex: number | null; sortable; kind; width; priority; pin; editable }[];
   rows: { id: string; row: Row; cells: { id: string; value: unknown; text: string }[]; selected: boolean }[];
   page; perPage; pages; total;
   from; to;                                  // first and last row number shown, 0 and 0 when none
@@ -69,7 +74,7 @@ interface View<Row> {
 }
 ```
 
-`headers` carry `sortable`, `kind`, `width` and `priority`, and each row carries `selected`, because the web table and the card view need them.
+`headers` carry `sortable`, `kind`, `width`, `priority`, `pin` and `editable`, and each row carries `selected`, because the web table and the card view need them.
 
 ## Tests
 

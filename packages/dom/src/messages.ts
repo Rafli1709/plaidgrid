@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Every text the web table shows. English and Indonesian ship with v1; a project can pass its own, whole or in part.
 
-import type { Op } from '@plaidgrid/core';
+import type { EditCode, Kind, Op } from '@plaidgrid/core';
 
 export interface Messages {
   search: string;
@@ -56,6 +56,19 @@ export interface Messages {
   /** The disclosure at the bottom of a card that holds its priority 3 fields. */
   more: string;
   selectShown: string;
+  /** The button on a cell that can be changed: from its column's title and the row's name. */
+  edit: (column: string, row: string) => string;
+  /** The button on a card, and the title of its sheet. */
+  editRow: (row: string) => string;
+  save: string;
+  /** Said once a change is stored. */
+  saved: string;
+  /** The empty choice in a list, when a value may be left empty. */
+  noValue: string;
+  /** Why a value was not taken. `example` is a number written as the table's locale writes it. */
+  editError: (code: EditCode, kind: Kind, example: string) => string;
+  /** The pin button in the columns menu, pressed while the column is pinned. */
+  pin: (title: string) => string;
 }
 
 export const en: Messages = {
@@ -103,6 +116,23 @@ export const en: Messages = {
   shownOf: (count, total) => count + ' of ' + total,
   more: 'More',
   selectShown: 'Select all shown',
+  edit: (column, row) => 'Edit ' + column + ' of ' + row,
+  editRow: (row) => 'Edit ' + row,
+  save: 'Save',
+  saved: 'Saved',
+  noValue: '(none)',
+  editError: (code, kind, example) => {
+    if (code === 'required') return 'This cannot be empty.';
+    if (code === 'too_long') return 'This is too long.';
+    if (code === 'not_allowed') return 'Choose one of the listed values.';
+    if (code === 'not_editable') return 'This cannot be changed.';
+    if (code === 'not_found') return 'This row is no longer there.';
+    if (code === 'save_failed') return 'The change could not be saved.';
+    if (kind === 'int') return 'Enter a whole number, such as ' + example + '.';
+    if (kind === 'decimal') return 'Enter a number, such as ' + example + '.';
+    return kind === 'date' ? 'Enter a date.' : 'This value cannot be used.';
+  },
+  pin: (title) => 'Pin ' + title,
 };
 
 const OPS_EN: Record<Op, string> = { eq: '', in: '', gt: ' above', gte: ' from', lt: ' below', lte: ' to', contains: ' contains', starts: ' starts with' };
@@ -152,6 +182,23 @@ export const id: Messages = {
   shownOf: (count, total) => count + ' dari ' + total,
   more: 'Selengkapnya',
   selectShown: 'Pilih semua yang tampil',
+  edit: (column, row) => 'Ubah ' + column + ' milik ' + row,
+  editRow: (row) => 'Ubah ' + row,
+  save: 'Simpan',
+  saved: 'Tersimpan',
+  noValue: '(kosong)',
+  editError: (code, kind, example) => {
+    if (code === 'required') return 'Tidak boleh kosong.';
+    if (code === 'too_long') return 'Terlalu panjang.';
+    if (code === 'not_allowed') return 'Pilih salah satu nilai yang tersedia.';
+    if (code === 'not_editable') return 'Ini tidak dapat diubah.';
+    if (code === 'not_found') return 'Baris ini sudah tidak ada.';
+    if (code === 'save_failed') return 'Perubahan tidak dapat disimpan.';
+    if (kind === 'int') return 'Isi bilangan bulat, misalnya ' + example + '.';
+    if (kind === 'decimal') return 'Isi angka, misalnya ' + example + '.';
+    return kind === 'date' ? 'Isi tanggal.' : 'Nilai ini tidak dapat dipakai.';
+  },
+  pin: (title) => 'Sematkan ' + title,
 };
 
 const OPS_ID: Record<Op, string> = { eq: '', in: '', gt: ' di atas', gte: ' dari', lt: ' di bawah', lte: ' sampai', contains: ' berisi', starts: ' diawali' };

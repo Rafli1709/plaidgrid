@@ -1,0 +1,60 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "The plaid-grid tag", "group": "Basics", "order": 6, "summary": "Write the table as HTML: a tag with its definition and rows inside." }
+</script>
+
+<template data-intro>
+  <p>Search, tick a row, or change a name: the tag sends an event for each, shown under the table.</p>
+</template>
+
+<template data-html>
+  <plaid-grid id="people" caption="People">
+    <script type="application/json" data-pg="definition">
+      {
+        "v": 1,
+        "rowId": "id",
+        "columns": [
+          { "id": "id", "title": "No", "kind": "int", "sortable": true },
+          { "id": "name", "title": "Name", "kind": "text", "sortable": true, "searchable": true, "editable": true, "required": true },
+          { "id": "city", "title": "City", "kind": "text", "sortable": true, "searchable": true },
+          { "id": "joined", "title": "Joined", "kind": "date", "sortable": true },
+          { "id": "active", "title": "Active", "kind": "bool", "editable": true }
+        ],
+        "paging": { "size": 5 }
+      }
+    </script>
+    <script type="application/json" data-pg="rows">
+      [
+        { "id": 1, "name": "Ayu Lestari", "city": "Bandung", "joined": "2024-03-11", "active": true },
+        { "id": 2, "name": "Budi Santoso", "city": "Surabaya", "joined": "2023-07-02", "active": true },
+        { "id": 3, "name": "Citra Dewi", "city": "Denpasar, Bali", "joined": "2025-01-20", "active": false },
+        { "id": 4, "name": "Dimas Pratama", "city": "Yogyakarta", "joined": "2022-11-30", "active": true },
+        { "id": 5, "name": "Eka Wulandari", "city": "Semarang", "joined": "2026-04-05", "active": true },
+        { "id": 6, "name": "Fajar Nugroho", "city": "Medan", "joined": "2021-09-14", "active": false },
+        { "id": 7, "name": "Gita Permata", "city": "Ubud, Bali", "joined": "2024-08-23", "active": true },
+        { "id": 8, "name": "Hadi Wijaya", "city": "Makassar", "joined": "2023-02-17", "active": true }
+      ]
+    </script>
+  </plaid-grid>
+  <pre id="said" aria-live="polite">No events yet.</pre>
+</template>
+
+<script type="module">
+  import '@plaidgrid/dom/element'; // defines <plaid-grid>
+
+  const grid = document.getElementById('people');
+  for (const name of ['change', 'selection', 'edit']) {
+    grid.addEventListener('plaidgrid:' + name, (event) => {
+      document.getElementById('said').textContent = name + ': ' + JSON.stringify(event.detail);
+    });
+  }
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Settings are attributes (<code>caption</code>, <code>locale</code>, <code>card-below</code>, <code>endless</code>, …). The definition, rows and labels are JSON in <code>&lt;script data-pg&gt;</code> children, or properties set from a script.</li>
+    <li><code>src="/api/people"</code> takes rows from your server instead of the page.</li>
+    <li><code>grid.table</code> is the core table, for <code>select()</code>, <code>exportCsv()</code> and the rest.</li>
+    <li>Events: <code>plaidgrid:ready</code>, <code>change</code>, <code>selection</code>, <code>edit</code> and, with <code>open-rows</code>, <code>activate</code>.</li>
+  </ul>
+</template>

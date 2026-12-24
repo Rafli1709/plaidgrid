@@ -20,7 +20,11 @@ plaidgrid needs no jQuery, and the browser and the server read one definition. T
 | `stateSave: true` | [`getState()` and `setState()`](from-code.md#remember-the-view) |
 | `language` | `messages` and `locale` |
 | Select extension | on by default (`selectable`) |
-| Buttons: CSV | [`exportCsv()`](from-code.md#download-as-csv) |
+| Buttons: CSV, Excel | [`exportCsv()`](from-code.md#download-as-csv), [`exportXlsx()`](from-code.md#download-as-excel) |
+| Editor (changing cells) | `editable` columns and [`save`](from-code.md#save-edits) |
+| FixedColumns | [`pin`](features.md#columns) |
+| ColReorder | drag a header, or the Columns menu |
+| Scroller, infinite scroll | `endless: true` on phones (no virtual scrolling) |
 | Responsive extension | cards below 640 px, built in |
 | `table.on('order search page', ...)` | [`table.subscribe(...)`](from-code.md#know-what-happened) |
 | `rows.add().draw()` | change your array, then `table.refresh()` |
@@ -31,16 +35,15 @@ plaidgrid needs no jQuery, and the browser and the server read one definition. T
 
 DataTables sends `draw`, `start`, `length` and a long `columns[...]` list, and expects `recordsTotal`, `recordsFiltered` and `data`. plaidgrid sends readable words, `?q=ann&status=late&sort=-amount&page=2`, and expects `{ rows, total, page, perPage }`. You do not parse either by hand: the [Node](server-node.md) and [PHP](server-php.md) adapters check the query and give you safe SQL pieces.
 
-## What plaidgrid does not have (v0.2)
+## What plaidgrid does not have
 
 Be sure you do not need these before you move:
 
-- Excel, PDF and print buttons (CSV only)
-- Editing in the table (Editor)
+- PDF and print buttons (CSV and Excel only)
+- Adding and deleting rows in the table (Editor's create and remove)
 - Row grouping, child rows
 - Column totals in a footer
-- Fixed (pinned) columns, virtual scrolling
-- Drag to reorder columns (there is a Columns menu instead)
+- Virtual scrolling
 - Search panes and a query builder
 - jQuery API and plug-ins
 

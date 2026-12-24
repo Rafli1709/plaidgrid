@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Makes the packages as npm would ship them, as .tgz files, to try in an app what npm does not have yet:
 //
-//   npm run pack:app -- ../my-app        core, dom and react into ../my-app/vendor
+//   npm run pack:app -- ../my-app        into ../my-app/vendor: the @plaidgrid packages the app's package.json asks for,
+//                                        or else core, dom and react
 //   npm run pack:app -- ../my-app server with the Node server package too
 //
 // It prints the npm install line for the app and changes nothing there but the vendor folder.
@@ -28,9 +29,21 @@ export function pack(dir: string, names: readonly string[]): string[] {
   });
 }
 
+/** The @plaidgrid packages an app's package.json asks for. */
+function asked(app: string): string[] {
+  const file = join(app, 'package.json');
+  if (!existsSync(file)) return [];
+  const { dependencies = {} } = JSON.parse(readFileSync(file, 'utf8')) as { dependencies?: Record<string, string> };
+  return Object.keys(dependencies)
+    .filter((name) => name.startsWith('@plaidgrid/'))
+    .map((name) => name.slice('@plaidgrid/'.length));
+}
+
 if (import.meta.main) {
   const [app = join(root, 'packed'), ...more] = process.argv.slice(2);
-  const dir = resolve(app, app === join(root, 'packed') ? '.' : 'vendor');
-  const files = pack(dir, ['core', 'dom', 'react', ...more]);
+  const own = app === join(root, 'packed');
+  const dir = resolve(app, own ? '.' : 'vendor');
+  const wanted = own ? [] : asked(resolve(app));
+  const files = pack(dir, [...new Set([...(wanted.length > 0 ? wanted : ['core', 'dom', 'react']), ...more])]);
   console.log('\nIn the app, with the files kept in its repository:\n\n  npm install ' + files.map((f) => './vendor/' + f).join(' ') + '\n');
 }

@@ -4,10 +4,16 @@
 export type {
   Align,
   CellView,
+  Change,
   ColumnSpec,
   CsvOptions,
   DefinedColumn,
   DefinedTable,
+  EditCode,
+  EditProblem,
+  EditRequest,
+  EditResult,
+  ExportData,
   FilterSpec,
   Format,
   HeaderView,
@@ -15,6 +21,7 @@ export type {
   LocalSource,
   Op,
   PagingMode,
+  Pin,
   Problem,
   ProblemCode,
   QueryInput,
@@ -36,3 +43,6 @@ export { createTable, localRows, remoteRows } from './table.ts';
 export type { Table, TableOptions } from './table.ts';
 export { pageCount, pageWindow } from './paging.ts';
 export { compareDecimal } from './values.ts';
+export { checkEdit, readEdit, EDIT_TEXT_MAX } from './edit.ts';
+export type { CheckedEdit } from './edit.ts';
+export { rawText } from './format.ts';

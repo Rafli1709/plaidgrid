@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// The Node adapter: reads a query with the core's own rules, then gives back the pieces of a SQL statement. It never runs a
-// statement and never puts a visitor's text into the SQL text: column names come only from the checked definition and every
+// The Node adapter: reads a query or an edit with the core's own rules, then gives back the pieces of a SQL statement. It never
+// runs a statement and never puts a visitor's text into the SQL text: column names come only from the checked definition and every
 // value is bound as a parameter. The rules are pinned by spec/cases and shared with the PHP adapter.
 
-import { defineTable, pageCount, pageWindow, readQuery as readCore, writeQuery } from '@plaidgrid/core';
-import type { DefinedTable, Kind, Problem, QueryInput, QueryState, ServerResponse, SortItem } from '@plaidgrid/core';
+import { defineTable, pageCount, pageWindow, readEdit as readCoreEdit, readQuery as readCore, writeQuery } from '@plaidgrid/core';
+import type { DefinedColumn, DefinedTable, EditProblem, Kind, Problem, QueryInput, QueryState, ServerResponse, SortItem } from '@plaidgrid/core';
 
 export type Dialect = 'mysql' | 'postgres' | 'sqlite';
 
@@ -60,21 +60,82 @@ export function readQuery(table: DefinedTable | unknown, input: QueryInput): Ser
   });
 }
 
+/** A change the web table sent, read and checked. */
+export interface ServerEdit {
+  readonly table: DefinedTable;
+  /** The row to change, as a text. */
+  readonly id: string;
+  /** The new values by column id, in their normal form; null empties the cell. */
+  readonly changes: Readonly<Record<string, string | null>>;
+  readonly problems: readonly EditProblem[];
+  /** Nothing is wrong and there is something to change: only then may it be saved. */
+  readonly ok: boolean;
+}
+
+export interface UpdatePieces {
+  /** The assignments, without the word SET. */
+  set: string;
+  /** The condition that picks the row, without the word WHERE. */
+  where: string;
+  /** The values of the placeholders in `set` and then `where`, in order. */
+  values: unknown[];
+}
+
+/**
+ * Reads a change the web table sends, { id, changes: { column: value } }, such as req.body. Only editable columns are taken and
+ * every value is checked by the browser's rules; a wrong one is reported, never thrown. Save it only when `ok` is true.
+ */
+export function readEdit(table: DefinedTable | unknown, body: unknown): ServerEdit {
+  const spec = defineTable(table);
+  const { id, changes, problems } = readCoreEdit(spec, body);
+  return Object.freeze({
+    table: spec,
+    id,
+    changes: Object.freeze(changes),
+    problems: Object.freeze(problems.map((p) => Object.freeze(p))),
+    ok: problems.length === 0 && Object.keys(changes).length > 0,
+  });
+}
+
+/**
+ * The pieces of an UPDATE for a change. Add your own condition for who may change the row:
+ *
+ *     const sql = updateSql(spec, edit, { dialect: 'postgres' });
+ *     await pool.query('UPDATE invoices SET ' + sql.set + ' WHERE ' + sql.where + ' AND owner_id = $' + (sql.values.length + 1),
+ *       [...sql.values, userId]);
+ *
+ * `table` is the name of the updated table, needed when a dbColumn is written table.column.
+ */
+export function updateSql(table: DefinedTable | unknown, edit: ServerEdit, options: SqlOptions & { table?: string }): UpdatePieces {
+  const spec = defineTable(table);
+  if (edit === null || typeof edit !== 'object' || edit.ok !== true) throw new TypeError('updateSql needs an edit from readEdit() with ok true: check it first');
+  const dialect = dialectOf(options?.dialect);
+  const marks = placeholders(dialect, options.firstPlaceholder);
+  const columns = new Map(spec.columns.map((c) => [c.id, c] as const));
+  // PostgreSQL and SQLite refuse a table's name in SET, and a column of another table cannot be updated by this statement
+  const own = (column: DefinedColumn): string => {
+    const parts = (column.dbColumn ?? column.id).split('.');
+    if (parts.length === 2 && parts[0] !== options.table) throw new TypeError('the column "' + column.id + '" is in the table "' + parts[0] + '": pass that name as table, or update it with your own statement');
+    return columnSql({ ...column, dbColumn: parts[parts.length - 1] }, dialect);
+  };
+  const set: string[] = [];
+  for (const [id, value] of Object.entries(edit.changes)) {
+    const column = columns.get(id);
+    if (column === undefined || !column.editable) throw new TypeError('"' + id + '" is not an editable column of this table');
+    set.push(own(column) + ' = ' + (value === null ? marks.null() : marks.bind(column.kind, value)));
+  }
+  const key = columns.get(spec.rowId)!;
+  const where = own(key) + ' = ' + marks.bind(key.kind, edit.id);
+  return { set: set.join(', '), where, values: marks.values };
+}
+
 /** The pieces of a SQL statement for the query. Throws only on a wrong dialect or a query that readQuery did not make. */
 export function sqlPieces(table: DefinedTable | unknown, query: ServerQuery, options: SqlOptions): SqlPieces {
   const spec = defineTable(table);
   if (query === null || typeof query !== 'object' || query.state === undefined) throw new TypeError('sqlPieces needs the query that readQuery() gave');
   const dialect = dialectOf(options?.dialect);
-  const first = options.firstPlaceholder ?? 1;
-  if (!Number.isInteger(first) || first < 1) throw new TypeError('firstPlaceholder must be a whole number from 1');
   const state = query.state;
-  const values: unknown[] = [];
-  const mark = () => (dialect === 'postgres' ? '$' + (first + values.length) : '?');
-  const bind = (kind: Kind, value: string): string => {
-    const at = mark();
-    values.push(bound(kind, value, dialect));
-    return cast(kind, at, dialect);
-  };
+  const { values, mark, bind } = placeholders(dialect, options.firstPlaceholder);
   const like = dialect === 'postgres' ? ' ILIKE ' : ' LIKE ';
   const columns = new Map(spec.columns.map((c) => [c.id, c] as const));
   const where: string[] = [];
@@ -198,6 +259,27 @@ function dialectOf(value: unknown): Dialect {
   if (value === 'mysql' || value === 'sqlite' || value === 'postgres') return value;
   if (value === 'postgresql' || value === 'pgsql') return 'postgres';
   throw new TypeError("dialect must be 'mysql', 'postgres' or 'sqlite'");
+}
+
+/** The values bound so far, and the placeholders that stand for them: ? or, for PostgreSQL, $1 and so on. */
+function placeholders(dialect: Dialect, first = 1) {
+  if (!Number.isInteger(first) || first < 1) throw new TypeError('firstPlaceholder must be a whole number from 1');
+  const values: unknown[] = [];
+  const mark = (): string => (dialect === 'postgres' ? '$' + (first + values.length) : '?');
+  return {
+    values,
+    mark,
+    null(): string {
+      const at = mark();
+      values.push(null);
+      return at;
+    },
+    bind(kind: Kind, value: string): string {
+      const at = mark();
+      values.push(bound(kind, value, dialect));
+      return cast(kind, at, dialect);
+    },
+  };
 }
 
 /** The column's name in the database, quoted for the dialect. Names were checked by defineTable(), so quoting cannot be broken out of. */

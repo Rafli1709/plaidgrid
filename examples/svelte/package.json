@@ -1,0 +1,21 @@
+{
+  "name": "plaidgrid-svelte-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "svelte-check --fail-on-warnings && vite build"
+  },
+  "dependencies": {
+    "@plaidgrid/core": "file:vendor/plaidgrid-core-0.2.0.tgz",
+    "@plaidgrid/dom": "file:vendor/plaidgrid-dom-0.2.0.tgz",
+    "@plaidgrid/svelte": "file:vendor/plaidgrid-svelte-0.2.0.tgz",
+    "svelte": "^5.46.4"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.3"
+  }
+}

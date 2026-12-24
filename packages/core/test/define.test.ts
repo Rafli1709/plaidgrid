@@ -49,7 +49,10 @@ test('each mistake is named by its field', () => {
   fails((s) => ((s.columns[1] as any).dbColumn = 'a.b.c'), 'columns[1].dbColumn');
   fails((s) => ((s.columns[1] as any).priority = 4), 'columns[1].priority');
   fails((s) => ((s.columns[1] as any).width = 0), 'columns[1].width');
-  fails((s) => ((s.columns[1] as any).editable = true), 'columns[1].editable');
+  fails((s) => ((s.columns[1] as any).editable = 'yes'), 'columns[1].editable');
+  fails((s) => ((s.columns[1] as any).required = true), 'columns[1].required'); // only for an editable column
+  fails((s) => ((s.columns[0] as any).editable = true), 'columns[0].editable'); // the row id
+  fails((s) => ((s.columns[1] as any).pin = 'left'), 'columns[1].pin');
   fails((s) => ((s.columns[1] as any).colour = 'red'), 'columns[1].colour');
   fails((s) => (s.rowId = 'nope'), 'rowId');
   fails((s) => (s.rowId = 'due'), 'rowId');

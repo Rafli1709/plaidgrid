@@ -1,0 +1,51 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Endless cards", "group": "Phones", "order": 2, "summary": "On a phone, the next cards load as you reach the end of the list." }
+</script>
+
+<template data-intro>
+  <p>Scroll the list to its end: more cards arrive by themselves. The <strong>Show more</strong> button stays for keyboards and screen readers.</p>
+</template>
+
+<template data-html>
+  <div class="phone-scroll">
+    <div id="invoices"></div>
+  </div>
+</template>
+
+<style>
+  .phone-scroll { max-width: 390px; height: 34rem; overflow: auto; }
+</style>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true, priority: 1 },
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true, priority: 2 },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true, priority: 2 },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr', priority: 2 },
+    ],
+    paging: { size: 6 },
+  });
+
+  const table = createTable({ spec: definition, source: localRows(invoices) });
+  mount(document.getElementById('invoices'), table, {
+    caption: 'Invoices',
+    endless: true, // cards only; a table keeps its pages
+    cardHeading: 3,
+  });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Only the card view is endless. A wide table keeps its pager.</li>
+    <li>Each load adds one page (here 6 rows). With server rows it asks your server for the next page.</li>
+    <li>Cards stay in the page as they arrive, with no virtual scrolling: for thousands of rows, let people search and filter.</li>
+  </ul>
+</template>

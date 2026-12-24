@@ -1,21 +1,27 @@
 // SPDX-License-Identifier: MIT
-// Builds the npm packages: packages/{core,dom,server,react}/dist with JavaScript and type files, by tsc and nothing else. The repo
-// itself runs the TypeScript sources (the "source" export condition); what npm ships is dist, because Node does not strip
-// types inside node_modules and browsers cannot run .ts. Run with `npm run build`; `npm pack` and `npm publish` run it too.
+// Builds the npm packages: packages/*/dist with JavaScript and type files, by tsc, and the Angular package by Angular's own
+// compiler. The repo itself runs the TypeScript sources (the "source" export condition); what npm ships is dist, because Node
+// does not strip types inside node_modules and browsers cannot run .ts. Run with `npm run build`; `npm pack` and
+// `npm publish` run it too.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const local = join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc');
-const tsc = existsSync(local) ? local : 'tsc'; // else a tsc on the PATH
+function tool(name: string): string {
+  const local = join(root, 'node_modules', '.bin', process.platform === 'win32' ? name + '.cmd' : name);
+  return existsSync(local) ? local : name; // else one on the PATH
+}
 
-// core first: dom and server compile against core's built type files.
-for (const name of ['core', 'dom', 'server', 'react']) {
+// core first: the others compile against core's built type files, and the frameworks against the web table's.
+for (const name of ['core', 'dom', 'server', 'react', 'vue', 'svelte', 'angular']) {
   const dir = join(root, 'packages', name);
   rmSync(join(dir, 'dist'), { recursive: true, force: true });
-  execFileSync(tsc, ['-p', join(dir, 'tsconfig.build.json')], { stdio: 'inherit', shell: process.platform === 'win32' });
+  // ngc writes Angular's "partial" declarations, which the app's own Angular (21 or newer) finishes
+  execFileSync(tool(name === 'angular' ? 'ngc' : 'tsc'), ['-p', join(dir, 'tsconfig.build.json')], { stdio: 'inherit', shell: process.platform === 'win32' });
+  // a .svelte file is compiled by the app that uses it, so it ships as it is
+  for (const file of name === 'svelte' ? readdirSync(join(dir, 'src')).filter((f) => f.endsWith('.svelte')) : []) copyFileSync(join(dir, 'src', file), join(dir, 'dist', file));
   // tsc rewrites ".ts" imports in the JavaScript but not in the type files; point those at the built files too.
   for (const file of readdirSync(join(dir, 'dist')).filter((f) => f.endsWith('.d.ts'))) {
     const path = join(dir, 'dist', file);

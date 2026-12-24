@@ -18,6 +18,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { inflateRawSync } from 'node:zlib';
 import { chromium, firefox, webkit } from 'playwright';
 import type { Browser, BrowserContext, BrowserType, Page } from 'playwright';
 import { buildExamples, fullPage, readExamples, serveExamples } from './examples.ts';
@@ -80,6 +81,23 @@ async function open(browser: Browser, url: string, width = 1200, javaScriptEnabl
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(url);
   return { page, context, errors };
+}
+
+/** The text of one file inside a zip, such as a sheet of an .xlsx. */
+function zipEntry(zip: Buffer, name: string): string {
+  const end = zip.lastIndexOf(Buffer.from('PK\x05\x06', 'latin1'));
+  let at = zip.readUInt32LE(end + 16);
+  for (let i = zip.readUInt16LE(end + 10); i > 0; i--) {
+    const nameLength = zip.readUInt16LE(at + 28);
+    if (zip.toString('utf8', at + 46, at + 46 + nameLength) === name) {
+      const local = zip.readUInt32LE(at + 42);
+      const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+      const body = zip.subarray(start, start + zip.readUInt32LE(at + 20));
+      return (zip.readUInt16LE(at + 10) === 8 ? inflateRawSync(body) : body).toString('utf8');
+    }
+    at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  return '';
 }
 
 const ROWS = '#invoices tbody tr[data-pg-id]';
@@ -161,6 +179,23 @@ const BEHAVIOUR: Record<string, (page: Page) => Promise<void>> = {
     check((await column(page, 'monthly')).every((s) => s === 'Yes'), 'only monthly rows');
     await click(page, 'Clear');
     check((await text(page, '#invoices .pg-status')) === '1–8 of 133', 'cleared');
+  },
+  editing: async (page) => {
+    const client = ROWS + ':first-child [data-pg-cell="client"] .pg-edit';
+    await page.locator(client).click();
+    await page.fill('.pg-editor input', 'Toko Baru');
+    await page.keyboard.press('Enter');
+    await waitText(page, '#saved', 'Toko Baru');
+    await page.waitForSelector('.pg-editor', { state: 'detached' });
+    check((await column(page, 'client'))[0] === 'Toko Baru', 'the new name shows');
+    await page.check('#fail');
+    await page.locator(client).click();
+    await page.fill('.pg-editor input', 'Toko Lain');
+    await page.keyboard.press('Enter');
+    await waitText(page, '.pg-editor .pg-edit-error', 'server said no');
+    await axe(page, 'with a refused change open');
+    await page.keyboard.press('Escape');
+    check((await column(page, 'client'))[0] === 'Toko Baru', 'a refused change keeps the old value');
   },
   selection: async (page) => {
     await click(page, 'Select the late ones');
@@ -265,6 +300,34 @@ const BEHAVIOUR: Record<string, (page: Page) => Promise<void>> = {
     check(saved.startsWith('﻿Invoice,Client,Due,Amount\r\n') && saved.split('\r\n').length === 135, 'a header and 133 rows');
     check((await text(page, '#preview')).includes('INV-2026-0001'), 'a preview');
   },
+  'excel-export': async (page) => {
+    const [download] = await Promise.all([page.waitForEvent('download'), click(page, 'Download every matching row')]);
+    check(download.suggestedFilename() === 'invoices.xlsx', 'the file name');
+    const sheet = zipEntry(readFileSync(await download.path()), 'xl/worksheets/sheet1.xml');
+    check(sheet.split('<row ').length === 135, 'a header and 133 rows: ' + (sheet.split('<row ').length - 1));
+  },
+  'pinned-columns': async (page) => {
+    const scroller = '#invoices .pg-scroll';
+    const at = async (id: string) => (await page.locator('#invoices thead th[data-pg-col="' + id + '"]').boundingBox())!.x;
+    check((await page.$eval(scroller, (e) => e.scrollWidth - e.clientWidth)) > 100, 'the table is wider than its box');
+    const before = [await at('no'), await at('amount')];
+    await page.$eval(scroller, (e) => (e.scrollLeft = e.scrollWidth));
+    check(Math.abs((await at('no')) - before[0]) < 2 && Math.abs((await at('amount')) - before[1]) < 2, 'the two pinned columns stay');
+    await page.locator('#invoices summary', { hasText: 'Columns' }).click();
+    await click(page, 'Pin Client');
+    const order = await page.$$eval('#invoices thead th[data-pg-col]', (ths) => ths.map((t) => t.getAttribute('data-pg-col')));
+    check(order[1] === 'client', 'a pinned column moves next to the others: ' + order.join());
+  },
+  'drag-columns': async (page) => {
+    const box = async (id: string) => (await page.locator('#invoices thead th[data-pg-col="' + id + '"]').boundingBox())!;
+    const from = await box('amount');
+    const to = await box('client');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    check((await text(page, '#order')) === 'Order: no, amount, client, due', 'amount dragged before client: ' + (await text(page, '#order')));
+  },
   languages: async (page) => {
     await page.selectOption('#language', 'id');
     check((await text(page, '#invoices label')) === 'Cari', 'Indonesian');
@@ -298,6 +361,22 @@ const BEHAVIOUR: Record<string, (page: Page) => Promise<void>> = {
     await click(page, 'Phone width');
     await page.waitForSelector(cards);
     check(true, 'cards again');
+  },
+  'endless-cards': async (page) => {
+    const cards = '#invoices .pg-card';
+    await page.waitForSelector(cards);
+    const first = await count(page, cards);
+    await page.$eval('.phone-scroll', (e) => (e.scrollTop = e.scrollHeight));
+    await page.waitForFunction((n) => document.querySelectorAll('#invoices .pg-card').length > n, first);
+    check(true, 'more cards load at the end of the list');
+  },
+  'plaid-grid-element': async (page) => {
+    check((await count(page, '#people tbody tr[data-pg-id]')) === 5, '5 of 8 people');
+    await page.fill('#people input[type="search"]', 'bali');
+    await waitText(page, '#said', 'change');
+    check((await count(page, '#people tbody tr[data-pg-id]')) === 2, 'two people in Bali');
+    await page.locator('#people thead input[type="checkbox"]').check();
+    await waitText(page, '#said', 'selection');
   },
   'your-own-markup': async (page) => {
     check((await count(page, '#list li')) === 5, '5 items');

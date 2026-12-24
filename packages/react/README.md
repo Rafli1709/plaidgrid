@@ -17,6 +17,8 @@ import '@plaidgrid/dom/plaidgrid.css';
 />
 ```
 
+Cells of `editable` columns can be changed: give `save` to store them (see the guide).
+
 The whole guide is in [`docs/react.md`](https://github.com/Rafli1709/plaidgrid/blob/main/docs/react.md): rows from state and from a server, a table read from outside, your own markup, and how to try changes from the repository before they are released.
 
 ## How it works

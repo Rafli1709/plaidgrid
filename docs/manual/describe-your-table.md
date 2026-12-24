@@ -54,6 +54,9 @@ And may have:
 | `priority` | For the phone card: `1` is the card's title, `2` is on the card, `3` is under "More" |
 | `width` | Width in pixels |
 | `dbColumn` | Server only: the column's name in the database, when it differs from `id` (`'name'` or `'table.name'`) |
+| `editable: true` | A visitor can change it, see [editing](features.md#editing). Not the `rowId` column |
+| `required: true` | An editable column that cannot be left empty |
+| `pin` | `'start'` or `'end'`: stays in place while a wide table scrolls sideways |
 
 The kinds matter for sorting and filtering, so pick the right one:
 

@@ -1,0 +1,59 @@
+<!-- A plaidgrid example: scripts/examples.ts builds it into a page of the gallery. -->
+<script type="application/json" data-meta>
+  { "title": "Change cells", "group": "Editing", "order": 1, "summary": "Edit values in the table; your own save function stores them." }
+</script>
+
+<template data-intro>
+  <p>Point at a row and press a cell's pencil (or double-click the cell), change the value and press <kbd>Enter</kbd>. <kbd>Escape</kbd> leaves it as it was. Tick <strong>Make saving fail</strong> to see how a refused change is shown.</p>
+</template>
+
+<template data-html>
+  <div class="row">
+    <label><input type="checkbox" id="fail"> Make saving fail</label>
+  </div>
+  <div id="invoices"></div>
+  <pre id="saved" aria-live="polite">Nothing saved yet.</pre>
+</template>
+
+<script type="module">
+  import { createTable, defineTable, localRows } from '@plaidgrid/core';
+  import { mount } from '@plaidgrid/dom';
+  import { invoices } from './data/invoices.js';
+
+  const definition = defineTable({
+    v: 1,
+    rowId: 'no',
+    columns: [
+      { id: 'no', title: 'Invoice', kind: 'text', sortable: true, searchable: true },
+      // editable columns get a pencil; a required one cannot be left empty
+      { id: 'client', title: 'Client', kind: 'text', sortable: true, searchable: true, editable: true, required: true },
+      { id: 'status', title: 'Status', kind: 'text', allowed: ['draft', 'sent', 'paid', 'late'], editable: true, required: true },
+      { id: 'due', title: 'Due', kind: 'date', sortable: true, editable: true },
+      { id: 'amount', title: 'Amount', kind: 'decimal', sortable: true, format: 'idr', editable: true },
+      { id: 'monthly', title: 'Monthly', kind: 'bool', editable: true },
+    ],
+    paging: { size: 8 },
+  });
+
+  const table = createTable({
+    spec: definition,
+    source: localRows(invoices),
+    // gets one row's changed values; throwing keeps the field open with your message
+    async save({ id, changes }) {
+      await new Promise((resolve) => setTimeout(resolve, 300)); // as a server would take a moment
+      if (document.getElementById('fail').checked) throw new Error('The server said no. Try again.');
+      document.getElementById('saved').textContent = 'Saved ' + id + ': ' + JSON.stringify(changes);
+    },
+  });
+  mount(document.getElementById('invoices'), table, { caption: 'Invoices' });
+</script>
+
+<template data-explain>
+  <ul>
+    <li>Only columns with <code>editable: true</code> can be changed. The <code>rowId</code> column never can.</li>
+    <li>A <code>kind</code> decides the field: a list for <code>allowed</code> values, a date picker for dates, Yes or No for <code>bool</code>. A value that does not fit is refused before <code>save</code> is called.</li>
+    <li><code>save</code> gets typed values: numbers, <code>YYYY-MM-DD</code> dates, <code>true</code> or <code>false</code>, and <code>null</code> for an emptied field.</li>
+    <li>On a phone the pencil on a card opens all its editable fields together.</li>
+    <li>With server rows, check the change again on the server with <code>readEdit</code>, and check <strong>who may change what</strong>.</li>
+  </ul>
+</template>

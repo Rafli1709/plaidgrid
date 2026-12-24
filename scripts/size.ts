@@ -1,26 +1,38 @@
 // SPDX-License-Identifier: MIT
-// Size budgets: each package's source with the types stripped and comments removed, gzipped. The core must stay under 15 kB;
-// the web table under 25 kB with its CSS; the React package under 4 kB on top of both. This is an upper bound of what a bundler ships, since a bundler also minifies.
+// Size budgets: each import's source with the types stripped and comments removed, gzipped. The core must stay under 17 kB
+// and its Excel writer, a separate import, under 4 kB; the web table under 25 kB with its CSS, and <plaid-grid> under 3 kB on
+// top; each framework package under 4 kB on top of both. This is an upper bound of what a bundler ships, since a bundler also
+// minifies.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { gzipSync } from 'node:zlib';
+import ts from 'typescript';
 
 const packages = join(import.meta.dirname, '..', 'packages');
 
 function squeeze(code: string): string {
   return code
     .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/^\s*$/gm, '')
     .replace(/^\s+/gm, '');
 }
 
-function source(name: string): string {
+/** The JavaScript of one source file. Node's type stripping does not take Angular's decorators; TypeScript does. */
+function script(file: string): string {
+  const code = readFileSync(file, 'utf8');
+  if (file.endsWith('.svelte')) return code;
+  if (!/^@[A-Z]/m.test(code)) return stripTypeScriptTypes(code);
+  return ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, experimentalDecorators: true, useDefineForClassFields: false } }).outputText;
+}
+
+function source(name: string, wanted: (file: string) => boolean = () => true): string {
   const dir = join(packages, name, 'src');
   let js = '';
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts')).sort()) js += squeeze(stripTypeScriptTypes(readFileSync(join(dir, file), 'utf8')));
+  for (const file of readdirSync(dir).filter((f) => (f.endsWith('.ts') || f.endsWith('.svelte')) && wanted(f)).sort()) js += squeeze(script(join(dir, file)));
   return js;
 }
 
@@ -31,7 +43,12 @@ function check(label: string, text: string, budgetKb: number): void {
   if (size > budgetKb * 1024) failed = true;
 }
 
-check('core', source('core'), 15);
-check('dom (with its CSS)', source('dom') + squeeze(readFileSync(join(packages, 'dom', 'plaidgrid.css'), 'utf8')), 25);
+check('core', source('core', (f) => f !== 'xlsx.ts'), 17);
+check('core/xlsx (a separate import)', source('core', (f) => f === 'xlsx.ts'), 4);
+check('dom (with its CSS)', source('dom', (f) => f !== 'element.ts') + squeeze(readFileSync(join(packages, 'dom', 'plaidgrid.css'), 'utf8')), 25);
+check('dom/element (a separate import)', source('dom', (f) => f === 'element.ts'), 3);
 check('react', source('react'), 4);
+check('vue', source('vue'), 4);
+check('svelte', source('svelte'), 4);
+check('angular', source('angular'), 4);
 if (failed) process.exit(1);

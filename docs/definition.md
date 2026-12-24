@@ -44,6 +44,9 @@ A table is defined once, as plain JSON (format v1). `defineTable(json)` in the c
 | `hidden` | Hidden at first; the columns menu can show it |
 | `priority` | The phone card: `1` is the card's heading, `2` is shown, `3` is behind "More details" |
 | `width` | Pixels, for the wide table |
+| `editable` | A visitor can change it (since 0.3, see [Editing](#editing)). Not the `rowId` column |
+| `required` | An editable column that cannot be emptied (since 0.3) |
+| `pin` | `start` or `end`: the column stays in place while a wide table scrolls sideways (since 0.3) |
 
 ## Kinds
 
@@ -73,6 +76,17 @@ A table is defined once, as plain JSON (format v1). `defineTable(json)` in the c
 
 Filters combine with AND. A blank value means no filter. A wrong value is left out and reported, never thrown; see [Query and answer format](query-format.md).
 
-## Not in v1
+## Editing
 
-`editable` is reserved for inline editing, which comes in v1.x; a definition that sets it is refused, so a v1 table never looks editable by mistake.
+```json
+{ "id": "email", "title": "Email", "kind": "text", "editable": true, "required": true }
+```
+
+The [web table](web-table.md#editing) offers a button on each cell of an editable column. The browser and both [server adapters](servers.md#saving-edits) check a new value by the same rules, and give it one normal form:
+
+| Kind | A new value |
+|---|---|
+| `text` | Up to 10,000 characters; spaces at both ends are dropped; only the `allowed` values when given |
+| `int`, `decimal`, `date`, `bool` | As in a query (above), with leading and trailing zeros dropped from numbers |
+
+An empty value empties the cell (`null`), unless the column is `required`. A definition with `editable`, `required` or `pin` needs version 0.3 or later both in the browser and on the server.
