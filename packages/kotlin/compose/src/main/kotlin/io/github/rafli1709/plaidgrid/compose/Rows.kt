@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -159,6 +162,8 @@ private fun <Row> Card(look: Look<Row>, row: RowView<Row>, modifier: Modifier) {
                 for (c in shown) Labelled(look, c, row)
                 if (open) for (c in more) Labelled(look, c, row)
             }
+            val editable = look.state.view.headers.filter { look.mayEdit(it, row) }.map { it.column }
+            if (editable.isNotEmpty()) IconPress(Icons.edit, look.texts.editRow(look.name(row))) { look.edit(row, editable, true) }
             if (look.selectable) RowCheck(look, row)
         }
         if (more.isNotEmpty()) {
@@ -181,6 +186,7 @@ private fun <Row> Labelled(look: Look<Row>, cell: Cell, row: RowView<Row>) {
 // ----- the table -----
 
 private val CHECK = 56.dp
+private val PENCIL = 36.dp
 
 private fun widthOf(h: Header): Dp = h.width?.dp ?: when (h.column.kind) {
     Kind.TEXT -> 180.dp
@@ -194,7 +200,8 @@ private fun widthOf(h: Header): Dp = h.width?.dp ?: when (h.column.kind) {
 @Composable
 internal fun <Row> Grid(look: Look<Row>, modifier: Modifier, room: Dp) {
     val view = look.state.view
-    val wanted = view.headers.map { widthOf(it) }
+    // An editable column has room for its pencil.
+    val wanted = view.headers.map { h -> widthOf(h) + if (look.editing && h.editable && h.width == null) PENCIL else 0.dp }
     val taken = wanted.fold(if (look.selectable) CHECK else 0.dp) { a, b -> a + b }
     // Room that is left goes to the columns without a width of their own.
     val stretch = if (taken >= room) 0.dp else (room - taken) / maxOf(1, view.headers.count { it.width == null })
@@ -220,7 +227,8 @@ internal fun <Row> Grid(look: Look<Row>, modifier: Modifier, room: Dp) {
                 }
             }
             itemsIndexed(view.rows, key = { i, row -> row.id.ifEmpty { "row $i" } }) { i, row ->
-                val click = look.onRowClick
+                // A tap beside an open field is no tap on the row.
+                val click = look.onRowClick.takeIf { look.edits.editor?.id != row.id }
                 Row(
                     Modifier.fillMaxWidth().testTag("row:" + row.id).alpha(if (view.status == Status.LOADING) 0.6f else 1f)
                         .background(if (row.selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
@@ -229,14 +237,31 @@ internal fun <Row> Grid(look: Look<Row>, modifier: Modifier, room: Dp) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (look.selectable) Box(Modifier.width(CHECK), Alignment.Center) { RowCheck(look, row) }
-                    row.cells.forEachIndexed { n, c ->
-                        Box(Modifier.width(widths[n]).padding(horizontal = 12.dp, vertical = 8.dp), alignmentOf(view.headers[n].column.align)) { look.Content(c, row) }
-                    }
+                    // By its column, so that an open field keeps the focus when columns move or hide.
+                    row.cells.forEachIndexed { n, c -> key(c.id) { GridCell(look, row, c, view.headers[n], widths[n]) } }
                 }
                 HorizontalDivider()
             }
             item(key = if (view.rows.isEmpty()) "none" else "end") { Box(Modifier.width(room)) { Notice(look) } }
         }
+    }
+}
+
+/** A cell with its pencil, or the field it turned into. */
+@Composable
+private fun <Row> GridCell(look: Look<Row>, row: RowView<Row>, cell: Cell, h: Header, width: Dp) {
+    val e = look.edits.editor
+    if (e != null && !e.sheet && e.id == row.id && e.fields.single().column.id == cell.id) return CellEditor(look, e, Modifier.width(width).padding(horizontal = 8.dp, vertical = 4.dp))
+    val may = look.mayEdit(h, row)
+    val end = h.column.align == Align.END
+    val edit = { look.edit(row, listOf(h.column), false) }
+    // With rows that open on a tap, a double tap would open the row first.
+    val twice = if (may && look.onRowClick == null) Modifier.pointerInput(row) { detectTapGestures(onDoubleTap = { edit() }) } else Modifier
+    Row(Modifier.width(width).then(twice), verticalAlignment = Alignment.CenterVertically) {
+        // In a column of numbers the pencil goes to the other side, so that the values stay in line with their header.
+        if (may && end) IconPress(Icons.edit, look.texts.edit(h.title, look.name(row)), onClick = edit)
+        Box(Modifier.weight(1f).padding(start = if (may && end) 0.dp else 12.dp, top = 8.dp, end = if (may && !end) 0.dp else 12.dp, bottom = 8.dp), alignmentOf(h.column.align)) { look.Content(cell, row) }
+        if (may && !end) IconPress(Icons.edit, look.texts.edit(h.title, look.name(row)), onClick = edit)
     }
 }
 

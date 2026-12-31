@@ -5,12 +5,14 @@
 package io.github.rafli1709.plaidgrid.compose
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,13 +44,16 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.rafli1709.plaidgrid.Cell
+import io.github.rafli1709.plaidgrid.Change
 import io.github.rafli1709.plaidgrid.Column as TableColumn
+import io.github.rafli1709.plaidgrid.Header
 import io.github.rafli1709.plaidgrid.Kind
 import io.github.rafli1709.plaidgrid.PageSelection
 import io.github.rafli1709.plaidgrid.PagingMode
@@ -55,7 +61,9 @@ import io.github.rafli1709.plaidgrid.RowView
 import io.github.rafli1709.plaidgrid.Status
 import java.text.NumberFormat
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Cards on a phone and a table where there is room, or always one of them. */
 public enum class TableLayout { AUTO, TABLE, CARDS }
@@ -69,6 +77,12 @@ internal class Look<Row>(
     val cells: Map<String, @Composable (Cell, RowView<Row>) -> Unit>,
     val selectable: Boolean,
     val onRowClick: ((RowView<Row>) -> Unit)?,
+    val edits: Edits<Row>,
+    val editing: Boolean,
+    private val canEdit: ((Row, String) -> Boolean)?,
+    private val onEdit: ((Change<Row>) -> Unit)?,
+    private val scope: CoroutineScope,
+    private val leave: () -> Unit,
 ) {
     val table get() = state.table
     val spec get() = state.table.spec
@@ -86,6 +100,23 @@ internal class Look<Row>(
     fun heading(row: RowView<Row>): Cell? = row.cells.find { spec.column(it.id).priority == 1 } ?: row.cells.firstOrNull()
 
     fun name(row: RowView<Row>): String = heading(row)?.let { words(it) }?.ifEmpty { null } ?: row.id
+
+    fun mayEdit(column: Header, row: RowView<Row>): Boolean = editing && column.editable && canEdit?.invoke(row.row, column.id) != false
+
+    /** Opens one cell's field, or those of a card in a sheet. */
+    fun edit(row: RowView<Row>, columns: List<TableColumn>, sheet: Boolean) {
+        leave() // the search box lets go
+        edits.open(this, row, columns, sheet)
+    }
+
+    fun save(close: () -> Unit = ::cancel) {
+        scope.launch { edits.save(texts, close, onEdit) }
+    }
+
+    fun cancel() {
+        if (edits.editor?.focused == true) leave() // before its field is gone, or the search box would get the focus and the keyboard
+        edits.close()
+    }
 
     @Composable
     fun Content(cell: Cell, row: RowView<Row>, modifier: Modifier = Modifier) {
@@ -113,11 +144,16 @@ public fun <Row> PlaidTable(
     /** What to do with the picked rows: buttons beside the count, that read state.table.selection(). */
     actions: (@Composable RowScope.() -> Unit)? = null,
     onRowClick: ((RowView<Row>) -> Unit)? = null,
+    /** A pencil in each cell of the columns the definition marks editable, or on a card one for all its fields, where the table can save. */
+    editing: Boolean = true,
+    /** Which cells may be edited, for the screen only: your server must check who may change what. */
+    canEdit: ((row: Row, column: String) -> Boolean)? = null,
+    /** After a change is stored. */
+    onEdit: ((change: Change<Row>) -> Unit)? = null,
     layout: TableLayout = TableLayout.AUTO,
     cardBelow: Dp = 600.dp,
     pageSizes: List<Int> = listOf(10, 20, 50, 100),
 ) {
-    val look = Look(state, texts, locale, labels, cells, selectable, onRowClick)
     // Focus that is cleared is given by Android to the first text box, and the keyboard opens again. So it moves to the table itself,
     // which can have it only then: the Tab key does not stop there.
     val parking = remember { FocusRequester() }
@@ -127,14 +163,27 @@ public fun <Row> PlaidTable(
         parking.requestFocus()
         Unit
     }
+    val open = rememberSaveable(state, saver = Editor.saver(state.table.spec)) { mutableStateOf(null) }
+    val edits = remember(state, open) { Edits(state, open) }
+    val look = Look(state, texts, locale, labels, cells, selectable, onRowClick, edits, editing, canEdit, onEdit, rememberCoroutineScope(), leave)
     BoxWithConstraints(modifier) {
         val cards = if (layout == TableLayout.AUTO) maxWidth < cardBelow else layout == TableLayout.CARDS
         LaunchedEffect(state, cards) { state.table.setPagingMode(if (cards) PagingMode.MORE else PagingMode.PAGES) }
         Column(Modifier.focusRequester(parking).onFocusChanged { if (it.hasFocus && !it.isFocused) parked = false }.focusProperties { canFocus = parked }.focusTarget()) {
             Bar(look, cards, leave)
             if (selectable) SelectionBar(look, cards, actions)
-            // Always there, so that nothing jumps when a load starts.
-            if (state.view.status == Status.LOADING) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp)) else Surface(Modifier.fillMaxWidth().height(2.dp)) {}
+            if (edits.refused != "") Refused(edits.refused, texts) { edits.refused = "" }
+            // Always there, so that nothing jumps when a load starts. It also carries what a screen reader says after a save.
+            Box(
+                Modifier.fillMaxWidth().height(2.dp).testTag("said").semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = edits.said
+                },
+            ) { if (state.view.status == Status.LOADING) LinearProgressIndicator(Modifier.fillMaxSize()) }
+            edits.editor?.let { e ->
+                // A cell's field that was open when the phone was turned goes on in a sheet, so that nothing typed is lost.
+                if (e.sheet || cards) EditSheet(look, e) else CloseWhenGone(look, e)
+            }
             if (cards) Cards(look, Modifier.weight(1f, fill = false))
             else {
                 Grid(look, Modifier.weight(1f, fill = false), this@BoxWithConstraints.maxWidth)

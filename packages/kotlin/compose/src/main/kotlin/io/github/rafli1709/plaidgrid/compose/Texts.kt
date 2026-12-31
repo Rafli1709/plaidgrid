@@ -4,6 +4,8 @@
 package io.github.rafli1709.plaidgrid.compose
 
 import androidx.compose.runtime.Immutable
+import io.github.rafli1709.plaidgrid.EditCode
+import io.github.rafli1709.plaidgrid.Kind
 import io.github.rafli1709.plaidgrid.Op
 import java.util.Locale
 
@@ -69,6 +71,36 @@ public open class Texts {
     public open val clear: String get() = "Clear"
     public open val close: String get() = "Close"
     public open val done: String get() = "Done"
+
+    /** The pencil of a cell, from its column's title and what names its row. */
+    public open fun edit(column: String, row: String): String = "Edit $column of $row"
+
+    /** The pencil of a card, and the title of its sheet. */
+    public open fun editRow(row: String): String = "Edit $row"
+    public open val save: String get() = "Save"
+    public open val cancel: String get() = "Cancel"
+
+    /** Read out after a change is saved. */
+    public open val saved: String get() = "Saved"
+
+    /** The choice that empties a cell. */
+    public open val noValue: String get() = "(none)"
+
+    /** Under a field with a value it cannot take. [example] is a number as the locale writes it. */
+    public open fun editError(code: EditCode, kind: Kind, example: String): String = when (code) {
+        EditCode.REQUIRED -> "This cannot be empty."
+        EditCode.TOO_LONG -> "This is too long."
+        EditCode.NOT_ALLOWED -> "Choose one of the listed values."
+        EditCode.NOT_EDITABLE -> "This cannot be changed."
+        EditCode.NOT_FOUND -> "This row is no longer there."
+        EditCode.SAVE_FAILED -> "The change could not be saved."
+        EditCode.BAD_VALUE -> when (kind) {
+            Kind.INT -> "Enter a whole number, such as $example."
+            Kind.DECIMAL -> "Enter a number, such as $example."
+            Kind.DATE -> "Enter a date."
+            else -> "This value cannot be used."
+        }
+    }
 }
 
 /** The words in Indonesian. */
@@ -124,6 +156,26 @@ public open class IndonesianTexts : Texts() {
     override val clear: String get() = "Kosongkan"
     override val close: String get() = "Tutup"
     override val done: String get() = "Selesai"
+    override fun edit(column: String, row: String): String = "Ubah $column milik $row"
+    override fun editRow(row: String): String = "Ubah $row"
+    override val save: String get() = "Simpan"
+    override val cancel: String get() = "Batal"
+    override val saved: String get() = "Tersimpan"
+    override val noValue: String get() = "(kosong)"
+    override fun editError(code: EditCode, kind: Kind, example: String): String = when (code) {
+        EditCode.REQUIRED -> "Tidak boleh kosong."
+        EditCode.TOO_LONG -> "Terlalu panjang."
+        EditCode.NOT_ALLOWED -> "Pilih salah satu nilai yang tersedia."
+        EditCode.NOT_EDITABLE -> "Ini tidak dapat diubah."
+        EditCode.NOT_FOUND -> "Baris ini sudah tidak ada."
+        EditCode.SAVE_FAILED -> "Perubahan tidak dapat disimpan."
+        EditCode.BAD_VALUE -> when (kind) {
+            Kind.INT -> "Isi bilangan bulat, misalnya $example."
+            Kind.DECIMAL -> "Isi angka, misalnya $example."
+            Kind.DATE -> "Isi tanggal."
+            else -> "Nilai ini tidak dapat dipakai."
+        }
+    }
 }
 
 private val english = Texts()

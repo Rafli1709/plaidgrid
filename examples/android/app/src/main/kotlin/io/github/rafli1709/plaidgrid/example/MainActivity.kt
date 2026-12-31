@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Invoices as cards on a phone and as a table on a tablet, from rows in memory or from a stand-in server.
+// Invoices as cards on a phone and as a table on a tablet, from rows in memory, which can be edited, or from a stand-in server.
 
 package io.github.rafli1709.plaidgrid.example
 
@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.rafli1709.plaidgrid.Change
 import io.github.rafli1709.plaidgrid.LocalRows
 import io.github.rafli1709.plaidgrid.ServerAnswer
 import io.github.rafli1709.plaidgrid.Table
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private class Invoice(val no: String, val client: String, val status: String, val amount: String, val due: LocalDate)
+private data class Invoice(val no: String, val client: String, val status: String, val amount: String, val due: LocalDate)
 
 private fun value(row: Invoice, column: String): Any? = when (column) {
     "no" -> row.no
@@ -64,14 +65,20 @@ private fun value(row: Invoice, column: String): Any? = when (column) {
     else -> row.due
 }
 
+/** An invoice with the values that were changed in the table, each in the type it has here. */
+private fun changed(row: Invoice, new: Map<String, Any?>): Invoice = row.copy(
+    client = new.getOrElse("client") { row.client } as String, status = new.getOrElse("status") { row.status } as String,
+    amount = new.getOrElse("amount") { row.amount } as String, due = new.getOrElse("due") { row.due } as LocalDate,
+)
+
 private val SPEC = defineTable(
     """
     { "v": 1, "rowId": "no", "columns": [
       { "id": "no", "title": "Nomor", "kind": "text", "sortable": true, "searchable": true },
-      { "id": "client", "title": "Klien", "kind": "text", "sortable": true, "searchable": true, "priority": 1 },
-      { "id": "status", "title": "Status", "kind": "text", "allowed": ["draft", "sent", "paid", "late"], "sortable": true },
-      { "id": "amount", "title": "Jumlah", "kind": "decimal", "sortable": true, "format": "idr" },
-      { "id": "due", "title": "Jatuh tempo", "kind": "date", "sortable": true } ],
+      { "id": "client", "title": "Klien", "kind": "text", "sortable": true, "searchable": true, "priority": 1, "editable": true, "required": true },
+      { "id": "status", "title": "Status", "kind": "text", "allowed": ["draft", "sent", "paid", "late"], "sortable": true, "editable": true, "required": true },
+      { "id": "amount", "title": "Jumlah", "kind": "decimal", "sortable": true, "format": "idr", "editable": true, "required": true },
+      { "id": "due", "title": "Jatuh tempo", "kind": "date", "sortable": true, "editable": true, "required": true } ],
       "filters": [
         { "name": "status", "column": "status", "op": "in" },
         { "name": "min", "column": "amount", "op": "gte" },
@@ -89,6 +96,9 @@ private val INVOICES = List(133) { i ->
     val n = i * 7919 % 1000
     Invoice("INV-%04d".format(Locale.ROOT, i + 1), CLIENTS[n % CLIENTS.size], listOf("draft", "sent", "paid", "late")[n % 4], "${(n + 3) * 12500}.00", LocalDate.of(2026, 1, 5).plusDays(n % 360L))
 }
+
+/** The rows in memory, for as long as the app runs. An app of your own has its database here. */
+private var invoices by mutableStateOf(INVOICES)
 
 /** Answers like a server with one of plaidgrid's adapters: only the page that was asked for. */
 private suspend fun server(query: String): ServerAnswer<Invoice> {
@@ -108,7 +118,10 @@ private fun Example() {
             TextButton({ remote = !remote }) { Text(if (remote) "Dari server" else "Dari memori") }
         }
         key(remote) {
-            val state = if (remote) rememberPlaidTable(SPEC, indonesian, read = ::value, load = ::server) else rememberPlaidTable(SPEC, INVOICES, indonesian, read = ::value)
+            val state = if (remote) rememberPlaidTable(SPEC, indonesian, read = ::value, load = ::server) else {
+                val save: suspend (Change<Invoice>) -> Unit = { change -> invoices = invoices.map { if (it.no == change.id) changed(it, change.changes) else it } }
+                rememberPlaidTable(SPEC, invoices, indonesian, save = save, write = ::changed, read = ::value)
+            }
             PlaidTable(
                 state, Modifier.weight(1f), indonesian, labels = LABELS,
                 cells = mapOf("status" to { cell, _ -> Badge(cell.text) }),

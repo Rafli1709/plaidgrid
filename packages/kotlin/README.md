@@ -5,7 +5,7 @@ The same table definition that the browser, Node and PHP read, in Kotlin. Two pa
 - **`plaidgrid-core`**: search, sorting, filters, paging, selection, editing, the query format and CSV, with no Android in it. Plain Kotlin on Java 11, so it runs on Android 8 (API 26) and later, and on a server or a desktop.
 - **`plaidgrid-compose`**: the table for Jetpack Compose with Material 3. Rows are cards on a phone and a table where there is room.
 
-The core gives the same answers as the others on all 226 shared cases, the 35 for editing among them. The Compose table has no edit buttons yet; a screen of your own can [call the core](#editing). Neither package pins columns or exports Excel yet, though they read definitions that do.
+The core gives the same answers as the others on all 226 shared cases, the 35 for editing among them. Neither package pins columns or exports Excel yet, though they read definitions that do.
 
 ## Put it in an app
 
@@ -76,6 +76,9 @@ A failed load keeps the old rows and shows Try again. To keep a table in a view 
 | `selectable` | `true` | A check box per row, and "Select all 133 matching rows" |
 | `actions` | none | Buttons for the picked rows; read `table.table.selection()` in them |
 | `onRowClick` | none | A tap on a row or a card |
+| `editing` | `true` | A pencil on what can be [edited](#editing) |
+| `canEdit` | all | `(row, column) -> Boolean`: which cells the screen offers to edit |
+| `onEdit` | none | Called after a change is stored |
 | `layout`, `cardBelow` | `AUTO`, 600 dp | Cards below this width, or always one of the two |
 | `pageSizes` | 10, 20, 50, 100 | Sizes to offer, none above the definition's `maxSize` |
 
@@ -83,42 +86,49 @@ A failed load keeps the old rows and shows Try again. To keep a table in a view 
 
 ## Editing
 
-`Table.edit(id, changes)` changes the columns that the definition marks [`editable`](../../docs/definition.md#editing). It is a suspending function, for a form or a button of your own: `PlaidTable` shows the new value but has no edit buttons yet. A table with rows from a server needs `save`, so make it yourself, in a view model for example:
+Columns that the definition marks [`editable`](../../docs/definition.md#editing) get a pencil in each of their cells, and a card gets one for all its fields. With rows in memory that is all it takes, but store the change in your own rows too: a table made on the screen is made again when the phone is turned, and then shows your rows.
 
 ```kotlin
-val table = Table(
-    invoices,
-    RemoteRows(viewModelScope) { query -> answerFromJson(api.get("/api/invoices?$query")) },
-    save = { change -> api.patch("/api/invoices", Json.write(mapOf("id" to change.id, "changes" to change.changes))) },
+val table = rememberPlaidTable(
+    invoices, rows,
+    save = { change -> rows = rows.map { if (it["no"] == change.id) it + change.changes else it } },
 )
-val state = PlaidTableState(table)   // for PlaidTable(state)
-
-val result = table.edit("INV-001", mapOf("amount" to "1500000", "due" to "2026-12-31"))
-if (!result.ok) show(result.problems)   // each with its column, a code and a reason
+PlaidTable(table, canEdit = { row, column -> row["status"] != "paid" })
 ```
 
-- **A wrong value is never thrown.** Nothing is saved and `problems` says why, by the same rules as the browser and the servers. Numbers are written as `12.5` and dates as `2026-12-31`, in every locale; a `Long`, `BigDecimal`, `Boolean` or `LocalDate` is fine too.
-- **`save` gets the changed values only,** in the types the rows hold. When it throws, nothing changes and the problem is `save_failed` with its message. A map it gives back, such as a time the server set, goes into the row too.
-- **With rows in memory `save` can be left out:** the table keeps the new value, and your own rows stay as they were. New rows from you win over it.
+Rows from a server can be edited when there is a `save`, which sends the change to it:
+
+```kotlin
+val table = rememberPlaidTable(
+    invoices,
+    save = { change -> api.patch("/api/invoices", Json.write(mapOf("id" to change.id, "changes" to change.changes))) },
+) { query -> answerFromJson(api.get("/api/invoices?$query")) }
+```
+
+- **`save` gets the changed values only,** in the types the rows hold, and only when all of them are right. Throw to refuse: the field stays open with your message. A map it gives back, such as a time the server set, goes into the row too.
+- **Numbers are typed the way the locale writes them,** a percent as a percent. Allowed values and yes or no are a list, and a date has a calendar.
 - The row keeps its place until the next search, filter or sort, and changes to one row are saved one after another.
 
 Rows that are not maps need `write`, which gives a copy of the row with the new values:
 
 ```kotlin
-val table = Table(
-    invoices, LocalRows(rows),
+val table = rememberPlaidTable(
+    invoices, rows,
+    save = { change -> repository.update(change.id, change.changes) },
     write = { row, new -> row.copy(client = new.getOrElse("client") { row.client } as String, amount = new.getOrElse("amount") { row.amount } as BigDecimal?) },
     read = ::value,
 )
 ```
 
-A server in Kotlin reads what `save` sent with `readEdit(invoices, json)`. **It must still check who may change which row and column.**
+**From code,** `table.table.edit("INV-001", mapOf("amount" to "1500000", "due" to "2026-12-31"))` does the same, with numbers written as `12.5` and dates as `2026-12-31` in every locale. It is a suspending function, and it never throws on a wrong value: the answer has `ok`, and `problems` with a column, a code and a reason. `Table` takes the same `save` and `write`.
+
+A server in Kotlin reads what `save` sent with `readEdit(invoices, json)`. **It must check who may change which row and column:** `canEdit` only chooses what the screen offers.
 
 ## What people get
 
 - **On a phone:** a card per row. Priority 1 is its heading, 2 stands under it and 3 waits behind More, as in the web table. "Show more" adds the next page.
 - **With room:** a table with a header that stays, and a tap on it to sort. A long press adds a second and third sort column. Wider than the screen, it scrolls sideways.
-- **For both:** a search box, and sheets for the order, for the filters (a form made from the definition) and for showing and moving columns.
+- **For both:** a pencil where a value can be edited, a search box, and sheets for the order, for the filters (a form made from the definition) and for showing and moving columns.
 
 ## Tests
 
@@ -134,6 +144,6 @@ GitHub's checks run both, the second on Android 8 and Android 16, and use the ex
 - `Table` belongs to one thread, the main one on Android. The loader may go where it likes (`withContext(Dispatchers.IO)`).
 - In `plaidgrid-compose` text sorts by the phone's own ICU rules, as in a browser. The core alone has a simpler order for Latin letters; give `Table` a `textOrder` of your own for another.
 - Rows in memory that you change in place, in the same list, show after `table.refresh()`.
-- Not here yet: edit buttons in the Compose table, pinned columns, Excel, column widths dragged by hand, and Compose for iOS and the desktop.
+- Not here yet: pinned columns, Excel, column widths dragged by hand, and Compose for iOS and the desktop.
 
 MIT, like the rest of plaidgrid.

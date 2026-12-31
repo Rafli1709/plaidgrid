@@ -45,7 +45,8 @@ public enum class CsvRows { PAGE, MATCHING }
 public class Table<Row>(
     public val spec: TableSpec,
     source: Source<Row>,
-    private val locale: Locale = Locale.getDefault(),
+    /** The locale the cells are formatted with. */
+    public val locale: Locale = Locale.getDefault(),
     query: String = "",
     paging: PagingMode = PagingMode.PAGES,
     answer: ServerAnswer<Row>? = null,

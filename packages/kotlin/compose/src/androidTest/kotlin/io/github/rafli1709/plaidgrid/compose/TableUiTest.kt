@@ -56,9 +56,9 @@ import kotlinx.coroutines.delay
 import org.junit.Rule
 import org.junit.Test
 
-private typealias Person = Map<String, Any?>
+internal typealias Person = Map<String, Any?>
 
-private fun spec(path: String): String = requireNotNull(TableUiTest::class.java.classLoader!!.getResource(path)) { path }.readText()
+internal fun spec(path: String): String = requireNotNull(TableUiTest::class.java.classLoader!!.getResource(path)) { path }.readText()
 
 @Suppress("UNCHECKED_CAST")
 class TableUiTest {

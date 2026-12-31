@@ -19,6 +19,7 @@ private fun icon(name: String, path: String): Lazy<ImageVector> = lazy(LazyThrea
 
 internal object Icons {
     val calendar by icon("calendar", "M8 3V7M16 3V7M4 10H20M6 5H18Q20 5 20 7V18Q20 20 18 20H6Q4 20 4 18V7Q4 5 6 5Z")
+    val edit by icon("edit", "M15.75 3.75L20.25 8.25L9 19.5L3.75 20.25L4.5 15ZM13.5 6L18 10.5")
     val expand by icon("expand", "M7 10L12 15L17 10")
     val check by icon("check", "M5 12.5L10 17.5L19 7.5")
     val close by icon("close", "M6 6L18 18M18 6L6 18")

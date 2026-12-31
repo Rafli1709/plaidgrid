@@ -66,10 +66,10 @@ internal fun Modifier.focusFirst(): Modifier {
     return onFocusChanged { if (it.hasFocus && !it.isFocused) first = false }.focusProperties { canFocus = first }.focusTarget()
 }
 
-/** A sheet with a title and its button. [close] slides it away first. */
+/** A sheet with a title and its buttons. [close] slides it away first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(title: String, onClose: () -> Unit, side: @Composable (close: () -> Unit) -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+internal fun Sheet(title: String, onClose: () -> Unit, side: @Composable (close: () -> Unit) -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }
@@ -183,7 +183,7 @@ private fun <Row> FilterField(look: Look<Row>, f: Filter, value: List<String>, w
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateButton(texts: Texts, label: String, value: String, onPick: (String) -> Unit) {
+internal fun DateButton(texts: Texts, label: String, value: String, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     IconPress(Icons.calendar, texts.pickDate(label)) { open = true }
     if (!open) return

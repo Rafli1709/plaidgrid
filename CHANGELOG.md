@@ -6,7 +6,8 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ### Added
 
-- **Editing in the Kotlin core** (`plaidgrid-core`): `Table.edit(id, changes)` checks new values, calls your `save` and shows the change, as the web core does. Rows that are not maps need `write`, which gives a copy of a row with the new values. `readEdit` and `checkEdit` check a change on their own, and `Header.editable` says which columns a table can save. The core now passes all 226 shared cases, the 35 for editing among them. The Compose table has no edit buttons yet.
+- **Editing in the Compose table** (`plaidgrid-compose`): a pencil in each cell that can be edited, and on a phone card one that opens a sheet with its fields. Lists for allowed values and yes or no, a date with a calendar, and numbers typed the way the locale writes them, in English and Indonesian. `rememberPlaidTable` takes `save` and `write`, and `PlaidTable` takes `editing`, `canEdit` and `onEdit`. What was typed survives turning the phone. The Android example app shows it.
+- **Editing in the Kotlin core** (`plaidgrid-core`): `Table.edit(id, changes)` checks new values, calls your `save` and shows the change, as the web core does. Rows that are not maps need `write`, which gives a copy of a row with the new values. `readEdit` and `checkEdit` check a change on their own, `Header.editable` says which columns a table can save, and `Table.locale` and `rawText` are public now. The core now passes all 226 shared cases, the 35 for editing among them.
 
 ### Changed
 

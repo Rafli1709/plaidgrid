@@ -1,6 +1,6 @@
 # plaidgrid on Android: an example app
 
-133 invented invoices as cards on a phone and as a table on a tablet, from memory or from a stand-in server (the button at the top switches). Open this folder in Android Studio and press Run, or with a phone or emulator connected:
+133 invented invoices as cards on a phone and as a table on a tablet, from memory or from a stand-in server (the button at the top switches). The rows in memory can be edited: press a pencil. Open this folder in Android Studio and press Run, or with a phone or emulator connected:
 
 ```sh
 cd examples/android

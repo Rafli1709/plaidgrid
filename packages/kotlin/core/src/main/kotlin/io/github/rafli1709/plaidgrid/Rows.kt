@@ -127,8 +127,8 @@ public fun pageWindow(current: Int, pages: Int): List<Int?> {
 
 // ----- the text of cells -----
 
-/** Raw text: a number in normal form, a date as YYYY-MM-DD, true or false, else the text itself. Empty is "". */
-internal fun rawText(column: Column, value: Any?): String {
+/** Raw text of a row's value: a number in normal form, a date as YYYY-MM-DD, true or false, else the text itself. Empty is "". */
+public fun rawText(column: Column, value: Any?): String {
     if (isEmpty(value)) return ""
     return when (column.kind) {
         Kind.INT, Kind.DECIMAL -> value as? String ?: numberText(value)
