@@ -45,7 +45,7 @@ public data class Column(
     val priority: Int? = null,
     /** In dp here, in pixels on the web; null for a width that fits. */
     val width: Double? = null,
-    /** A visitor may change the value. Read and checked here; these packages do not edit yet. */
+    /** A visitor may change the value: see [Table.edit]. Not the row id. */
     val editable: Boolean = false,
     /** An editable column that may not be emptied. */
     val required: Boolean = false,
@@ -122,6 +122,8 @@ public data class Header(
     /** 1 for the first sort column. */
     val sortIndex: Int?,
     val width: Double?,
+    /** The column is editable and this table can save a change: see [Table.edit]. */
+    val editable: Boolean = false,
 ) {
     val id: String get() = column.id
     val title: String get() = column.title
@@ -163,3 +165,38 @@ public data class ServerAnswer<Row>(val rows: List<Row>, val total: Int, val pag
 
 /** The rows a server action is for: the ids picked one by one, or every row that matches [query] except some ids. */
 public data class Selection(val allMatching: Boolean, val ids: List<String>, val except: List<String>, val query: String)
+
+public enum class EditCode(public val wire: String) {
+    BAD_VALUE("bad_value"), NOT_ALLOWED("not_allowed"), TOO_LONG("too_long"), REQUIRED("required"), NOT_EDITABLE("not_editable"),
+    NOT_FOUND("not_found"), SAVE_FAILED("save_failed");
+
+    override fun toString(): String = wire
+}
+
+/** What is wrong with a change. */
+public data class EditProblem(
+    /** Empty when it is about the whole change. */
+    val column: String,
+    val code: EditCode,
+    /** For logs, and may differ between languages; for [EditCode.SAVE_FAILED], the message of what the save function threw. */
+    val reason: String = "",
+)
+
+/** A change as a server receives it, checked: every value in its normal form (the text a query would hold), or null. */
+public data class EditRequest(val id: String, val changes: Map<String, String?>, val problems: List<EditProblem>)
+
+/** A checked change on its way to be saved. */
+public data class Change<Row>(
+    val id: String,
+    /** The new values of the changed columns, each in the type the rows hold; null empties the cell. */
+    val changes: Map<String, Any?>,
+    /** As it was before the change. */
+    val row: Row,
+)
+
+public data class EditResult(
+    val ok: Boolean,
+    /** What was saved: the changed values, and whatever else the save function gave back. */
+    val changes: Map<String, Any?> = emptyMap(),
+    val problems: List<EditProblem> = emptyList(),
+)

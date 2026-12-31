@@ -23,10 +23,7 @@ internal object Spec {
     val rows: List<Row> by lazy { json("data/people.json") as List<Row> }
 }
 
-internal val FILES = listOf("csv", "filter", "paging", "read", "roundtrip", "search", "selection", "sort")
-
-/** Case files for what this core does not do yet. */
-internal val NOT_YET = listOf("edit")
+internal val FILES = listOf("csv", "edit", "filter", "paging", "read", "roundtrip", "search", "selection", "sort")
 
 @Suppress("UNCHECKED_CAST")
 class CasesTest {
@@ -34,7 +31,18 @@ class CasesTest {
 
     private fun table(query: String) = Table(Spec.people, LocalRows(Spec.rows), Locale.ENGLISH, query)
 
+    /** An edit case has a body in place of a query. It is read as JSON text and, where it is an object, as the map a JSON library makes of it. */
+    private fun edit(c: Row) {
+        val body = c["body"]
+        val read = listOf(readEdit(Spec.people, body as? String ?: Json.write(body))) + listOfNotNull((body as? Row)?.let { readEdit(Spec.people, it) })
+        for (r in read) {
+            val got = mapOf("id" to r.id, "changes" to r.changes, "problems" to r.problems.map { mapOf("column" to it.column, "code" to it.code.wire) })
+            assertEquals(Json.write(c["expect"]), Json.write(got)) // as text, because the order of the columns counts too
+        }
+    }
+
     private suspend fun run(c: Row) {
+        if ("body" in c) return edit(c)
         val t = table(c["query"] as String)
         var csv: String? = null
         for (step in (c["steps"] as? List<List<Any?>>).orEmpty()) {
@@ -97,6 +105,7 @@ class CasesTest {
     }
 
     @Test fun csv() = file("csv")
+    @Test fun edit() = file("edit")
     @Test fun filter() = file("filter")
     @Test fun paging() = file("paging")
     @Test fun read() = file("read")
@@ -108,7 +117,7 @@ class CasesTest {
     @Test fun everyFileIsRunAndEverySkipExists() {
         // On a phone the folder is inside the test app and cannot be listed; the JVM run has already compared it.
         val folder = CasesTest::class.java.classLoader!!.getResource("cases/csv.json")!!
-        if (folder.protocol == "file") assertEquals(File(folder.toURI()).parentFile!!.list()!!.map { it.removeSuffix(".json") }.sorted(), (FILES + NOT_YET).sorted())
+        if (folder.protocol == "file") assertEquals(File(folder.toURI()).parentFile!!.list()!!.map { it.removeSuffix(".json") }.sorted(), FILES)
         val ids = FILES.flatMap { f -> ((Spec.json("cases/$f.json") as Row)["cases"] as List<Row>).map { it["id"] as String } }
         assertTrue(ids.size >= 150, "${ids.size} cases")
         for ((id, reason) in skips) assertTrue(id in ids && reason != "", "the skip of $id")

@@ -4,6 +4,8 @@
 
 package io.github.rafli1709.plaidgrid
 
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.Locale
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
@@ -14,6 +16,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 public sealed class Source<Row>
 
@@ -32,6 +36,11 @@ public enum class CsvRows { PAGE, MATCHING }
  * A table over [source]. [read] gives a row's value for a column id; rows that are maps need none. [query] is a starting state, as
  * [toQuery] wrote it. [answer], for server rows only, is the server's answer for that state when it is already here: the table
  * shows it at once and asks for nothing until the state changes. [textOrder] orders text columns of rows in memory.
+ *
+ * For [edit]: [save] stores a change to the columns the definition marks editable. Rows from a server need it; with rows in memory the
+ * table also keeps the new value itself. Throw to refuse: the message is in the answer. A map it gives back, such as a time the server
+ * set, goes into the row too; anything else is left alone. [write] gives a copy of a row with new values by column id, each in the
+ * type the rows hold; rows that are maps need none.
  */
 public class Table<Row>(
     public val spec: TableSpec,
@@ -42,6 +51,8 @@ public class Table<Row>(
     answer: ServerAnswer<Row>? = null,
     private val memoryLimit: Int = 20000,
     private val textOrder: Comparator<String> = NaturalOrder,
+    private val save: (suspend (change: Change<Row>) -> Any?)? = null,
+    private val write: ((row: Row, changes: Map<String, Any?>) -> Row)? = null,
     private val read: (row: Row, column: String) -> Any? = { row, column -> (row as? Map<*, *>)?.get(column) },
 ) {
     private class RemoteData<Row>(
@@ -55,7 +66,11 @@ public class Table<Row>(
         val ignored: List<Problem>,
     )
 
+    /** Changes to one row are saved one after another. */
+    private class Turn(val lock: Mutex = Mutex(), var waiting: Int = 0)
+
     private val remote = source as? RemoteRows<Row>
+    private val canSave = remote == null || save != null
     private var rows: List<Row> = (source as? LocalRows<Row>)?.rows.orEmpty()
     private val formatters = spec.columns.associate { it.id to formatter(it, locale) }
 
@@ -73,7 +88,11 @@ public class Table<Row>(
     private val listeners = LinkedHashSet<(TableView<Row>) -> Unit>()
     private var destroyed = false
     private var shown: TableView<Row>? = null
-    private var found: List<Row>? = null
+    private var found: MutableList<Row>? = null
+
+    /** Edited rows in memory, by the caller's row they replace: that one is not changed, and a new row from the caller wins. */
+    private val edited = IdentityHashMap<Row, Row>()
+    private val saving = HashMap<String, Turn>()
 
     private var status = if (remote != null) Status.LOADING else Status.READY
     private var error: Throwable? = null
@@ -96,13 +115,19 @@ public class Table<Row>(
 
     // ----- rows in memory -----
 
-    private fun matching(): List<Row> = found ?: rows.filter(matcher(spec, state, read)).sortedWith(comparator(spec, state.sort, read, textOrder)).also { found = it }
+    private fun matching(): List<Row> = found ?: rows.map(::latest).filterTo(ArrayList(), matcher(spec, state, read)).also {
+        it.sortWith(comparator(spec, state.sort, read, textOrder))
+        found = it
+    }
+
+    private fun latest(row: Row): Row = edited[row] ?: row
 
     /** Shows other rows, for rows in memory; the state stays. */
     public fun setRows(rows: List<Row>) {
         check(remote == null) { "setRows is for rows in memory" }
         this.rows = rows
         found = null
+        if (edited.isNotEmpty()) edited.keys.retainAll(Collections.newSetFromMap(IdentityHashMap<Row, Boolean>()).also { it.addAll(rows) })
         changedView()
     }
 
@@ -186,9 +211,12 @@ public class Table<Row>(
 
     private fun firstPage(): Int = if (mode == PagingMode.MORE) 1 else state.page
 
-    /** After a change of the query: show it (rows in memory) or load it. Pages already held are shown without asking the server. */
-    private fun changed(reload: Boolean = true) {
-        if (reload) found = null
+    /**
+     * After a change of the query: show it (rows in memory) or load it. Pages already held are shown without asking the server. Only a
+     * search, a filter or a sort ([again]) works out the rows in memory again: an edited row keeps its place on every page until then.
+     */
+    private fun changed(reload: Boolean = true, again: Boolean = reload) {
+        if (again) found = null
         if (remote == null || !reload || destroyed) return changedView()
         if (!held()) return startLoad()
         stopLoad() // a load still running is for another state
@@ -203,10 +231,12 @@ public class Table<Row>(
     /** What the screen should show now. */
     public fun view(): TableView<Row> = shown ?: build().also { shown = it }
 
-    private fun idOf(row: Row): String = when (val v = read(row, spec.rowId)) {
+    private fun idOf(row: Row): String = idText(read(row, spec.rowId))
+
+    private fun idText(value: Any?): String = when (value) {
         null -> ""
-        is Number -> numberText(v) ?: v.toString()
-        else -> v.toString()
+        is Number -> numberText(value) ?: value.toString()
+        else -> value.toString()
     }
 
     private fun build(): TableView<Row> {
@@ -230,6 +260,7 @@ public class Table<Row>(
         val pages = pageCount(total, state.perPage)
         val columns = shownColumns()
         val sort = state.sort ?: spec.defaultSort
+        val editing = canSave && (write != null || list.all { it is Map<*, *> })
         val views = list.map { row ->
             val id = idOf(row)
             RowView(id, row, columns.map { c -> read(row, c.id).let { Cell(c.id, it, formatters.getValue(c.id)(it)) } }, isSelected(id))
@@ -240,7 +271,7 @@ public class Table<Row>(
             status = status,
             headers = columns.map { c ->
                 val at = sort.indexOfFirst { it.column == c.id }
-                Header(c, if (at < 0) null else sort[at].desc, if (at < 0) null else at + 1, widths[c.id])
+                Header(c, if (at < 0) null else sort[at].desc, if (at < 0) null else at + 1, widths[c.id], c.editable && editing)
             },
             rows = views,
             page = state.page,
@@ -359,33 +390,118 @@ public class Table<Row>(
         changed()
     }
 
+    // ----- editing -----
+
+    /**
+     * Checks new values by column id, saves them and shows them in the row, which stays where it is until the next search, filter or
+     * sort. A wrong value is never thrown: nothing is saved and [EditResult.problems] says why. A value that is there already is not saved.
+     * Whether someone may change the row is for your server to check.
+     */
+    public suspend fun edit(id: String, changes: Map<String, Any?>): EditResult {
+        for (column in changes.keys) require(spec.column(column).editable) { "The column \"$column\" is not editable" }
+        check(canSave) { "Editing rows from a server needs save" }
+        if (changes.isEmpty()) return EditResult(true)
+        val turn = saving.getOrPut(id) { Turn() }
+        turn.waiting++
+        try {
+            return turn.lock.withLock { editRow(id, changes) }
+        } finally {
+            if (--turn.waiting == 0) saving.remove(id)
+        }
+    }
+
+    private suspend fun editRow(id: String, input: Map<String, Any?>): EditResult {
+        fun no(column: String, code: EditCode, reason: String) = EditResult(false, problems = listOf(EditProblem(column, code, reason)))
+        val row = rowsHeld().firstOrNull { idOf(it) == id } ?: return no("", EditCode.NOT_FOUND, "no such row")
+        check(write != null || row is Map<*, *>) { "Editing rows that are not maps needs write" }
+        if (remote == null) matching() // the order as it is now, before a value in it changes
+        val request = checkChanges(spec, id, input)
+        if (request.problems.isNotEmpty()) return EditResult(false, problems = request.problems)
+        val changes = LinkedHashMap<String, Any?>()
+        for ((column, value) in request.changes) {
+            val kind = spec.column(column).kind
+            val before = read(row, column)
+            if (!sameValue(kind, before, value)) changes[column] = typedValue(kind, value, if (isEmpty(before)) example(column) else before)
+        }
+        if (changes.isEmpty()) return EditResult(true)
+        try {
+            written(row, changes) // before it is saved: a row that cannot hold the value, such as 3000000000 for an Int, refuses it here
+        } catch (e: RuntimeException) {
+            return no(changes.keys.singleOrNull().orEmpty(), EditCode.BAD_VALUE, "the row cannot hold it: ${e.message}")
+        }
+        val more = try {
+            save?.invoke(Change(id, changes.toMap(), row))
+        } catch (e: Exception) {
+            // Cancelled with whoever asked for the edit; a timeout inside the save is a refusal like any other.
+            if (e is CancellationException && !coroutineContext.isActive) throw e
+            return no("", EditCode.SAVE_FAILED, e.message ?: e.toString())
+        }
+        for ((key, value) in more as? Map<*, *> ?: emptyMap<Any, Any>()) if (key is String) changes[key] = value
+        if (spec.rowId in changes && idText(changes[spec.rowId]) != id) changes.remove(spec.rowId) // an edit never moves a row to another id
+        if (destroyed) return EditResult(true, changes)
+        put(id, changes)
+        // A load that was running may have read the server before this change.
+        if (running != null) startLoad() else changedView()
+        return EditResult(true, changes)
+    }
+
+    /** Every row the table has now, with the edits. */
+    private fun rowsHeld(): Sequence<Row> = if (remote == null) rows.asSequence().map(::latest) else data.pages.values.asSequence().flatten()
+
+    /** A value that another row has in this column, to see its type when the edited cell is empty. */
+    private fun example(column: String): Any? = rowsHeld().map { read(it, column) }.firstOrNull { !isEmpty(it) }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun written(row: Row, changes: Map<String, Any?>): Row = if (write != null) write(row, changes) else (row as Map<String, Any?> + changes) as Row
+
+    private fun put(id: String, changes: Map<String, Any?>) {
+        if (remote != null) {
+            for ((page, list) in data.pages) if (list.any { idOf(it) == id }) data.pages[page] = list.map { if (idOf(it) == id) written(it, changes) else it }
+            return
+        }
+        for (original in rows) {
+            if (idOf(original) != id) continue
+            val now = latest(original)
+            var next = written(now, changes)
+            // The save function may have written the change into the caller's own row already, or the edits are all taken back.
+            val same = changes.keys.all { key -> spec.columns.any { it.id == key } } && spec.columns.all { read(original, it.id) == read(next, it.id) }
+            if (same) {
+                next = original
+                edited.remove(original)
+            } else edited[original] = next
+            val list = found ?: continue
+            val at = list.indexOfFirst { it === now }
+            if (at >= 0) list[at] = next
+        }
+    }
+
     // ----- pages -----
 
     public fun goToPage(page: Int) {
         val r = readPage(listOf(page.toString()))
         setProblem("page", r.problem)
         state = state.copy(page = r.value)
-        changed()
+        changed(again = false)
     }
 
     public fun setPageSize(rows: Int) {
         val r = readPerPage(spec, listOf(rows.toString()))
         setProblem("per_page", r.problem)
         state = state.copy(perPage = r.value, page = 1)
-        changed()
+        changed(again = false)
     }
 
     public fun setPagingMode(mode: PagingMode) {
         if (mode == this.mode) return
         this.mode = mode
-        changed()
+        changed(again = false)
     }
 
     /** With MORE paging: adds the next page to the list. False when there is none. */
     public fun loadMore(): Boolean {
         if (mode != PagingMode.MORE || state.page >= view().pages) return false
         state = state.copy(page = state.page + 1)
-        changed()
+        changed(again = false)
         return true
     }
 
@@ -503,10 +619,12 @@ public class Table<Row>(
     public fun fromQuery(query: String): Unit = apply(readQuery(spec, query))
 
     private fun apply(r: ReadQuery) {
-        if (r.state.search != state.search || r.state.filters != state.filters) dropAllMatching()
+        val same = r.state.search == state.search && r.state.filters == state.filters
+        if (!same) dropAllMatching()
+        val again = !same || r.state.sort != state.sort
         state = r.state
         problems = r.problems
-        changed()
+        changed(again = again)
     }
 
     // ----- the rest -----
