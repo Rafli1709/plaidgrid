@@ -4,6 +4,14 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- **Editing in the Kotlin core** (`plaidgrid-core`): `Table.edit(id, changes)` checks new values, calls your `save` and shows the change, as the web core does. Rows that are not maps need `write`, which gives a copy of a row with the new values. `readEdit` and `checkEdit` check a change on their own, and `Header.editable` says which columns a table can save. The core now passes all 226 shared cases, the 35 for editing among them. The Compose table has no edit buttons yet.
+
+### Changed
+
+- Kotlin core: with rows in memory, only a search, a filter, a sort, `setRows` or `refresh` puts the rows in order again, as in the web core. Going to another page keeps the order, so an edited row does not jump away.
+
 ## [0.3.0] - 2026-12-25
 
 `@plaidgrid/vue`, `@plaidgrid/svelte` and `@plaidgrid/angular` are new; every package moves to 0.3.0 together.
