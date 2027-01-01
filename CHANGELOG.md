@@ -6,11 +6,14 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ### Added
 
+- **Pinned columns on Android.** In the Compose table a column with `"pin": "start"` or `"end"` stays in place while the table scrolls sideways, with a thin line beside it while something is out of sight behind it. The Columns sheet has a pin for each column, and a pinned one is dragged among the pinned ones. In the Kotlin core: `Table.setColumnPinned`, `Table.columnPin` and `Header.pin`, and the pins are part of `save()`, in the same JSON as on the web. An older saved state leaves the pins as they are.
+- **Excel export in the Kotlin core:** `Table.exportXlsx(rows, formatted, sheet)` gives the columns shown as an `.xlsx` file, with real numbers, dates and yes/no values and no library. A check compares its cells with those of the web core. The Android example app saves one with Android's own window.
 - **Editing in the Compose table** (`plaidgrid-compose`): a pencil in each cell that can be edited, and on a phone card one that opens a sheet with its fields. Lists for allowed values and yes or no, a date with a calendar, and numbers typed the way the locale writes them, in English and Indonesian. `rememberPlaidTable` takes `save` and `write`, and `PlaidTable` takes `editing`, `canEdit` and `onEdit`. What was typed survives turning the phone. The Android example app shows it.
 - **Editing in the Kotlin core** (`plaidgrid-core`): `Table.edit(id, changes)` checks new values, calls your `save` and shows the change, as the web core does. Rows that are not maps need `write`, which gives a copy of a row with the new values. `readEdit` and `checkEdit` check a change on their own, `Header.editable` says which columns a table can save, and `Table.locale` and `rawText` are public now. The core now passes all 226 shared cases, the 35 for editing among them.
 
 ### Changed
 
+- Kotlin core: `CsvRows` is called `ExportRows`, since `exportCsv` and `exportXlsx` both use it. Pinned columns come first and last in the view and in the CSV file, as on the web; until now a definition's pins changed nothing there.
 - Compose table: a column is moved by dragging its six-dot handle in the Columns sheet, to any place in one go, instead of pressing arrows many times. A screen reader and the arrow keys still move it step by step.
 - Kotlin core: with rows in memory, only a search, a filter, a sort, `setRows` or `refresh` puts the rows in order again, as in the web core. Going to another page keeps the order, so an edited row does not jump away.
 

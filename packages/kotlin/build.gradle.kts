@@ -27,7 +27,7 @@ val centralBundle = tasks.register<Zip>("centralBundle") {
 }
 
 val about = mapOf(
-    "plaidgrid-core" to "Tables from one shared definition: search, sorting, filters, paging, selection, editing and CSV in plain Kotlin.",
+    "plaidgrid-core" to "Tables from one shared definition: search, sorting, filters, paging, selection, editing, CSV and Excel in plain Kotlin.",
     "plaidgrid-compose" to "The plaidgrid table for Jetpack Compose with Material 3: cards on a phone, a table where there is room.",
 )
 

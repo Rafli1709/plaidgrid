@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MIT
-// Invoices as cards on a phone and as a table on a tablet, from rows in memory, which can be edited, or from a stand-in server.
+// Invoices as cards on a phone and as a table on a tablet, from rows in memory, which can be edited, or from a stand-in server. The
+// number stays in place while the table scrolls sideways, and the invoices can be saved as an Excel file.
 
 package io.github.rafli1709.plaidgrid.example
 
+import android.content.ActivityNotFoundException
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
@@ -26,22 +30,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.rafli1709.plaidgrid.Change
+import io.github.rafli1709.plaidgrid.ExportRows
 import io.github.rafli1709.plaidgrid.LocalRows
 import io.github.rafli1709.plaidgrid.ServerAnswer
 import io.github.rafli1709.plaidgrid.Table
+import io.github.rafli1709.plaidgrid.XLSX_TYPE
 import io.github.rafli1709.plaidgrid.compose.PlaidTable
 import io.github.rafli1709.plaidgrid.compose.rememberPlaidTable
 import io.github.rafli1709.plaidgrid.defineTable
 import io.github.rafli1709.plaidgrid.readQuery
 import java.time.LocalDate
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +87,7 @@ private fun changed(row: Invoice, new: Map<String, Any?>): Invoice = row.copy(
 private val SPEC = defineTable(
     """
     { "v": 1, "rowId": "no", "columns": [
-      { "id": "no", "title": "Nomor", "kind": "text", "sortable": true, "searchable": true },
+      { "id": "no", "title": "Nomor", "kind": "text", "sortable": true, "searchable": true, "pin": "start" },
       { "id": "client", "title": "Klien", "kind": "text", "sortable": true, "searchable": true, "priority": 1, "editable": true, "required": true },
       { "id": "status", "title": "Status", "kind": "text", "allowed": ["draft", "sent", "paid", "late"], "sortable": true, "editable": true, "required": true },
       { "id": "amount", "title": "Jumlah", "kind": "decimal", "sortable": true, "format": "idr", "editable": true, "required": true },
@@ -112,16 +125,42 @@ private fun Example() {
     val indonesian = Locale.forLanguageTag("id-ID")
     var remote by rememberSaveable { mutableStateOf(false) }
     var said by rememberSaveable { mutableStateOf<String?>(null) }
+    val state = key(remote) {
+        if (remote) rememberPlaidTable(SPEC, indonesian, read = ::value, load = ::server) else {
+            val save: suspend (Change<Invoice>) -> Unit = { change -> invoices = invoices.map { if (it.no == change.id) changed(it, change.changes) else it } }
+            rememberPlaidTable(SPEC, invoices, indonesian, save = save, write = ::changed, read = ::value)
+        }
+    }
+    val scope = rememberCoroutineScope()
+    val files = LocalContext.current.contentResolver
+    // Android's own window asks where the file should go, so the app needs no permission.
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(XLSX_TYPE)) { place ->
+        if (place != null) scope.launch {
+            said = try {
+                val file = state.table.exportXlsx(ExportRows.MATCHING, sheet = "Tagihan")
+                // To the end, also when the phone is turned meanwhile.
+                withContext(Dispatchers.IO + NonCancellable) { files.openOutputStream(place)!!.use { it.write(file) } }
+                "File Excel sudah disimpan."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "File Excel tidak dapat disimpan: ${e.message}"
+            }
+        }
+    }
     Column(Modifier.safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Tagihan", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            TextButton({
+                try {
+                    saveFile.launch("Tagihan.xlsx")
+                } catch (_: ActivityNotFoundException) {
+                    said = "Ponsel ini tidak dapat menyimpan file."
+                }
+            }) { Text("Simpan Excel") }
             TextButton({ remote = !remote }) { Text(if (remote) "Dari server" else "Dari memori") }
         }
         key(remote) {
-            val state = if (remote) rememberPlaidTable(SPEC, indonesian, read = ::value, load = ::server) else {
-                val save: suspend (Change<Invoice>) -> Unit = { change -> invoices = invoices.map { if (it.no == change.id) changed(it, change.changes) else it } }
-                rememberPlaidTable(SPEC, invoices, indonesian, save = save, write = ::changed, read = ::value)
-            }
             PlaidTable(
                 state, Modifier.weight(1f), indonesian, labels = LABELS,
                 cells = mapOf("status" to { cell, _ -> Badge(cell.text) }),

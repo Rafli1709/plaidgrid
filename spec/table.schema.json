@@ -65,7 +65,7 @@
         "width": { "type": "number", "exclusiveMinimum": 0, "description": "Pixels, web table only." },
         "editable": { "type": "boolean", "default": false, "description": "A visitor may change the value. Not the row id." },
         "required": { "type": "boolean", "default": false, "description": "An editable column that may not be emptied." },
-        "pin": { "enum": ["start", "end"], "description": "Web table only: kept at the start or end while the table scrolls sideways." }
+        "pin": { "enum": ["start", "end"], "description": "Kept at the start or end while the table scrolls sideways." }
       },
       "if": { "properties": { "required": { "const": true } }, "required": ["required"] },
       "then": { "properties": { "editable": { "const": true } }, "required": ["editable"] }

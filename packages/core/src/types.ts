@@ -23,7 +23,7 @@ export interface ColumnSpec {
   width?: number; // px, web table only
   editable?: boolean; // the visitor may change it; not the row id
   required?: boolean; // an editable column that may not be emptied
-  pin?: Pin; // web table only: kept at the start or end while the table scrolls sideways
+  pin?: Pin; // kept at the start or end while the table scrolls sideways
 }
 
 export interface FilterSpec {

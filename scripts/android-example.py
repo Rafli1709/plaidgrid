@@ -18,8 +18,12 @@ def adb(*args: str) -> bytes:
     return subprocess.run([ADB, *args], check=True, capture_output=True, timeout=60).stdout
 
 
+def edges(node: dict[str, str]) -> list[int]:
+    return [int(n) for n in re.findall(r"\d+", node["bounds"])]
+
+
 def middle(node: dict[str, str]) -> tuple[int, int]:
-    left, top, right, bottom = map(int, re.findall(r"\d+", node["bounds"]))
+    left, top, right, bottom = edges(node)
     return (left + right) // 2, (top + bottom) // 2
 
 
@@ -62,6 +66,16 @@ def tap(pattern: str, scroll: bool = True) -> None:
     x, y = find(pattern, scroll)
     adb("shell", "input", "tap", str(x), str(y))
     time.sleep(1.5)
+
+
+def on(pattern: str) -> bool:
+    """Whether the button with this name is on. Android says so on the node around the one with the name."""
+    x, y = find(pattern, scroll=False)
+    for n in nodes():
+        left, top, right, bottom = edges(n)
+        if n.get("checked") == "true" and left <= x <= right and top <= y <= bottom:
+            return True
+    return False
 
 
 def write(text: str) -> None:
@@ -116,4 +130,20 @@ time.sleep(2)
 keyboard(False)
 find("^Ubah Toko Mandiri Jaya$", scroll=False)
 picture("6-edited")
+tap("^Kolom$", scroll=False)
+tap("^Sematkan Jatuh tempo$", scroll=False)
+if [on(f"^Sematkan {title}$") for title in ("Nomor", "Jatuh tempo", "Klien")] != [True, True, False]:
+    raise SystemExit("the pins of the number, from the definition, and of the due date should be on, and no other")
+picture("7-pinned")
+tap("^Selesai$", scroll=False)
+# Turned sideways the phone has room for a table: the pinned columns stay while the others scroll.
+adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+adb("shell", "settings", "put", "system", "user_rotation", "1")
+number, status = find("^INV-", scroll=False), find("^Status$", scroll=False)
+adb("shell", "input", "swipe", str(status[0]), str(status[1]), str(status[0] - 300), str(status[1]), "400")
+time.sleep(1)
+picture("8-table")
+if find("^INV-", scroll=False) != number or find("^Status$", scroll=False)[0] >= status[0]:
+    raise SystemExit("the number should stay and the status should scroll")
+adb("shell", "settings", "put", "system", "user_rotation", "0")
 print("the example works")

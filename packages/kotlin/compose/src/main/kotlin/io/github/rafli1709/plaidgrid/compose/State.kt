@@ -31,7 +31,7 @@ import java.util.Locale
  */
 @Stable
 public class PlaidTableState<Row>(
-    /** The core's table, for everything this class does not repeat: search, sort, filters, pages, selection, columns and CSV. */
+    /** The core's table, for everything this class does not repeat: search, sort, filters, pages, selection, columns, CSV and Excel. */
     public val table: Table<Row>,
 ) {
     /** Everything the screen shows now; reading it in a composable follows every change. */

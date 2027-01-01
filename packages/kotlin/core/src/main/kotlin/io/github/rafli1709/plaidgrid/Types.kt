@@ -49,7 +49,7 @@ public data class Column(
     val editable: Boolean = false,
     /** An editable column that may not be emptied. */
     val required: Boolean = false,
-    /** Read and checked here; the Compose table does not pin columns yet. */
+    /** The side it is kept at from the start, while the table scrolls sideways: see [Table.setColumnPinned]. */
     val pin: Pin? = null,
 )
 
