@@ -63,7 +63,34 @@ git push https://github.com/Rafli1709/plaidgrid-php.git php-vX.Y.Z:refs/tags/vX.
 
 The first time, make `plaidgrid-php` a public repository, then submit its URL at packagist.org/packages/submit. Signed in with GitHub, Packagist sets up its hook, so later tags show up by themselves. `packages/php/.gitattributes` keeps the tests out of what Composer downloads.
 
-## 5. After
+## 5. The Android packages on Maven Central (needs the owner's go-ahead each time)
+
+`plaidgrid-core` and `plaidgrid-compose` have a version of their own, and go out only when they changed. A version on Maven Central can never be changed or removed. The rules are at [central.sonatype.org](https://central.sonatype.org/publish/requirements/).
+
+**(once)**, by the owner:
+
+- [ ] Sign in at [central.sonatype.com](https://central.sonatype.com) with GitHub. Under "View Namespaces", `io.github.rafli1709` should be there and verified; that covers `io.github.rafli1709.plaidgrid`.
+- [ ] Make a signing key in Git Bash, which brings `gpg`: `gpg --quick-gen-key "Rafli1709 <an address>" ed25519 sign 3y`. Everyone can see the name and the address; GitHub's `users.noreply.github.com` address will do. Choose a passphrase and keep it in a password manager.
+- [ ] Publish the key's public half: `gpg --list-keys` shows its long number, then `gpg --keyserver keyserver.ubuntu.com --send-keys NUMBER`.
+- [ ] Keep a copy of the secret key off this computer: `gpg --export-secret-keys --armor NUMBER > plaidgrid-key.asc`. Never put it in the repository.
+
+Each release:
+
+- [ ] Set the version in `packages/kotlin/build.gradle.kts`, and in the two places that name it: `packages/kotlin/README.md` and `examples/android/app/build.gradle.kts`. The first release also replaces "Nothing is on Maven Central yet" in that README with the plain dependency line.
+- [ ] The `kotlin` checks are green on main, and the example app was tried on a real phone.
+- [ ] Make the zip, in Git Bash. A window named Pinentry asks for the key's passphrase; `clean` makes sure no older signature is used again:
+
+```sh
+cd packages/kotlin
+./gradlew clean centralBundle -Psigning.gnupg.executable="C:/Program Files/Git/usr/bin/gpg.exe"
+```
+
+- [ ] At central.sonatype.com: Publish > Publish Component, name it `plaidgrid-kotlin X.Y.Z`, and choose `packages/kotlin/build/distributions/plaidgrid-kotlin-X.Y.Z-central.zip`. The site checks it first. If it names a problem, press Drop: nothing is public yet.
+- [ ] Press Publish. **This cannot be undone.** It can take a while before apps can find it.
+- [ ] Tag it: `git tag -a kotlin-vX.Y.Z -m "plaidgrid for Kotlin X.Y.Z"`, and push the tag.
+- [ ] Try it: in a copy of `examples/android` outside this repository, take out the `includeBuild` line and run `./gradlew assembleDebug`.
+
+## 6. After
 
 - [ ] A GitHub release from the tag, with the changelog section as its notes.
 - [ ] Check from a clean folder: `npm install @plaidgrid/dom @plaidgrid/server @plaidgrid/react react react-dom` and `composer require plaidgrid/plaidgrid:^X.Y`, then the quick start in the README; and one of `@plaidgrid/vue`, `@plaidgrid/svelte` or `@plaidgrid/angular` in a new app of its framework.
