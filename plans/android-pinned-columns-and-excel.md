@@ -18,7 +18,7 @@ Not in this plan: dragging columns or column widths, colours or formulas in Exce
 | State, order, saving | `packages/core/src/table.ts`: `rank`, `setColumnPinned`, `getState`, `setState` | `core/.../Table.kt`: `shownColumns`, "columns", `save`, `restore` |
 | What a header says | `HeaderView.pin` in `packages/core/src/types.ts` | `Header` in `core/.../Types.kt` |
 | Where cells stick | `packages/dom/src/pin.ts` | `Grid` in `compose/.../Rows.kt` |
-| The columns menu | `syncColumns` in `packages/dom/src/mount.ts` | `ColumnSheet` in `compose/.../Sheets.kt` |
+| The columns menu | `syncColumns` in `packages/dom/src/mount.ts` | `ColumnSheet` in `compose/.../Columns.kt` |
 | Words, icon | `packages/dom/src/messages.ts` (`pin`), `icons.ts` | `compose/.../Texts.kt`, `Icons.kt` |
 | Excel | `packages/core/src/xlsx.ts` | new `core/.../Xlsx.kt` |
 | Tests | `packages/core/test/edit.test.ts`, `packages/dom/test/edit.test.ts` | `core/src/test`, `compose/src/androidTest` |
@@ -46,7 +46,7 @@ Chosen: **keep the one list and move the pinned cells back by the distance scrol
 4. When the pinned columns, with the check boxes, take more than 75% of the room, none stick and they scroll with the rest. They keep their place in the order.
 5. A thin line stands between the pinned cells and the others, only while something is scrolled under them.
 6. **The open field:** a field that takes the focus must not end up under a pinned column. Compose only brings a field inside the scrolling box, and does not know that a pinned column covers part of it. So work out the cell's place from the widths, and scroll by the part that is covered before the field takes the focus.
-7. `ColumnSheet` lists every column, the hidden ones too, in the order of the table: `columnOrder` sorted by group with `columnPin`. Up and down are off at the edge of a group. They move within a group: take the index of the neighbour in `columnOrder`, as `syncColumns` does. The pin button is a toggle that says whether it is on; pressed again it unpins. It pins at the start, as on the web.
+7. `ColumnSheet` lists every column, the hidden ones too, in the order of the table: `columnOrder` sorted by group with `columnPin`. Since 1 January 2027 a column is dragged by a handle (`Columns.kt`), to any place. Keep a drag, the screen reader's actions and the arrow keys within the column's group, and turn the place in the list into an index in `columnOrder`. The pin button is a toggle that says whether it is on; pressed again it unpins. It pins at the start, as on the web.
 8. `Texts.pin(title)`: "Pin Due", in Indonesian "Sematkan Jatuh tempo".
 
 Tests on the emulator, in a new `PinUiTest.kt`:

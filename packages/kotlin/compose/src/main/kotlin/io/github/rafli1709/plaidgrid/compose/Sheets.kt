@@ -3,6 +3,7 @@
 
 package io.github.rafli1709.plaidgrid.compose
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -69,7 +70,7 @@ internal fun Modifier.focusFirst(): Modifier {
 /** A sheet with a title and its buttons. [close] slides it away first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Sheet(title: String, onClose: () -> Unit, side: @Composable (close: () -> Unit) -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+internal fun Sheet(title: String, onClose: () -> Unit, side: @Composable (close: () -> Unit) -> Unit, scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }
@@ -79,7 +80,7 @@ internal fun Sheet(title: String, onClose: () -> Unit, side: @Composable (close:
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 side(close)
             }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 12.dp), Arrangement.spacedBy(8.dp)) { content(close) }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(vertical = 12.dp), Arrangement.spacedBy(8.dp)) { content(close) }
         }
     }
 }
@@ -93,7 +94,7 @@ private fun Pick(text: String, on: Boolean, onPick: () -> Unit) {
 }
 
 @Composable
-private fun Tick(text: String, on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun Tick(text: String, on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(modifier.fillMaxWidth().toggleable(on, enabled, Role.Checkbox, onValueChange = onChange).heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Checkbox(on, null, enabled = enabled)
         Text(text)
@@ -195,24 +196,4 @@ internal fun DateButton(texts: Texts, label: String, value: String, onPick: (Str
             open = false
         }) { Text(texts.done) }
     }, dismissButton = { TextButton({ open = false }) { Text(texts.close) } }) { DatePicker(picker) }
-}
-
-/** Which columns show, and in what order. The last one shown cannot be hidden. */
-@Composable
-internal fun <Row> ColumnSheet(look: Look<Row>, onClose: () -> Unit) {
-    val table = look.table
-    look.state.view // drawn again after every change
-    Sheet(look.texts.columns, onClose, { close -> TextButton(close) { Text(look.texts.done) } }) {
-        val order = table.columnOrder
-        val shown = order.count { !table.isColumnHidden(it) }
-        order.forEachIndexed { i, id ->
-            val title = look.spec.column(id).title
-            val on = !table.isColumnHidden(id)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Tick(title, on, Modifier.weight(1f).testTag("column:$id"), enabled = !on || shown > 1) { table.setColumnHidden(id, !it) }
-                IconPress(Icons.up, look.texts.moveUp(title), i > 0) { table.moveColumn(id, i - 1) }
-                IconPress(Icons.down, look.texts.moveDown(title), i < order.size - 1) { table.moveColumn(id, i + 1) }
-            }
-        }
-    }
 }

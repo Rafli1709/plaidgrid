@@ -11,6 +11,7 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ### Changed
 
+- Compose table: a column is moved by dragging its six-dot handle in the Columns sheet, to any place in one go, instead of pressing arrows many times. A screen reader and the arrow keys still move it step by step.
 - Kotlin core: with rows in memory, only a search, a filter, a sort, `setRows` or `refresh` puts the rows in order again, as in the web core. Going to another page keeps the order, so an edited row does not jump away.
 
 ## [0.3.0] - 2026-12-25

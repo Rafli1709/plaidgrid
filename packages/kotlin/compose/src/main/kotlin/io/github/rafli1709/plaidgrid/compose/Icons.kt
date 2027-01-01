@@ -30,6 +30,7 @@ internal object Icons {
     val search by icon("search", "M20 20L15.5 15.5M17 11A6 6 0 1 1 5 11A6 6 0 1 1 17 11Z")
     val filter by icon("filter", "M4 6H20M7 12H17M10 18H14")
     val sort by icon("sort", "M8 5V19M4 15L8 19L12 15M16 19V5M12 9L16 5L20 9")
+    val grip by icon("grip", "M9 6H9.01M15 6H15.01M9 12H9.01M15 12H15.01M9 18H9.01M15 18H15.01")
     val columns by icon("columns", "M5 5H19V19H5ZM12 5V19")
     val down by icon("down", "M12 5V19M6 13L12 19L18 13")
 }

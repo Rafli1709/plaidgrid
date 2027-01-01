@@ -12,8 +12,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -36,11 +40,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import io.github.rafli1709.plaidgrid.Json
 import io.github.rafli1709.plaidgrid.LocalRows
@@ -170,10 +177,71 @@ class TableUiTest {
         show(TableLayout.TABLE)
         rule.onNodeWithText("Columns").performClick()
         rule.onNodeWithTag("column:email").performClick()
-        rule.onNodeWithContentDescription("Move Name up").performClick()
+        drag("name", -5000f)
         rule.runOnIdle { assertEquals(listOf("name", "id", "team"), state.view.headers.take(3).map { it.id }) }
         rule.runOnIdle { for (c in people.columns) if (c.id != "name") state.table.setColumnHidden(c.id, true) }
         rule.onNodeWithTag("column:name").assertIsNotEnabled()
+    }
+
+    /** One press on the handle of a column, held and moved by so many pixels. The first step only starts the drag. */
+    private fun drag(column: String, by: Float, end: TouchInjectionScope.() -> Unit = { up() }) {
+        rule.onNodeWithTag("move:$column").performScrollTo().performTouchInput {
+            down(center)
+            moveBy(Offset(0f, if (by < 0) -viewConfiguration.touchSlop - 1 else viewConfiguration.touchSlop + 1))
+            moveBy(Offset(0f, by))
+        }
+        rule.waitForIdle() // a long list scrolls along now
+        rule.onNodeWithTag("move:$column").performTouchInput(end)
+    }
+
+    private fun order() = rule.runOnIdle { state.table.columnOrder }
+
+    @Test fun aColumnIsDraggedByItsHandleToAnyPlaceInOneGo() {
+        show(TableLayout.TABLE)
+        val ids = people.columns.map { it.id }
+        rule.onNodeWithText("Columns").performClick()
+        drag(ids[3], -5000f)
+        assertEquals(listOf(ids[3]) + (ids - ids[3]), order())
+        drag(ids[3], 5000f)
+        assertEquals(ids - ids[3] + ids[3], order())
+        // One row down, and back up: each past the half of the next row.
+        val now = order()
+        val row = rule.onNodeWithTag("move:" + now[0]).fetchSemanticsNode().size.height
+        drag(now[0], row.toFloat())
+        assertEquals(listOf(now[1], now[0]) + now.drop(2), order())
+        drag(now[0], -row.toFloat())
+        assertEquals(now, order())
+        // Too short a way, or a drag the phone breaks off, changes nothing.
+        drag(now[0], 4f)
+        drag(now[0], 5000f) { cancel() }
+        assertEquals(now, order())
+    }
+
+    @Test fun aLongListScrollsAlongWithTheDraggedColumn() {
+        val ids = (0 until 40).map { "c$it" }
+        val wide = defineTable(mapOf("v" to 1, "rowId" to "c0", "columns" to ids.map { mapOf("id" to it, "title" to it, "kind" to "text") }))
+        lateinit var long: PlaidTableState<Person>
+        rule.setContent {
+            long = rememberPlaidTable(wide, listOf(ids.associateWith { it }))
+            MaterialTheme { PlaidTable(long, Modifier.fillMaxSize()) }
+        }
+        rule.onNodeWithText("Columns").performClick()
+        drag("c39", -5000f)
+        rule.runOnIdle { assertEquals(listOf("c39") + ids.dropLast(1), long.table.columnOrder) }
+    }
+
+    @Test fun aScreenReaderAndTheArrowKeysMoveAColumnWithoutDragging() {
+        show(TableLayout.TABLE)
+        val ids = people.columns.map { it.id }
+        rule.onNodeWithText("Columns").performClick()
+        fun actions(c: String) = rule.onNodeWithTag("move:$c").fetchSemanticsNode().config.getOrElse(SemanticsActions.CustomActions) { emptyList() }
+        assertEquals(listOf("Move Name up", "Move Name down"), actions("name").map { it.label })
+        rule.runOnUiThread { actions("name").first().action() }
+        assertEquals(listOf("name", "id"), order().take(2))
+        assertEquals(listOf("Move Name down"), actions("name").map { it.label })
+        rule.onNodeWithTag("move:name").requestFocus().performKeyInput { pressKey(Key.DirectionDown) }
+        assertEquals(ids, order())
+        rule.onNodeWithTag("move:name").assertIsFocused()
     }
 
     @Test fun headersSort() {

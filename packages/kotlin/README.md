@@ -128,7 +128,7 @@ A server in Kotlin reads what `save` sent with `readEdit(invoices, json)`. **It 
 
 - **On a phone:** a card per row. Priority 1 is its heading, 2 stands under it and 3 waits behind More, as in the web table. "Show more" adds the next page.
 - **With room:** a table with a header that stays, and a tap on it to sort. A long press adds a second and third sort column. Wider than the screen, it scrolls sideways.
-- **For both:** a pencil where a value can be edited, a search box, and sheets for the order, for the filters (a form made from the definition) and for showing and moving columns.
+- **For both:** a pencil where a value can be edited, a search box, and sheets for the order, for the filters (a form made from the definition) and for showing columns and dragging them into another order.
 
 ## Tests
 

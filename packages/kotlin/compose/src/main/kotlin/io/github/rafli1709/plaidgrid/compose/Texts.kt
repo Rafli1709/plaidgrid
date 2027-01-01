@@ -61,6 +61,9 @@ public open class Texts {
     public open val yes: String get() = "Yes"
     public open val no: String get() = "No"
     public open val columns: String get() = "Columns"
+
+    /** The handle that drags a column to another place. A screen reader offers [moveUp] and [moveDown] on it. */
+    public open fun move(title: String): String = "Move $title"
     public open fun moveUp(title: String): String = "Move $title up"
     public open fun moveDown(title: String): String = "Move $title down"
     public open val sort: String get() = "Sort"
@@ -146,6 +149,7 @@ public open class IndonesianTexts : Texts() {
     override val yes: String get() = "Ya"
     override val no: String get() = "Tidak"
     override val columns: String get() = "Kolom"
+    override fun move(title: String): String = "Geser $title"
     override fun moveUp(title: String): String = "Geser $title ke atas"
     override fun moveDown(title: String): String = "Geser $title ke bawah"
     override val sort: String get() = "Urutkan"
