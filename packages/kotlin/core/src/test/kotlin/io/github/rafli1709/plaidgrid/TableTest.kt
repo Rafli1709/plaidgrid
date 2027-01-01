@@ -136,6 +136,59 @@ class TableTest {
         assertEquals("", t.toQuery())
     }
 
+    private fun Table<*>.headers() = view().headers.map { h -> h.id + (h.pin?.let { ".$it" } ?: "") }
+
+    @Test fun pinnedColumnsComeFirstAndLastKeepTheirOrderAndArePartOfTheSavedState() {
+        val t = make()
+        val ids = Spec.people.columns.map { it.id }
+        t.setColumnPinned("age", Pin.START)
+        t.setColumnPinned("name", Pin.END)
+        t.setColumnPinned("status", Pin.START)
+        // Each group in the order of the columns, not in that of the pinning.
+        val pinned = listOf("status.start", "age.start") + (ids - setOf("status", "age", "name")) + "name.end"
+        assertEquals(pinned, t.headers())
+        assertEquals(t.view().headers.map { it.id }, t.view().rows[0].cells.map { it.id })
+        assertEquals(t.view().headers.map { it.title }, runBlocking { t.exportCsv() }.lines()[0].split(","))
+        assertEquals(ids, t.columnOrder)
+        assertEquals(listOf(Pin.START, Pin.END, null), listOf("age", "name", "id").map { t.columnPin(it) })
+        val saved = t.save()
+        assertEquals(mapOf("age" to "start", "name" to "end", "status" to "start"), ((Json.parse(saved) as Row)["columns"] as Row)["pinned"])
+        for (id in listOf("status", "name", "age")) t.setColumnPinned(id, null)
+        assertEquals(ids, t.headers())
+        t.restore(saved)
+        assertEquals(pinned, t.headers())
+        t.moveColumn("age", 0)
+        assertEquals(listOf("age.start", "status.start"), t.headers().take(2))
+        assertFailsWith<IllegalArgumentException> { t.setColumnPinned("nope", Pin.START) }
+        assertFailsWith<IllegalArgumentException> { t.columnPin("nope") }
+    }
+
+    @Test fun aDefinitionPinsAndAPinnedColumnCanBeHiddenAndShownAgain() {
+        val spec = defineTable(base().apply { (this["columns"] as List<MutableMap<String, Any?>>)[3]["pin"] = "start" })
+        val t = Table(spec, LocalRows(listOf(mapOf("id" to 1L, "name" to "Ann"))))
+        assertEquals(listOf("due.start", "id", "name", "status"), t.headers())
+        t.setColumnHidden("due", true)
+        assertEquals(listOf("id", "name", "status"), t.headers())
+        assertEquals(Pin.START, t.columnPin("due"))
+        t.setColumnHidden("due", false)
+        assertEquals("due.start", t.headers()[0])
+        t.setColumnPinned("due", null) // what people chose wins over the definition
+        assertEquals(listOf("id", "name", "status", "due"), t.headers())
+    }
+
+    @Test fun aSavedStateWithoutPinsLeavesThemAndOneWithPinsReplacesThem() {
+        val t = make()
+        val old = """{"v":1,"search":"","filters":{},"sort":"","page":1,"perPage":10,"paging":"pages","columns":{"order":["id","name"],"hidden":[],"widths":{}"""
+        t.setColumnPinned("age", Pin.END)
+        t.restore("$old}}") // as an app saved it before there were pins
+        assertEquals(Pin.END, t.columnPin("age"))
+        t.restore("""$old,"pinned":{"name":"start","team":"left","email":1,"zzz":"start"}}}""")
+        assertEquals(listOf("name"), Spec.people.columns.map { it.id }.filter { t.columnPin(it) != null })
+        assertEquals("name.start", t.headers()[0])
+        t.restore("""$old,"pinned":{}}}""")
+        assertEquals(emptyList(), t.headers().filter { "." in it })
+    }
+
     @Test fun morePagingKeepsEarlierPagesAndStopsAtTheEnd() {
         val t = make("sort=id&per_page=15", paging = PagingMode.MORE)
         fun shape() = t.view().let { listOf(it.rows.size, it.from, it.to, it.page) }

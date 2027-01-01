@@ -81,6 +81,7 @@ public class Table<Row>(
     private var order = spec.columns.map { it.id }
     private val hidden = spec.columns.filter { it.hidden }.map { it.id }.toMutableSet()
     private val widths = LinkedHashMap<String, Double>().also { w -> for (c in spec.columns) if (c.width != null) w[c.id] = c.width }
+    private val pinned = LinkedHashMap<String, Pin>().also { p -> for (c in spec.columns) if (c.pin != null) p[c.id] = c.pin }
 
     private val picked = LinkedHashSet<String>()
     private val except = LinkedHashSet<String>()
@@ -272,7 +273,7 @@ public class Table<Row>(
             status = status,
             headers = columns.map { c ->
                 val at = sort.indexOfFirst { it.column == c.id }
-                Header(c, if (at < 0) null else sort[at].desc, if (at < 0) null else at + 1, widths[c.id], c.editable && editing)
+                Header(c, if (at < 0) null else sort[at].desc, if (at < 0) null else at + 1, widths[c.id], c.editable && editing, pinned[c.id])
             },
             rows = views,
             page = state.page,
@@ -296,7 +297,8 @@ public class Table<Row>(
         )
     }
 
-    private fun shownColumns(): List<Column> = order.filter { it !in hidden }.map { spec.column(it) }
+    /** The columns shown, in the order on the screen: pinned at the start, then the others, then pinned at the end. */
+    private fun shownColumns(): List<Column> = order.filter { it !in hidden }.sortedBy { if (pinned[it] == Pin.START) 0 else if (pinned[it] == Pin.END) 2 else 1 }.map { spec.column(it) }
 
     private fun changedView() {
         shown = null
@@ -542,7 +544,10 @@ public class Table<Row>(
 
     // ----- columns -----
 
-    /** Every column in the order shown, the hidden ones included. */
+    /**
+     * Every column, the hidden ones included, in the order that [moveColumn] changes. Pins are not in it: on the screen the columns pinned
+     * at the start come first and those pinned at the end last, each group in this order. See [columnPin].
+     */
     public val columnOrder: List<String> get() = order
 
     public fun isColumnHidden(column: String): Boolean = column in hidden
@@ -566,6 +571,16 @@ public class Table<Row>(
         changedView()
     }
 
+    /** Keeps a column at the start or the end while the table scrolls sideways; null lets it scroll again. Its place in [columnOrder] stays. */
+    public fun setColumnPinned(column: String, pin: Pin?) {
+        spec.column(column)
+        if (pin == null) pinned.remove(column) else pinned[column] = pin
+        changedView()
+    }
+
+    /** The side a column is pinned at now, or null. */
+    public fun columnPin(column: String): Pin? = pinned[spec.column(column).id]
+
     // ----- saving and reading the state -----
 
     /** The whole state as JSON, for saved views and for keeping it when Android stops the app: the same JSON as the web table's getState(). */
@@ -578,7 +593,7 @@ public class Table<Row>(
             "page" to state.page,
             "perPage" to state.perPage,
             "paging" to mode.wire,
-            "columns" to mapOf("order" to order, "hidden" to order.filter { it in hidden }, "widths" to widths),
+            "columns" to mapOf("order" to order, "hidden" to order.filter { it in hidden }, "widths" to widths, "pinned" to pinned.mapValues { it.value.wire }),
         ),
     )
 
@@ -606,6 +621,11 @@ public class Table<Row>(
             (c["widths"] as? Map<*, *>)?.let { w ->
                 widths.clear()
                 for ((id, v) in w) if (id is String && id in known && v is Number && v.toDouble() > 0) widths[id] = v.toDouble()
+            }
+            // A state from before there were pins has none of this, and leaves them as they are.
+            (c["pinned"] as? Map<*, *>)?.let { p ->
+                pinned.clear()
+                for ((id, v) in p) if (id is String && id in known) Pin.entries.find { it.wire == v }?.let { pinned[id] = it }
             }
         }
         apply(readQuery(spec, input))

@@ -124,6 +124,8 @@ public data class Header(
     val width: Double?,
     /** The column is editable and this table can save a change: see [Table.edit]. */
     val editable: Boolean = false,
+    /** Kept at this side while the table scrolls sideways: see [Table.setColumnPinned]. */
+    val pin: Pin? = null,
 ) {
     val id: String get() = column.id
     val title: String get() = column.title
