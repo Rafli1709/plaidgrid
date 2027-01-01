@@ -44,6 +44,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 6. [Servers](servers.md): the Node and PHP adapters.
 7. [Query and answer format](query-format.md): what the browser sends and what a server answers.
 8. [Known limits](limits.md): what plaidgrid does not do yet, and where databases differ.
+9. [Security](security.md): what it protects, what was checked, and what was not.
 
 In a hurry? [Quick start](getting-started.md) puts install and the three common setups on one page. Each package also has a full reference in its own README in the repository.
 

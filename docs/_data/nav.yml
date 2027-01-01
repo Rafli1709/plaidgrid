@@ -21,3 +21,4 @@ reference:
   - { title: Servers, url: /servers.html }
   - { title: Query and answer format, url: /query-format.html }
   - { title: Known limits, url: /limits.html }
+  - { title: Security, url: /security.html }
