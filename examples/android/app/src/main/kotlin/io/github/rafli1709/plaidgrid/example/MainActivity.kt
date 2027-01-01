@@ -138,8 +138,8 @@ private fun Example() {
         if (place != null) scope.launch {
             said = try {
                 val file = state.table.exportXlsx(ExportRows.MATCHING, sheet = "Tagihan")
-                // To the end, also when the phone is turned meanwhile.
-                withContext(Dispatchers.IO + NonCancellable) { files.openOutputStream(place)!!.use { it.write(file) } }
+                // To the end, also when the phone is turned meanwhile. "wt" empties a file that is saved over: "w" would leave the rest of a longer one.
+                withContext(Dispatchers.IO + NonCancellable) { files.openOutputStream(place, "wt")!!.use { it.write(file) } }
                 "File Excel sudah disimpan."
             } catch (e: CancellationException) {
                 throw e

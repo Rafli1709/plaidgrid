@@ -144,7 +144,7 @@ val files = LocalContext.current.contentResolver
 val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(XLSX_TYPE)) { place ->
     if (place != null) scope.launch {
         val file = table.table.exportXlsx(ExportRows.MATCHING)
-        withContext(Dispatchers.IO) { files.openOutputStream(place)!!.use { it.write(file) } }
+        withContext(Dispatchers.IO) { files.openOutputStream(place, "wt")!!.use { it.write(file) } }
     }
 }
 TextButton({ saveFile.launch("invoices.xlsx") }) { Text("Save as Excel") }
