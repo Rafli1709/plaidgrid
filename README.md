@@ -11,7 +11,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 - **In React, Vue, Svelte and Angular**, or as a `<plaid-grid>` tag.
 - **Pinned by shared test cases** that the core and both server adapters must pass.
 
-**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.2.0, with a [React package](docs/react.md). Editing, Excel, pinned and dragged columns, endless cards, the `<plaid-grid>` element and the [Vue, Svelte and Angular](docs/frameworks.md) packages are on the way to 0.3.0 and not released yet.
+**[Manual](https://rafli1709.github.io/plaidgrid/manual/)** · **[Live examples](https://rafli1709.github.io/plaidgrid/examples/)** · **[Reference](https://rafli1709.github.io/plaidgrid/definition.html)** · **[Playground](https://rafli1709.github.io/plaidgrid/playground/)** · [Changelog](CHANGELOG.md) · Status: 0.3.1, with packages for [React](docs/react.md) and for [Vue, Svelte and Angular](docs/frameworks.md).
 
 ## Packages
 

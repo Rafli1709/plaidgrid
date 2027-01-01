@@ -4,9 +4,22 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-02
+
+Security fixes, for every npm package and the PHP package. Nothing else changes, so updating needs no change in your code.
+
+### Security
+
+- **A NUL character (`%00`) in a search or a text filter is now a `bad_value`**, in the core, both adapters and the Kotlin core. Until now it was bound as it was, and PostgreSQL answers such a value with an error, so a visitor could make the page fail.
+- **CSV: a formula in a number, date or yes/no column is guarded too** (`=1+1` becomes `'=1+1`). Only text columns were, so a value that was not of its column's kind could run in a spreadsheet. Real numbers, negative ones too, are left as they are.
+- **The link to the plain page stays on your site** when the page's own path starts with `//`; it was read as another site's name.
+- The docs now say that `respond()` sends every property of a row, and when to give an Excel file instead of a CSV.
+
+## [Kotlin 0.1.0] - 2027-01-02
+
 ### Added
 
-- **The Android packages are on Maven Central:** `io.github.rafli1709.plaidgrid:plaidgrid-core:0.1.0` and `plaidgrid-compose:0.1.0`, with a version of their own. Everything about Kotlin under this heading is in them.
+- **The Android packages are on Maven Central:** `io.github.rafli1709.plaidgrid:plaidgrid-core:0.1.0` and `plaidgrid-compose:0.1.0`, with a version of their own.
 - **Pinned columns on Android.** In the Compose table a column with `"pin": "start"` or `"end"` stays in place while the table scrolls sideways, with a thin line beside it while something is out of sight behind it. The Columns sheet has a pin for each column, and a pinned one is dragged among the pinned ones. In the Kotlin core: `Table.setColumnPinned`, `Table.columnPin` and `Header.pin`, and the pins are part of `save()`, in the same JSON as on the web. An older saved state leaves the pins as they are.
 - **Excel export in the Kotlin core:** `Table.exportXlsx(rows, formatted, sheet)` gives the columns shown as an `.xlsx` file, with real numbers, dates and yes/no values and no library. A check compares its cells with those of the web core. The Android example app saves one with Android's own window.
 - **Editing in the Compose table** (`plaidgrid-compose`): a pencil in each cell that can be edited, and on a phone card one that opens a sheet with its fields. Lists for allowed values and yes or no, a date with a calendar, and numbers typed the way the locale writes them, in English and Indonesian. `rememberPlaidTable` takes `save` and `write`, and `PlaidTable` takes `editing`, `canEdit` and `onEdit`. What was typed survives turning the phone. The Android example app shows it.
@@ -20,10 +33,7 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ### Security
 
-- **A NUL character (`%00`) in a search or a text filter is now a `bad_value`**, in the core, both adapters and the Kotlin core. Until now it was bound as it was, and PostgreSQL answers such a value with an error, so a visitor could make the page fail.
-- **CSV: a formula in a number, date or yes/no column is guarded too** (`=1+1` becomes `'=1+1`). Only text columns were, so a value that was not of its column's kind could run in a spreadsheet. Real numbers, negative ones too, are left as they are.
-- **The link to the plain page stays on your site** when the page's own path starts with `//`; it was read as another site's name.
-- The docs now say that `respond()` sends every property of a row, and when to give an Excel file instead of a CSV.
+- The fixes of 0.3.1 for a NUL character and for formulas in a CSV file are in the Kotlin core too.
 
 ## [0.3.0] - 2026-12-25
 
@@ -78,7 +88,9 @@ The first version. Every package below is at 0.1.0.
 - Read-only: inline editing comes in v1.x.
 - See [`docs/limits.md`](docs/limits.md) for the rest, including where MySQL, PostgreSQL and SQLite differ from the browser on capitals, accents and text order.
 
-[Unreleased]: https://github.com/Rafli1709/plaidgrid/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Rafli1709/plaidgrid/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.3.1
+[Kotlin 0.1.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/kotlin-v0.1.0
 [0.3.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.1.0
