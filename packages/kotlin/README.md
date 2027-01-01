@@ -9,7 +9,17 @@ The core gives the same answers as the others on all 231 shared cases, the 35 fo
 
 ## Put it in an app
 
-Nothing is on Maven Central yet. Until it is, an app takes the packages from files, in one of two ways. Both need Kotlin 2.4 or later, `minSdk` 26 and, for the Compose table, `compileSdk` 37.1.
+From Maven Central, in `app/build.gradle.kts`, with `google()` and `mavenCentral()` among the app's repositories:
+
+```kotlin
+dependencies {
+    implementation("io.github.rafli1709.plaidgrid:plaidgrid-compose:0.1.0")   // brings plaidgrid-core
+}
+```
+
+For the core alone, `io.github.rafli1709.plaidgrid:plaidgrid-core:0.1.0`. Both need Kotlin 2.4 or later, `minSdk` 26 and, for the Compose table, `compileSdk` 37.1.
+
+To use a version that is not released, an app takes the packages from files, in one of two ways.
 
 **From a copy of this repository** beside the app, or as a Git submodule in it. Gradle builds plaidgrid with the app. In the app's `settings.gradle.kts`:
 
@@ -17,13 +27,7 @@ Nothing is on Maven Central yet. Until it is, an app takes the packages from fil
 includeBuild("../plaidgrid/packages/kotlin")
 ```
 
-and in `app/build.gradle.kts`:
-
-```kotlin
-dependencies {
-    implementation("io.github.rafli1709.plaidgrid:plaidgrid-compose:0.1.0")   // brings plaidgrid-core
-}
-```
+The line in `app/build.gradle.kts` stays the same.
 
 [`examples/android`](../../examples/android) does it this way. The app and plaidgrid must use the same version of the Android Gradle plugin; plaidgrid has 9.5.3.
 
@@ -35,7 +39,7 @@ cd packages/kotlin
 cp -r build/maven ../../../my-app/vendor
 ```
 
-and in the app's `settings.gradle.kts`, `maven { url = uri("vendor") }` where its other repositories are. The line in `app/build.gradle.kts` is the same.
+and in the app's `settings.gradle.kts`, `maven { url = uri("vendor") }` where its other repositories are. The line in `app/build.gradle.kts` stays the same here too.
 
 ## A table
 
