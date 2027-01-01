@@ -45,6 +45,8 @@ Prefer the raw query string to `$_GET`. PHP keeps only the last of a name given 
 | `$query->withPage($n)` | The same query on another page, for moving to the last page once the total is known. |
 | `$query->enhanceAttributes($total, $src)` | `data-pg-src`, `data-pg-total` and `data-pg-query` for the `<table>` tag of a table the page prints, escaped for HTML, so the web table's `enhance()` can take it over while PHP keeps the paging. The query is the printed page's, moved to the last page past the end. |
 
+`respond()` sends **every** property of a row to the browser, also those that are not columns of the table. Name the columns in your `SELECT` and never use `SELECT *`, so that nothing private goes along.
+
 The rows should be keyed by column id, so alias a column whose `dbColumn` differs: `SELECT c.name AS client`.
 
 ## A printed table the web table takes over

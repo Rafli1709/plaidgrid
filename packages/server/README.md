@@ -38,6 +38,8 @@ On PostgreSQL the placeholders are `$1`, `$2` and so on. When your statement alr
 | `updateSql(spec, edit, { dialect, firstPlaceholder?, table? })` | `set`, `where` and `values` for an `UPDATE` of one row, or `null` when nothing valid changes. **Check who may change that row and those columns before running it.** |
 | `enhanceAttributes(query, total, src)` | `data-pg-src`, `data-pg-total` and `data-pg-query` for the `<table>` tag of a table the page prints, escaped for HTML, so the web table's `enhance()` can take it over while this server keeps the paging. The query is the printed page's, moved to the last page past the end. |
 
+`respond()` sends **every** property of a row to the browser, also those that are not columns of the table. Name the columns in your `SELECT` and never use `SELECT *`, so that nothing private goes along.
+
 The rows should be keyed by column id, so alias a column whose `dbColumn` differs: `SELECT c.name AS client`.
 
 ## The SQL it writes

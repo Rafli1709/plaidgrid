@@ -37,8 +37,10 @@ internal fun fold(text: String): String {
     return Normalizer.normalize(text, Normalizer.Form.NFD).filter { it !in '\u0300'..'\u036f' }.lowercase()
 }
 
-/** Decodes one part of a query: + is a space, %XX a byte; the bytes must be valid UTF-8. Returns null when they are not. */
-internal fun decodePart(part: String): String? {
+/** Decodes one part of a query: + is a space, %XX a byte; the bytes must be valid UTF-8 with no U+0000, which PostgreSQL cannot hold in a text. Else null. */
+internal fun decodePart(part: String): String? = decoded(part)?.takeIf { '\u0000' !in it }
+
+private fun decoded(part: String): String? {
     if ('%' !in part) return part.replace('+', ' ').takeIf { isWellFormed(it) }
     val bytes = ByteArrayOutputStream(part.length)
     var i = 0

@@ -165,14 +165,16 @@ internal fun formatter(column: Column, locale: Locale): (Any?) -> String {
 // ----- CSV -----
 
 private fun csvCell(text: String, guard: Boolean): String {
-    // A text cell that a spreadsheet would run as a formula gets a leading '.
+    // A cell that a spreadsheet would run as a formula gets a leading '.
     val out = if (guard && text != "" && text[0] in "=+-@\t\r") "'$text" else text
     return if (out.any { it in "\",\r\n" }) "\"" + out.replace("\"", "\"\"") + "\"" else out
 }
 
 /** The whole file: a header line of titles, then one line per row, each line ending in CRLF (RFC 4180). */
-internal fun csvText(columns: List<Column>, lines: List<List<String>>, bom: Boolean): String = buildString {
+internal fun csvText(columns: List<Column>, rows: List<List<Any?>>, bom: Boolean, text: (Column, Any?) -> String): String = buildString {
     if (bom) append('\ufeff')
     append(columns.joinToString(",") { csvCell(it.title, true) }).append("\r\n")
-    for (cells in lines) append(cells.withIndex().joinToString(",") { (i, text) -> csvCell(text, columns[i].kind == Kind.TEXT) }).append("\r\n")
+    // a value that is not of its column's kind, such as a formula in a number column, is no safer than a text
+    fun guard(c: Column, v: Any?) = c.kind == Kind.TEXT || comparable(c, v) == null
+    for (row in rows) append(row.withIndex().joinToString(",") { (i, v) -> csvCell(text(columns[i], v), guard(columns[i], v)) }).append("\r\n")
 }

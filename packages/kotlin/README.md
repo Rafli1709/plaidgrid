@@ -5,7 +5,7 @@ The same table definition that the browser, Node and PHP read, in Kotlin. Two pa
 - **`plaidgrid-core`**: search, sorting, filters, paging, selection, editing, the query format, CSV and Excel, with no Android in it. Plain Kotlin on Java 11, so it runs on Android 8 (API 26) and later, and on a server or a desktop.
 - **`plaidgrid-compose`**: the table for Jetpack Compose with Material 3. Rows are cards on a phone and a table where there is room.
 
-The core gives the same answers as the others on all 226 shared cases, the 35 for editing among them. Its Excel files hold the same cells as those of the web core.
+The core gives the same answers as the others on all 231 shared cases, the 35 for editing among them. Its Excel files hold the same cells as those of the web core.
 
 ## Put it in an app
 

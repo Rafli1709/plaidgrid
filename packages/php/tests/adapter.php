@@ -85,6 +85,9 @@ Check::run('adapter: $_GET works, with a list for a repeated name', static funct
     $q = $invoices->read(['status' => ['open', 'late'], 'page' => 2, 'paid' => true, 'min' => 2.5]);
     Check::same('status=open,late&min=2.5&paid=true&page=2', $q->toQuery());
     Check::same(['bad_value'], array_column($invoices->read(['min' => ['a' => ['b']]])->problems(), 'code'));
+    // PostgreSQL cannot hold U+0000 in a text and fails on it
+    Check::same(['bad_value'], array_column($invoices->read(['client' => "a\0b"])->problems(), 'code'));
+    Check::same(['bad_value'], array_column($invoices->read('client=a%00b')->problems(), 'code'));
 });
 
 Check::run('adapter: respond gives response format v1 with values the core reads', static function () use ($invoices): void {

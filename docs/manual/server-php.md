@@ -171,7 +171,7 @@ If something fails, press **F12**, open the **Network** tab, click the request t
 3. `sql()` gives `where()`, `values()`, `orderBy()`, `limit()` and `offset()`. Column names come only from the definition; every value is bound as a parameter.
 4. `respond` turns the database rows into the JSON the table reads.
 
-Use the **raw** `$_SERVER['QUERY_STRING']` rather than `$_GET`: PHP keeps only the last of a repeated name. The `SELECT` must return columns named like the column ids (alias a different one: `SELECT customer_name AS client`, and set `dbColumn` in the definition).
+Use the **raw** `$_SERVER['QUERY_STRING']` rather than `$_GET`: PHP keeps only the last of a repeated name. `respond` sends **every** property of a row to the browser, so name the columns in your `SELECT` and never use `SELECT *`. The `SELECT` must return columns named like the column ids (alias a different one: `SELECT customer_name AS client`, and set `dbColumn` in the definition).
 
 ## MySQL or PostgreSQL
 

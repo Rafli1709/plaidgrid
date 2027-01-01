@@ -673,7 +673,8 @@ public class Table<Row>(
      */
     public suspend fun exportCsv(rows: ExportRows = ExportRows.PAGE, formatted: Boolean = false, bom: Boolean = false): String {
         val columns = shownColumns()
-        return csvText(columns, exported(rows).map { row -> columns.map { c -> read(row, c.id).let { if (formatted) formatters.getValue(c.id)(it) else rawText(c, it) } } }, bom)
+        val values = exported(rows).map { row -> columns.map { c -> read(row, c.id) } }
+        return csvText(columns, values, bom) { c, v -> if (formatted) formatters.getValue(c.id)(v) else rawText(c, v) }
     }
 
     /**

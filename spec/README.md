@@ -7,7 +7,7 @@ This folder is the real definition of plaidgrid's behaviour. The core, the Node 
 | `table.schema.json` | JSON Schema of a table definition (format v1) |
 | `tables/people.table.json` | The definition the cases use: 12 columns, 18 filters covering all 8 operators, search, sort and paging |
 | `data/people.json` | 40 invented rows (no real data): an empty value in every column, accents (André, Élodie), numbers inside text (Desk 2, Desk 10), values holding commas, `%`, `_` and `!`, text that looks like a formula, equal values that only the row id orders, negative and 18-digit decimals, 29 February 2028 |
-| `cases/*.json` | The shared cases (226 today), one file per subject |
+| `cases/*.json` | The shared cases (231 today), one file per subject |
 | `xlsx/*.sheet.xml` | The Excel sheets that the web core makes of the 40 rows, without the column widths: the Kotlin core must make the same cells. `node --conditions=source scripts/xlsx-sheets.ts` writes them (`npm run sheets` checks them in CI). `formats.table.json` is the definition of the second one, for the number formats the cases do not use |
 | `tools/reference.py` | A plain, slow second implementation in Python that works out every expected answer |
 | `tools/make_cases.py` | The hand-written case inputs; writes `cases/*.json` from them (`--check` in CI) |
@@ -50,7 +50,7 @@ Each implementation keeps a `cases.skip.json` with the case id and a one-line re
 
 Reading a query (the same for a query text, URLSearchParams or a plain object such as `$_GET`):
 
-1. Pieces are split on `&`; `+` is a space and `%XX` a byte; the bytes must be valid UTF-8, or the value is `bad_value` (for sort, page and per_page their own code). A name that does not decode, a name the definition does not know, and names starting with `pg_` are ignored silently.
+1. Pieces are split on `&`; `+` is a space and `%XX` a byte; the bytes must be valid UTF-8 with no U+0000 (PostgreSQL cannot hold one in a text and fails on it), or the value is `bad_value` (for sort, page and per_page their own code). A name that does not decode, a name the definition does not know, and names starting with `pg_` are ignored silently.
 2. Trimming removes only the ASCII blanks (space, tab, LF, VT, FF, CR). A blank value means no filter and is not reported.
 3. A parameter that is not a list, given more than once, is `bad_value` (or `bad_sort`, `bad_page`, `bad_per_page`).
 4. An `in` filter given once is a comma list; given more than once, each value is one item and is never split (so a value holding a comma is written as repeated parameters, and a single such value gets a blank second parameter: `city=Washington%2C%20D.C.&city=`). Blank items are dropped, duplicates are dropped, at most 50 items (`too_many`), and one wrong item drops the whole list.
@@ -63,7 +63,7 @@ Reading a query (the same for a query text, URLSearchParams or a plain object su
 
 Writing (the normal form): search, then the filters in definition order, then sort, page and per_page; defaults left out (the default sort, page 1, the default size). Values in their normal form (`030` is `30`, `2.50` is `2.5`, `YES` is `true`). Every byte but the unreserved signs of RFC 3986 (`A-Z a-z 0-9 - . _ ~`) is percent-encoded with capital hex digits, so a space is `%20`; a literal comma joins list items and sort columns.
 
-CSV (memory only): RFC 4180, a CRLF after every line, a header line of titles, the visible columns in their current order. Raw values by default: the row's own text for decimals, YYYY-MM-DD for dates, `true` and `false`, nothing for an empty value. A text cell starting with `=`, `+`, `-`, `@`, a tab or a CR gets a leading `'`; number cells are left as they are.
+CSV (memory only): RFC 4180, a CRLF after every line, a header line of titles, the visible columns in their current order. Raw values by default: the row's own text for decimals, YYYY-MM-DD for dates, `true` and `false`, nothing for an empty value. A text cell starting with `=`, `+`, `-`, `@`, a tab or a CR gets a leading `'`, and so does a cell of another kind whose value is not of that kind (`=1+1` in a number column); real numbers are left as they are.
 
 Selection (memory only): by row id; it survives sorting and paging. `selectAllMatching()` keeps "all matching, except these ids"; changing the search or a filter turns it off but keeps the ids picked one by one.
 

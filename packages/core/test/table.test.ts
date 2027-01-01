@@ -189,6 +189,26 @@ test('getSelection gives what a server action needs', () => {
   assert.equal(t.isSelected('4'), true);
 });
 
+test('CSV: a value that is not of its column\'s kind is guarded like text; real numbers are not', async () => {
+  const odd = defineTable({ v: 1, rowId: 'id', columns: [
+    { id: 'id', title: 'ID', kind: 'int' }, { id: 'a', title: 'A', kind: 'decimal', format: 'percent' }, { id: 'd', title: 'D', kind: 'date' }, { id: 'b', title: 'B', kind: 'bool' },
+  ] });
+  const data = [{ id: 1, a: '=1+1', d: '@SUM(1)', b: '+1+1' }, { id: 2, a: '-0.5', d: '2026-01-02', b: true }, { id: 3, a: -2, d: '-', b: null }];
+  const t = createTable<Record<string, unknown>>({ spec: odd, source: localRows(data), locale: 'en' });
+  assert.equal(await t.exportCsv({ rows: 'matching' }), "ID,A,D,B\r\n1,'=1+1,'@SUM(1),'+1+1\r\n2,-0.5,2026-01-02,true\r\n3,-2,'-,\r\n");
+  const shown = (await t.exportCsv({ rows: 'matching', formatted: true })).split('\r\n');
+  assert.equal(shown[1], "1,'=1+1,'@SUM(1),'+1+1");
+  assert.match(shown[2], /^2,-50%,/);
+});
+
+test('a NUL in a query given as an object or as URLSearchParams is a bad value, as in a query text', () => {
+  for (const input of [{ q: 'a\u0000b' }, new URLSearchParams('q=a%00b'), 'q=a%00b']) {
+    const r = readQuery(spec, input);
+    assert.equal(r.state.search, '');
+    assert.deepEqual(r.problems.map((p) => [p.param, p.code]), [['q', 'bad_value']]);
+  }
+});
+
 test('CSV: formatted text when asked, with the formula guard still on text columns', async () => {
   const t = make('ids=8,20&sort=id', { locale: 'en-US' });
   const csv = await t.exportCsv({ rows: 'matching', formatted: true });

@@ -179,6 +179,8 @@ Open <http://localhost:3000>. You see 10 of 500 invoices. Search for `warung`, s
 4. You run two statements: a `COUNT` for the total, and the page itself.
 5. `respond` puts the result into the JSON shape the table reads.
 
+`respond()` sends **every** property of a row to the browser, also those that are not columns of the table. Name the columns in your `SELECT` and never use `SELECT *`, so that nothing private goes along.
+
 The `SELECT` must return columns **named like the column ids**. If your database column differs, set `dbColumn` in the definition and alias it: `SELECT customer_name AS client`.
 
 ## MySQL or PostgreSQL

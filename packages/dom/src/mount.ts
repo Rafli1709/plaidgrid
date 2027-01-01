@@ -102,6 +102,12 @@ let lastId = 0;
 const SEARCH_WAIT = 250;
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary,details,[tabindex]';
 
+/** This page's path, safe to use as an address: a path that starts with // would be read as the name of another site. */
+export function pagePath(win: Window): string {
+  const path = win.location.pathname;
+  return path.slice(0, 2) === '//' ? '/.' + path : path;
+}
+
 export function mount<Row>(element: HTMLElement, table: Table<Row>, options: MountOptions<Row>): Mounted<Row> {
   if (!element || typeof element.ownerDocument !== 'object') throw new TypeError('mount needs an element');
   if (!options || typeof options.caption !== 'string') throw new TypeError('mount needs options.caption');
@@ -1196,7 +1202,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     if (!win) return '?' + q;
     const rest = withoutTable(new URLSearchParams(win.location.search)).toString();
     const both = [rest, q].filter((x) => x !== '').join('&');
-    return win.location.pathname + (both ? '?' + both : '') + win.location.hash;
+    return pagePath(win) + (both ? '?' + both : '') + win.location.hash;
   }
   function writeAddress(): void {
     if (!win) return;

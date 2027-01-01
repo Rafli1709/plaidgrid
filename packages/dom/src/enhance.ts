@@ -7,7 +7,7 @@
 import { createTable, defineTable, isDefined, localRows, pageCount, readQuery, remoteRows, writeQuery } from '@plaidgrid/core';
 import type { CellView, DefinedTable, RemoteSource, ServerResponse, Table, TableOptions, TableSpec } from '@plaidgrid/core';
 import { jsonLoad } from './fetch.ts';
-import { mount } from './mount.ts';
+import { mount, pagePath } from './mount.ts';
 import type { Mounted, MountOptions } from './mount.ts';
 
 export type PrintedRow = Record<string, unknown>;
@@ -167,7 +167,7 @@ function alignAddress(win: Window, spec: DefinedTable, query: string): void {
   if (writeQuery(spec, readQuery(spec, mine).state) === query) return;
   const both = [rest.toString(), query].filter((x) => x !== '').join('&');
   try {
-    win.history.replaceState(win.history.state, '', win.location.pathname + (both ? '?' + both : '') + win.location.hash);
+    win.history.replaceState(win.history.state, '', pagePath(win) + (both ? '?' + both : '') + win.location.hash);
   } catch {
     // a sandboxed frame can refuse; the table then asks for the address's own view once
   }

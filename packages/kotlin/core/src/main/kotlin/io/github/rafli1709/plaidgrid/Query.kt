@@ -21,7 +21,7 @@ private fun parseInput(text: String): Map<String, Raw> {
 
 private fun plain(value: Any?): String? = when (value) {
     null -> ""
-    is String -> value.takeIf { isWellFormed(it) }
+    is String -> value.takeIf { isWellFormed(it) && '\u0000' !in it }
     is Boolean -> value.toString()
     is Number -> numberText(value)
     else -> null
@@ -53,7 +53,7 @@ internal fun readSearch(spec: TableSpec, values: Raw): Part<String> {
     val (name, max) = spec.search!!
     if (values.size > 1) return Part("", Problem(name, ProblemCode.BAD_VALUE, "given more than once"))
     if (values.isEmpty()) return Part("")
-    val text = trimAscii(values[0] ?: return Part("", Problem(name, ProblemCode.BAD_VALUE, "not valid UTF-8 text")))
+    val text = trimAscii(values[0] ?: return Part("", Problem(name, ProblemCode.BAD_VALUE, "not valid text")))
     if (charCount(text) > max) return Part("", Problem(name, ProblemCode.TOO_LONG, "longer than $max characters"))
     return Part(text)
 }
@@ -63,7 +63,7 @@ internal fun readFilter(spec: TableSpec, filter: Filter, values: Raw): Part<List
     val column = spec.column(filter.column)
     val longest = if (filter.op == Op.CONTAINS || filter.op == Op.STARTS) MATCH_MAX else TEXT_MAX
     fun fail(code: ProblemCode, reason: String) = Part<List<String>?>(null, Problem(filter.name, code, reason))
-    if (values.any { it == null } && (filter.op == Op.IN || values.size == 1)) return fail(ProblemCode.BAD_VALUE, "not valid UTF-8 text")
+    if (values.any { it == null } && (filter.op == Op.IN || values.size == 1)) return fail(ProblemCode.BAD_VALUE, "not valid text")
     if (filter.op != Op.IN && values.size > 1) return fail(ProblemCode.BAD_VALUE, "given more than once")
     // One value is a comma list; a parameter given more than once has one item per value, never split.
     val pieces = if (filter.op == Op.IN && values.size == 1) values[0]!!.split(',') else values.map { it!! }

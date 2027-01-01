@@ -9,7 +9,7 @@ import { LIST_MAX, MATCH_MAX, TEXT_MAX, checkValue } from './values.ts';
 
 export const PAGE_MAX = 1000000;
 
-/** A broken value: bad percent-encoding, bytes that are not UTF-8, or something that is not text at all. */
+/** A broken value: bad percent-encoding, bytes that are not UTF-8, a U+0000, or something that is not text at all. */
 const BAD = { bad: true } as const;
 type Raw = string | typeof BAD;
 
@@ -34,7 +34,7 @@ export function parseInput(input: QueryInput): Map<string, Raw[]> {
     return out;
   }
   if (typeof URLSearchParams !== 'undefined' && input instanceof URLSearchParams) {
-    input.forEach((value, name) => add(name, value));
+    input.forEach((value, name) => add(name, plain(value)));
     return out;
   }
   if (typeof input !== 'object' || input === null) return out;
@@ -47,7 +47,7 @@ export function parseInput(input: QueryInput): Map<string, Raw[]> {
 }
 
 function plain(value: unknown): Raw {
-  if (typeof value === 'string') return isWellFormed(value) ? value : BAD;
+  if (typeof value === 'string') return isWellFormed(value) && value.indexOf('\u0000') < 0 ? value : BAD;
   if (typeof value === 'number' && isFinite(value)) return String(value);
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (value === undefined || value === null) return '';
@@ -92,7 +92,7 @@ export function readSearch(spec: DefinedTable, values: Raw[]): { value: string; 
   if (values.length > 1) return { value: '', problem: { param, code: 'bad_value', reason: 'given more than once' } };
   const raw = once(values);
   if (raw === undefined) return { value: '' };
-  if (typeof raw !== 'string') return { value: '', problem: { param, code: 'bad_value', reason: 'not valid UTF-8 text' } };
+  if (typeof raw !== 'string') return { value: '', problem: { param, code: 'bad_value', reason: 'not valid text' } };
   const text = trimAscii(raw);
   const max = spec.search === null ? 100 : spec.search.maxLength;
   if (charCount(text) > max) return { value: '', problem: { param, code: 'too_long', reason: 'longer than ' + max + ' characters' } };
@@ -106,7 +106,7 @@ export function readFilter(spec: DefinedTable, name: string, values: Raw[]): { v
   const longest = filter.op === 'contains' || filter.op === 'starts' ? MATCH_MAX : TEXT_MAX;
   const fail = (code: Problem['code'], reason: string) => ({ value: null, problem: { param: name, code, reason } });
   if (filter.op === 'in') {
-    for (const v of values) if (v === BAD) return fail('bad_value', 'not valid UTF-8 text');
+    for (const v of values) if (v === BAD) return fail('bad_value', 'not valid text');
     // One value is a comma list; a parameter given more than once has one item per value, never split.
     const pieces = values.length === 1 ? (values[0] as string).split(',') : (values as string[]);
     const items: string[] = [];
@@ -126,7 +126,7 @@ export function readFilter(spec: DefinedTable, name: string, values: Raw[]): { v
   }
   if (values.length === 0) return { value: null };
   if (values.length > 1) return fail('bad_value', 'given more than once');
-  if (values[0] === BAD) return fail('bad_value', 'not valid UTF-8 text');
+  if (values[0] === BAD) return fail('bad_value', 'not valid text');
   const text = trimAscii(values[0] as string);
   if (text === '') return { value: null };
   const r = checkValue(text, column.kind, column.allowed, longest, charCount);

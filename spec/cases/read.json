@@ -484,6 +484,191 @@
       "tags": []
     },
     {
+      "id": "read.bad-nul-in-search",
+      "query": "q=an%00n",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "q",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-nul-in-eq-filter",
+      "query": "team=dev%00",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "team",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-nul-in-list",
+      "query": "city=Paris,Lis%00bon",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "city",
+            "code": "bad_value"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.bad-nul-in-sort",
+      "query": "sort=name%00",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [
+          {
+            "param": "sort",
+            "code": "bad_sort"
+          }
+        ],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
+      "id": "read.nul-in-name-ignored",
+      "query": "team%00=dev",
+      "expect": {
+        "ids": [
+          5,
+          18,
+          31,
+          17,
+          10,
+          25,
+          38,
+          28,
+          16,
+          26
+        ],
+        "total": 40,
+        "page": 1,
+        "perPage": 10,
+        "pages": 4,
+        "from": 1,
+        "to": 10,
+        "window": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ignored": [],
+        "query": ""
+      },
+      "tags": []
+    },
+    {
       "id": "read.bad-percent-in-name-ignored",
       "query": "te%zzam=dev&team=ops",
       "expect": {

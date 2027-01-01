@@ -26,7 +26,7 @@ Any other name is ignored silently, so a page can keep its own parameters beside
 
 | Code | When |
 |---|---|
-| `bad_value` | Not a value of the column's kind, not valid UTF-8, or a single-value parameter given twice |
+| `bad_value` | Not a value of the column's kind, not valid UTF-8, a NUL character, or a single-value parameter given twice |
 | `not_allowed` | Not one of the column's `allowed` values |
 | `too_long` | Text over 200 characters (100 for `contains` and `starts`), or a search over `search.maxLength` |
 | `too_many` | An `in` list over 50 values |

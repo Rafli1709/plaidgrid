@@ -76,7 +76,7 @@ For server rows, send the object to your server, which finds the rows with the s
 const csv = await table.exportCsv({ rows: 'matching', formatted: true, bom: true });
 ```
 
-`rows` is `'page'` or `'matching'`; `formatted` writes numbers and dates as on screen; `bom` helps Excel read accents. [With a download button](../examples/csv-export.html).
+`rows` is `'page'` or `'matching'`; `formatted` writes numbers and dates as on screen; `bom` helps Excel read accents. Where Excel separates with semicolons (Indonesian or German settings, for example), opening a comma CSV by double-click can split the cells in the wrong place, and the formula guard cannot protect a text that holds a semicolon: give those people [an Excel file](#download-as-excel) instead. [With a download button](../examples/csv-export.html).
 
 ## Download as Excel
 

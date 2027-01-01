@@ -53,11 +53,13 @@ export function fold(text: string): string {
 }
 
 /**
- * Decodes one part of a query: + is a space, %XX a byte; the bytes must be valid UTF-8. Returns null when they are not.
+ * Decodes one part of a query: + is a space, %XX a byte; the bytes must be valid UTF-8 with no U+0000, which PostgreSQL cannot
+ * hold in a text and fails on. Returns null when they are not.
  */
 export function decodePart(part: string): string | null {
   try {
-    return decodeURIComponent(part.replace(/\+/g, ' '));
+    const text = decodeURIComponent(part.replace(/\+/g, ' '));
+    return text.indexOf('\u0000') < 0 ? text : null;
   } catch {
     return null;
   }

@@ -20,7 +20,7 @@ A free MIT table for the web, phones and servers. One headless TypeScript core d
 - **Editing, pinned columns and Excel.** Columns you mark can be changed in place, checked by the same rules on every side; columns can stay in place while the rest scrolls; the rows can be saved as `.xlsx` or CSV.
 - **Works with a page your server prints.** `enhance()` takes over a `<table>` a PHP page printed, also one the server paged, and with JavaScript off the printed page still works.
 - **Safe by default.** Cell text is always written as text, every server value is checked and bound as a parameter, and CSV cells are guarded against spreadsheet formulas.
-- **Pinned by shared test cases.** 226 JSON cases, worked out by a separate Python implementation, run against the core and both server adapters.
+- **Pinned by shared test cases.** 231 JSON cases, worked out by a separate Python implementation, run against the core and both server adapters.
 
 ## Pick a package
 

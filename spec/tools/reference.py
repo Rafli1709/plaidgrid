@@ -60,6 +60,8 @@ def decode(part: str):
         else:
             raw.append(c)
             i += 1
+    if 0 in raw:  # PostgreSQL cannot hold U+0000 in a text and fails on it
+        return BAD
     try:
         return raw.decode("utf-8", "strict")
     except UnicodeDecodeError:

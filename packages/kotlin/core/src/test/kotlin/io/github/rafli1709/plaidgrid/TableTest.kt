@@ -263,6 +263,18 @@ class TableTest {
         assertTrue(t.isSelected("4"))
     }
 
+    @Test fun csvGuardsAValueThatIsNotOfItsKind() = runBlocking {
+        val odd = defineTable("""{"v":1,"rowId":"id","columns":[{"id":"id","title":"ID","kind":"int"},{"id":"a","title":"A","kind":"decimal"},{"id":"d","title":"D","kind":"date"}]}""")
+        val rows = listOf(mapOf("id" to 1, "a" to "=1+1", "d" to "@SUM(1)"), mapOf("id" to 2, "a" to "-0.5", "d" to "2026-01-02"))
+        assertEquals("ID,A,D\r\n1,'=1+1,'@SUM(1)\r\n2,-0.5,2026-01-02\r\n", Table(odd, LocalRows(rows), Locale.ENGLISH).exportCsv(ExportRows.MATCHING))
+    }
+
+    @Test fun aNulInAQueryGivenAsAMapIsABadValue() {
+        val r = readQuery(Spec.people, mapOf("q" to "a\u0000b"))
+        assertEquals("", r.state.search)
+        assertEquals(listOf(ProblemCode.BAD_VALUE), r.problems.map { it.code })
+    }
+
     @Test fun formattedCsvStillGuardsTexts() = runBlocking {
         val lines = make("ids=8,20&sort=id", Locale.US).exportCsv(ExportRows.MATCHING, formatted = true).split("\r\n")
         assertEquals(4, lines.size)

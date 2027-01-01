@@ -824,8 +824,7 @@ export function createTable<Row>(options: TableOptions<Row>): Table<Row> {
 
     async exportCsv(opts) {
       const { columns: cols, rows } = await table.exportData(opts);
-      const lines = rows.map((values) => values.map((value, i) => (opts && opts.formatted ? formatters[cols[i].id](value) : rawText(cols[i], value))));
-      return csvText(cols, lines, !!(opts && opts.bom));
+      return csvText(cols, rows, opts && opts.formatted ? (c, value) => formatters[c.id](value) : rawText, !!(opts && opts.bom));
     },
 
     destroy() {

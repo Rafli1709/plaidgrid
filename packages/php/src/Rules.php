@@ -29,7 +29,7 @@ final class Rules
         return mb_strlen($text, 'UTF-8');
     }
 
-    /** One part of a query: + is a space, %XX a byte; the bytes must be valid UTF-8. Null when they are not. */
+    /** One part of a query: + is a space, %XX a byte; the bytes must be valid text, see isText(). Null when they are not. */
     public static function decode(string $part): ?string
     {
         $text = str_replace('+', ' ', $part);
@@ -37,7 +37,13 @@ final class Rules
             return null;
         }
         $bytes = rawurldecode($text);
-        return mb_check_encoding($bytes, 'UTF-8') ? $bytes : null;
+        return self::isText($bytes) ? $bytes : null;
+    }
+
+    /** Valid UTF-8 with no U+0000, which PostgreSQL cannot hold in a text and fails on. */
+    public static function isText(string $text): bool
+    {
+        return mb_check_encoding($text, 'UTF-8') && !str_contains($text, "\0");
     }
 
     /** Everything but A-Z a-z 0-9 - . _ ~ percent-encoded with capital hex digits (RFC 3986). */
@@ -97,7 +103,7 @@ final class Rules
         $kind = $column['kind'];
         $text = '';
         if (is_string($input)) {
-            if (!mb_check_encoding($input, 'UTF-8') || str_contains($input, "\0")) {
+            if (!self::isText($input)) {
                 return [null, 'bad_value', 'not valid text'];
             }
             $text = self::trim($input);

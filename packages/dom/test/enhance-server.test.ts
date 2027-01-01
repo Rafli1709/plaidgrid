@@ -155,6 +155,15 @@ test('a failed load offers Try again and a link to the same view as the printed 
   assert.equal($(box, 'button').textContent, 'Try again');
 });
 
+test('on an address whose path starts with //, the plain page link stays on this site', async () => {
+  const { table } = printed({ fail: true, url: 'https://example.test//evil.test/invoices?page=2' });
+  const ui = enhance(table, { spec });
+  ui.table.sortBy('client');
+  await ui.table.settled();
+  const href = $(ui.element, 'a[data-pg-key="plain-page"]').getAttribute('href')!;
+  assert.equal(new URL(href, 'https://example.test//evil.test/invoices?page=2').href, 'https://example.test//evil.test/invoices?sort=client');
+});
+
 test('fallbackLink false leaves the link out; Indonesian words are used with messages id', async () => {
   const off = printed({ fail: true });
   const a = enhance(off.table, { spec, fallbackLink: false });

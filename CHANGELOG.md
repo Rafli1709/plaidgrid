@@ -17,6 +17,13 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 - Compose table: a column is moved by dragging its six-dot handle in the Columns sheet, to any place in one go, instead of pressing arrows many times. A screen reader and the arrow keys still move it step by step.
 - Kotlin core: with rows in memory, only a search, a filter, a sort, `setRows` or `refresh` puts the rows in order again, as in the web core. Going to another page keeps the order, so an edited row does not jump away.
 
+### Security
+
+- **A NUL character (`%00`) in a search or a text filter is now a `bad_value`**, in the core, both adapters and the Kotlin core. Until now it was bound as it was, and PostgreSQL answers such a value with an error, so a visitor could make the page fail.
+- **CSV: a formula in a number, date or yes/no column is guarded too** (`=1+1` becomes `'=1+1`). Only text columns were, so a value that was not of its column's kind could run in a spreadsheet. Real numbers, negative ones too, are left as they are.
+- **The link to the plain page stays on your site** when the page's own path starts with `//`; it was read as another site's name.
+- The docs now say that `respond()` sends every property of a row, and when to give an Excel file instead of a CSV.
+
 ## [0.3.0] - 2026-12-25
 
 `@plaidgrid/vue`, `@plaidgrid/svelte` and `@plaidgrid/angular` are new; every package moves to 0.3.0 together.

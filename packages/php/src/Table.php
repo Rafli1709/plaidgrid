@@ -155,7 +155,7 @@ final class Table
             $text = is_string($value) ? Rules::trim($value) : (Rules::isSafeWhole($value) ? (string) (int) $value : '');
             return preg_match('/^-?[0-9]{1,18}\z/', $text) === 1 ? Rules::normalDecimal($text) : null;
         }
-        return is_string($value) && $value !== '' && mb_check_encoding($value, 'UTF-8') && !str_contains($value, "\0") && Rules::length($value) <= Rules::TEXT_MAX ? $value : null;
+        return is_string($value) && $value !== '' && Rules::isText($value) && Rules::length($value) <= Rules::TEXT_MAX ? $value : null;
     }
 
     /** @return array<string, mixed> the column with its defaults filled in */
@@ -209,7 +209,7 @@ final class Table
     private static function plain(mixed $value): ?string
     {
         if (is_string($value)) {
-            return mb_check_encoding($value, 'UTF-8') ? $value : null;
+            return Rules::isText($value) ? $value : null;
         }
         if (is_int($value)) {
             return (string) $value;
@@ -247,7 +247,7 @@ final class Table
             return ['', null];
         }
         if ($values[0] === null) {
-            return ['', self::problem($param, 'bad_value', 'not valid UTF-8 text')];
+            return ['', self::problem($param, 'bad_value', 'not valid text')];
         }
         $text = Rules::trim($values[0]);
         $max = $this->search['maxLength'];
@@ -270,7 +270,7 @@ final class Table
         if ($filter['op'] === 'in') {
             foreach ($values as $v) {
                 if ($v === null) {
-                    return [null, self::problem($name, 'bad_value', 'not valid UTF-8 text')];
+                    return [null, self::problem($name, 'bad_value', 'not valid text')];
                 }
             }
             // One value is a comma list; a parameter given more than once has one item per value, never split.
@@ -307,7 +307,7 @@ final class Table
             return [null, self::problem($name, 'bad_value', 'given more than once')];
         }
         if ($values[0] === null) {
-            return [null, self::problem($name, 'bad_value', 'not valid UTF-8 text')];
+            return [null, self::problem($name, 'bad_value', 'not valid text')];
         }
         $text = Rules::trim($values[0]);
         if ($text === '') {
