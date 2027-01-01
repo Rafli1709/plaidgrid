@@ -60,7 +60,7 @@ class CasesTest {
                 "setColumnHidden" -> t.setColumnHidden(a as String, step[2] as Boolean)
                 "moveColumn" -> t.moveColumn(a as String, (step[2] as Long).toInt())
                 "exportCsv" -> (a as Row).let { o ->
-                    csv = t.exportCsv(CsvRows.valueOf((o["rows"] as String).uppercase()), o["formatted"] == true, o["bom"] == true)
+                    csv = t.exportCsv(ExportRows.valueOf((o["rows"] as String).uppercase()), o["formatted"] == true, o["bom"] == true)
                 }
                 else -> fail("a step this runner does not know: $call")
             }

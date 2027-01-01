@@ -12,11 +12,12 @@
   "scripts": {
     "test": "node --conditions=source --test \"packages/*/test/**/*.test.ts\" \"scripts/*.test.ts\"",
     "cases": "node scripts/run-python.ts -I spec/tools/make_cases.py --check",
+    "sheets": "node --conditions=source scripts/xlsx-sheets.ts --check",
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/angular/tsconfig.json",
     "size": "node scripts/size.ts",
     "build": "node scripts/build.ts",
     "dist:check": "node scripts/dist-check.ts",
-    "check": "npm run cases && npm run typecheck && npm test && npm run size && npm run dist:check",
+    "check": "npm run cases && npm run sheets && npm run typecheck && npm test && npm run size && npm run dist:check",
     "demo": "node --conditions=source scripts/demo.ts serve",
     "demo:php": "node --conditions=source scripts/demo.ts && php -S 127.0.0.1:5174 -t demo/build demo/php/router.php",
     "demo:build": "node --conditions=source scripts/demo.ts",

@@ -8,6 +8,7 @@ This folder is the real definition of plaidgrid's behaviour. The core, the Node 
 | `tables/people.table.json` | The definition the cases use: 12 columns, 18 filters covering all 8 operators, search, sort and paging |
 | `data/people.json` | 40 invented rows (no real data): an empty value in every column, accents (André, Élodie), numbers inside text (Desk 2, Desk 10), values holding commas, `%`, `_` and `!`, text that looks like a formula, equal values that only the row id orders, negative and 18-digit decimals, 29 February 2028 |
 | `cases/*.json` | The shared cases (226 today), one file per subject |
+| `xlsx/*.sheet.xml` | The Excel sheets that the web core makes of the 40 rows, without the column widths: the Kotlin core must make the same cells. `node --conditions=source scripts/xlsx-sheets.ts` writes them (`npm run sheets` checks them in CI). `formats.table.json` is the definition of the second one, for the number formats the cases do not use |
 | `tools/reference.py` | A plain, slow second implementation in Python that works out every expected answer |
 | `tools/make_cases.py` | The hand-written case inputs; writes `cases/*.json` from them (`--check` in CI) |
 

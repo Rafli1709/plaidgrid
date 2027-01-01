@@ -83,7 +83,7 @@ class EditTest {
         assertEquals(listOf<Any?>("Budi", "Cici", "Zed"), t.names(), "the next sort uses the new value")
         t.setSearch("zed")
         assertEquals(listOf<Any?>("Zed"), t.names())
-        assertTrue("Zed,31" in t.exportCsv(CsvRows.MATCHING))
+        assertTrue("Zed,31" in t.exportCsv(ExportRows.MATCHING))
     }
 
     @Test fun aNewRowFromTheCallerWinsOverAnEdit() = run {

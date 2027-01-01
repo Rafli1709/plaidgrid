@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "rowId": "id",
+  "columns": [
+    { "id": "score", "title": "Score <Rp> & \"more\"", "kind": "decimal", "format": "idr" },
+    { "id": "id", "title": "ID", "kind": "int", "format": "number", "sortable": true, "pin": "end" },
+    { "id": "name", "title": "Name", "kind": "text", "pin": "start" },
+    { "id": "email", "title": "Email", "kind": "text", "hidden": true },
+    { "id": "age", "title": "Age", "kind": "int", "format": "percent" },
+    { "id": "joined", "title": "Joined", "kind": "date", "format": "plain" },
+    { "id": "remote", "title": "Remote", "kind": "bool" }
+  ],
+  "sort": { "default": "id" }
+}

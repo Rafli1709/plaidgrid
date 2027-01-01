@@ -264,7 +264,7 @@ class TableTest {
     }
 
     @Test fun formattedCsvStillGuardsTexts() = runBlocking {
-        val lines = make("ids=8,20&sort=id", Locale.US).exportCsv(CsvRows.MATCHING, formatted = true).split("\r\n")
+        val lines = make("ids=8,20&sort=id", Locale.US).exportCsv(ExportRows.MATCHING, formatted = true).split("\r\n")
         assertEquals(4, lines.size)
         assertTrue(",'=SUM(A1:A9)" in lines[1], lines[1])
         assertTrue("\"-1,000,000,000,000,000,000.00\"" in lines[2], lines[2])

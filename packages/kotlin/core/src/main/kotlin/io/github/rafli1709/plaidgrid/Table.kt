@@ -12,12 +12,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 public sealed class Source<Row>
 
@@ -30,7 +32,8 @@ public class LocalRows<Row>(public val rows: List<Row>) : Source<Row>()
  */
 public class RemoteRows<Row>(public val scope: CoroutineScope, public val load: suspend (query: String) -> ServerAnswer<Row>) : Source<Row>()
 
-public enum class CsvRows { PAGE, MATCHING }
+/** What an export holds: the rows on the screen, or every row that matches the search and the filters. */
+public enum class ExportRows { PAGE, MATCHING }
 
 /**
  * A table over [source]. [read] gives a row's value for a column id; rows that are maps need none. [query] is a starting state, as
@@ -668,11 +671,23 @@ public class Table<Row>(
      * The rows as a CSV file that spreadsheets open safely: a text that would run as a formula gets a leading '. The shown page, or
      * every matching row (server rows are asked for page by page). [formatted] writes the cells as shown, [bom] helps old Excel.
      */
-    public suspend fun exportCsv(rows: CsvRows = CsvRows.PAGE, formatted: Boolean = false, bom: Boolean = false): String {
+    public suspend fun exportCsv(rows: ExportRows = ExportRows.PAGE, formatted: Boolean = false, bom: Boolean = false): String {
         val columns = shownColumns()
-        val list = if (rows == CsvRows.PAGE) view().rows.map { it.row } else if (remote == null) matching() else loadAll(remote)
-        return csvText(columns, list.map { row -> columns.map { c -> read(row, c.id).let { if (formatted) formatters.getValue(c.id)(it) else rawText(c, it) } } }, bom)
+        return csvText(columns, exported(rows).map { row -> columns.map { c -> read(row, c.id).let { if (formatted) formatters.getValue(c.id)(it) else rawText(c, it) } } }, bom)
     }
+
+    /**
+     * The columns shown as an Excel file (.xlsx, media type [XLSX_TYPE]) with real numbers, dates and yes/no values; a text is never a
+     * formula. The rows are those of [exportCsv]. [formatted] writes every cell as text, as shown. [sheet] is the sheet's name. The rows
+     * are read here, on the table's thread, and the file is made on another one, so a big table does not hold up the screen.
+     */
+    public suspend fun exportXlsx(rows: ExportRows = ExportRows.PAGE, formatted: Boolean = false, sheet: String = "Data"): ByteArray {
+        val columns = shownColumns()
+        val values = exported(rows).map { row -> columns.map { read(row, it.id) } }
+        return withContext(Dispatchers.Default) { xlsxFile(columns, values, locale, formatted, sheet) }
+    }
+
+    private suspend fun exported(rows: ExportRows): List<Row> = if (rows == ExportRows.PAGE) view().rows.map { it.row } else if (remote == null) matching() else loadAll(remote)
 
     private suspend fun loadAll(source: RemoteRows<Row>): List<Row> {
         val asked = state.copy(perPage = spec.maxPageSize)

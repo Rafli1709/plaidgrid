@@ -152,7 +152,7 @@ class RemoteTest {
     @Test fun csvOfAllMatchingRowsAsksForBigPages() = run { s ->
         val t = s.table("sort=id")
         t.settled()
-        assertEquals(42, t.exportCsv(CsvRows.MATCHING).split("\r\n").size)
+        assertEquals(42, t.exportCsv(ExportRows.MATCHING).split("\r\n").size)
         assertEquals(listOf("sort=id&per_page=25", "sort=id&page=2&per_page=25"), s.calls.drop(1))
     }
 
