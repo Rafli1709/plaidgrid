@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Which columns show, and in what order: a list whose rows are dragged by a handle.
+// Which columns show, which stay in place, and in what order: a list whose rows are dragged by a handle.
 
 package io.github.rafli1709.plaidgrid.compose
 
@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import io.github.rafli1709.plaidgrid.Pin
 import kotlin.math.roundToInt
 
 /** A row being dragged. The list itself stays as it was until the row is let go: the rows only move on the screen. */
@@ -60,6 +63,15 @@ private class Drag {
     var from by mutableStateOf<Int?>(null)
     var moved by mutableFloatStateOf(0f)
 
+    /** The places it may take: those of its group, pinned at the start, not pinned, or pinned at the end. */
+    private var group by mutableStateOf(IntRange.EMPTY)
+
+    fun start(at: Int, within: IntRange) {
+        moved = 0f
+        group = within
+        from = at
+    }
+
     private fun top(i: Int): Float = rests[i]?.first ?: 0f
     private fun height(i: Int): Float = rests[i]?.second ?: 0f
     private fun middle(i: Int): Float = top(i) + height(i) / 2
@@ -67,17 +79,17 @@ private class Drag {
     /** The top of the dragged row, and its bottom. */
     fun edges(from: Int): Pair<Float, Float> = (top(from) + moved).let { it to it + height(from) }
 
-    fun by(delta: Float, count: Int) {
+    fun by(delta: Float) {
         val at = from ?: return
-        val last = count - 1
-        moved = (moved + delta).coerceIn(top(0) - top(at), maxOf(0f, top(last) + height(last) - top(at) - height(at)))
+        val last = group.last
+        moved = (moved + delta).coerceIn(top(group.first) - top(at), maxOf(0f, top(last) + height(last) - top(at) - height(at)))
     }
 
     /** Where the row would land now: it takes a place once it covers half of the row there. */
-    fun target(count: Int): Int {
+    fun target(): Int {
         val at = from ?: return 0
         val (top, bottom) = edges(at)
-        return (0 until at).firstOrNull { top < middle(it) } ?: (count - 1 downTo at + 1).firstOrNull { bottom > middle(it) } ?: at
+        return (group.first until at).firstOrNull { top < middle(it) } ?: (group.last downTo at + 1).firstOrNull { bottom > middle(it) } ?: at
     }
 
     /** How far another row makes way. */
@@ -91,7 +103,10 @@ private class Drag {
     }
 }
 
-/** Which columns show, and in what order. The last one shown cannot be hidden. */
+/** The place of a column's group on the screen: the core shows those pinned at the start first and those pinned at the end last. */
+private fun place(pin: Pin?): Int = if (pin == Pin.START) 0 else if (pin == Pin.END) 2 else 1
+
+/** Which columns show, which are pinned, and in what order, as in the table. The last one shown cannot be hidden. */
 @Composable
 internal fun <Row> ColumnSheet(look: Look<Row>, onClose: () -> Unit) {
     val table = look.table
@@ -99,7 +114,7 @@ internal fun <Row> ColumnSheet(look: Look<Row>, onClose: () -> Unit) {
     look.state.view // drawn again after every change
     val scroll = rememberScrollState()
     val drag = remember { Drag() }
-    val order = table.columnOrder
+    val order = table.columnOrder.sortedBy { place(table.columnPin(it)) }
     val edge = with(LocalDensity.current) { 56.dp.toPx() }
     val haptics = LocalHapticFeedback.current
     // Near the top or the bottom of a list longer than the screen, the list comes along: how far in one frame.
@@ -114,15 +129,19 @@ internal fun <Row> ColumnSheet(look: Look<Row>, onClose: () -> Unit) {
     LaunchedEffect(pulling) {
         while (pulling) {
             withFrameNanos { }
-            drag.by(scroll.dispatchRawDelta(pull()), order.size)
+            drag.by(scroll.dispatchRawDelta(pull()))
         }
     }
-    val target by remember(order.size) { derivedStateOf { drag.target(order.size) } }
+    val target by remember { derivedStateOf { drag.target() } }
     Sheet(texts.columns, onClose, { close -> TextButton(close) { Text(texts.done) } }, scroll) {
         val shown = order.count { !table.isColumnHidden(it) }
         order.forEachIndexed { i, id ->
             key(id) {
                 val title = look.spec.column(id).title
+                val pin = table.columnPin(id)
+                // A column moves among those of its own group: a pinned one cannot come to stand between the others, nor the other way round.
+                val group = order.indexOfFirst { table.columnPin(it) == pin }..order.indexOfLast { table.columnPin(it) == pin }
+                fun move(to: Int) = table.moveColumn(id, table.columnOrder.indexOf(order[to]))
                 val on = !table.isColumnHidden(id)
                 val held = drag.from == i
                 val way by animateFloatAsState(if (held) 0f else drag.way(i, target))
@@ -137,38 +156,44 @@ internal fun <Row> ColumnSheet(look: Look<Row>, onClose: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Tick(title, on, Modifier.weight(1f).testTag("column:$id"), enabled = !on || shown > 1) { table.setColumnHidden(id, !it) }
+                    IconToggleButton(
+                        pin != null, { table.setColumnPinned(id, if (it) Pin.START else null) }, Modifier.testTag("pin:$id"),
+                        colors = IconButtonDefaults.iconToggleButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer, checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ),
+                    ) { Icon(Icons.pin, texts.pin(title)) }
                     Box(
                         Modifier.size(48.dp).testTag("move:$id")
-                            .pointerInput(i, order) {
+                            .pointerInput(i, order, group) {
                                 detectVerticalDragGestures(
                                     onDragStart = {
-                                        drag.moved = 0f
-                                        drag.from = i
+                                        drag.start(i, group)
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     },
                                     onDragEnd = {
-                                        val to = drag.target(order.size)
+                                        val to = drag.target()
                                         drag.from = null
-                                        if (to != i) table.moveColumn(id, to)
+                                        if (to != i) move(to)
                                     },
                                     onDragCancel = { drag.from = null },
                                 ) { change, by ->
                                     change.consume()
-                                    drag.by(by, order.size)
+                                    drag.by(by)
                                 }
                             }
                             // For those who cannot drag: a screen reader's actions, and the arrow keys.
                             .semantics {
                                 contentDescription = texts.move(title)
                                 customActions = listOfNotNull(
-                                    if (i > 0) CustomAccessibilityAction(texts.moveUp(title)) { table.moveColumn(id, i - 1); true } else null,
-                                    if (i < order.size - 1) CustomAccessibilityAction(texts.moveDown(title)) { table.moveColumn(id, i + 1); true } else null,
+                                    if (i > group.first) CustomAccessibilityAction(texts.moveUp(title)) { move(i - 1); true } else null,
+                                    if (i < group.last) CustomAccessibilityAction(texts.moveDown(title)) { move(i + 1); true } else null,
                                 )
                             }
                             .onKeyEvent {
                                 val to = if (it.key == Key.DirectionUp) i - 1 else if (it.key == Key.DirectionDown) i + 1 else return@onKeyEvent false
-                                if (to !in order.indices) return@onKeyEvent false
-                                if (it.type == KeyEventType.KeyDown) table.moveColumn(id, to)
+                                if (to !in group) return@onKeyEvent false
+                                if (it.type == KeyEventType.KeyDown) move(to)
                                 true
                             }.focusable(),
                         Alignment.Center,

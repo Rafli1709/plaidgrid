@@ -38,7 +38,6 @@ import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -196,7 +195,7 @@ private fun widthOf(h: Header): Dp = h.width?.dp ?: when (h.column.kind) {
     Kind.BOOL -> 96.dp
 }
 
-/** Rows and columns with a header that stays. Wider than the screen, it scrolls sideways. */
+/** Rows and columns with a header that stays. Wider than the screen, it scrolls sideways, but for the columns that are [pinned][Pins]. */
 @Composable
 internal fun <Row> Grid(look: Look<Row>, modifier: Modifier, room: Dp) {
     val view = look.state.view
@@ -206,11 +205,12 @@ internal fun <Row> Grid(look: Look<Row>, modifier: Modifier, room: Dp) {
     // Room that is left goes to the columns without a width of their own.
     val stretch = if (taken >= room) 0.dp else (room - taken) / maxOf(1, view.headers.count { it.width == null })
     val widths = view.headers.mapIndexed { i, h -> if (h.width == null) wanted[i] + stretch else wanted[i] }
-    val whole = widths.fold(if (look.selectable) CHECK else 0.dp) { a, b -> a + b }
-    Box(modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        LazyColumn(Modifier.width(maxOf(whole, room)).testTag("table").semantics { collectionInfo = CollectionInfo(view.total, view.headers.size) }, rememberTop(look)) {
+    val scroll = rememberScrollState()
+    val pins = Pins(view.headers, widths, if (look.selectable) CHECK else 0.dp, room)
+    Box(modifier.fillMaxWidth().then(pins.lines(scroll, MaterialTheme.colorScheme.outlineVariant)).horizontalScroll(scroll)) {
+        LazyColumn(pins.list(scroll).testTag("table").semantics { collectionInfo = CollectionInfo(view.total, view.headers.size) }, rememberTop(look)) {
             stickyHeader(key = "head") {
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer), verticalAlignment = Alignment.CenterVertically) {
+                Line(pins, scroll, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer), {
                     if (look.selectable) {
                         val page = view.selection.page
                         TriStateCheckbox(
@@ -223,23 +223,19 @@ internal fun <Row> Grid(look: Look<Row>, modifier: Modifier, room: Dp) {
                             Modifier.width(CHECK).semantics { contentDescription = look.texts.selectPage }, enabled = view.rows.isNotEmpty(),
                         )
                     }
-                    view.headers.forEachIndexed { i, h -> Head(look, h, Modifier.width(widths[i])) }
-                }
+                }) { i -> Head(look, view.headers[i], Modifier.width(widths[i])) }
             }
             itemsIndexed(view.rows, key = { i, row -> row.id.ifEmpty { "row $i" } }) { i, row ->
                 // A tap beside an open field is no tap on the row.
                 val click = look.onRowClick.takeIf { look.edits.editor?.id != row.id }
-                Row(
+                Line(
+                    pins, scroll,
                     Modifier.fillMaxWidth().testTag("row:" + row.id).alpha(if (view.status == Status.LOADING) 0.6f else 1f)
                         .background(if (row.selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                         .then(if (click == null) Modifier else Modifier.clickable { click(row) }).semantics { collectionItemInfo = CollectionItemInfo(i, 1, 0, view.headers.size) }
                         .heightIn(min = 52.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (look.selectable) Box(Modifier.width(CHECK), Alignment.Center) { RowCheck(look, row) }
-                    // By its column, so that an open field keeps the focus when columns move or hide.
-                    row.cells.forEachIndexed { n, c -> key(c.id) { GridCell(look, row, c, view.headers[n], widths[n]) } }
-                }
+                    { if (look.selectable) Box(Modifier.width(CHECK), Alignment.Center) { RowCheck(look, row) } },
+                ) { n -> GridCell(look, row, row.cells[n], view.headers[n], widths[n]) }
                 HorizontalDivider()
             }
             item(key = if (view.rows.isEmpty()) "none" else "end") { Box(Modifier.width(room)) { Notice(look) } }

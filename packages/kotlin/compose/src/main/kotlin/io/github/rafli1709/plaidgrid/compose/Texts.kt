@@ -66,6 +66,9 @@ public open class Texts {
     public open fun move(title: String): String = "Move $title"
     public open fun moveUp(title: String): String = "Move $title up"
     public open fun moveDown(title: String): String = "Move $title down"
+
+    /** The pin of a column, which is on while the column stays in place as the table scrolls sideways. */
+    public open fun pin(title: String): String = "Pin $title"
     public open val sort: String get() = "Sort"
     public open val ascending: String get() = "Ascending"
     public open val descending: String get() = "Descending"
@@ -152,6 +155,7 @@ public open class IndonesianTexts : Texts() {
     override fun move(title: String): String = "Geser $title"
     override fun moveUp(title: String): String = "Geser $title ke atas"
     override fun moveDown(title: String): String = "Geser $title ke bawah"
+    override fun pin(title: String): String = "Sematkan $title"
     override val sort: String get() = "Urutkan"
     override val ascending: String get() = "Naik"
     override val descending: String get() = "Turun"
