@@ -56,6 +56,13 @@ export function example(column: DefinedColumn, marks: NumberMarks): string {
   return column.kind === 'decimal' ? '12' + marks.decimal + '5' : '';
 }
 
+/** The text without the zeros at its end. Counted from the end: /0+$/ takes seconds on a text with very many zeros inside. */
+function dropEndZeros(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charAt(end - 1) === '0') end--;
+  return text.slice(0, end);
+}
+
 /** Moves the decimal point of a plain number: shift('0.125', 2) is '12.5', shift('5', -2) is '0.05'. No digit is lost. */
 export function shift(text: string, places: number): string {
   const negative = text.charAt(0) === '-';
@@ -69,7 +76,7 @@ export function shift(text: string, places: number): string {
   }
   while (digits.length < point) digits += '0';
   const whole = digits.slice(0, point).replace(/^0+(?=[0-9])/, '');
-  const fraction = digits.slice(point).replace(/0+$/, '');
+  const fraction = dropEndZeros(digits.slice(point));
   const out = fraction ? whole + '.' + fraction : whole;
   return negative && out !== '0' ? '-' + out : out;
 }

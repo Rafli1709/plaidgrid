@@ -4,7 +4,7 @@ title: Security, and what was checked
 
 # Security, and what was checked
 
-This page says what plaidgrid protects, how that was checked, what was found, and what was **not** checked. It describes version 0.3.1, on 2 January 2027.
+This page says what plaidgrid protects, how that was checked, what was found, and what was **not** checked. It describes version 0.3.1, on 2 January 2027, and what was found since.
 
 Everything here was done by the project itself. **No outside person or company has reviewed it.** The code, its tests and the review were done with the help of AI tools.
 
@@ -29,6 +29,7 @@ Everything here was done by the project itself. **No outside person or company h
 | A test that puts SQL in a search, a filter and a sort | none of it reaches the SQL text, for all three databases |
 | A test that reads the web table's source for `innerHTML`, `eval` and the like | none; the test fails if one appears |
 | `npm audit` of everything used to build and test | no known problem |
+| GitHub's code scanning (CodeQL) of the TypeScript and JavaScript, on since 2 January 2027 | one slow spot, below; three remarks about scripts that are not in any package |
 | A review of the code, looking for what a stranger could send | three problems, below |
 
 To run them yourself: `npm ci`, `npm run check`, `npm run test:php` and `npm audit`.
@@ -40,6 +41,8 @@ All three are fixed in 0.3.1, each with a test that failed before the fix. **Ver
 1. **A NUL character (`%00`) in a search or text filter** was passed on to the database. PostgreSQL refuses such a value, so a visitor could make that request fail. It is now a `bad_value`, like other bad input.
 2. **A formula in a number, date or yes/no column** of a CSV file was not guarded; only text columns were. It needed a value that was not of its column's kind.
 3. **The link to the plain page** could point to another site when the page's own path started with `//`.
+
+Code scanning found one more, **not in a release yet**: a row whose number column holds a text with very many zeros (100,000, say) took seconds to read. A visitor's filter or edit cannot do this, since those refuse so long a number at once; the value has to be in your own data.
 
 None of them let a visitor change the SQL or read rows they should not see.
 
@@ -54,6 +57,7 @@ None of them let a visitor change the SQL or read rows they should not see.
 
 - No review by an outside security expert.
 - No long runs with random input (fuzzing).
+- Code scanning does not cover the PHP and Kotlin code.
 - A search uses `LIKE`, which is slow on a very large table. plaidgrid does not limit how often a visitor may search; your server has to.
 
 ## Found something?

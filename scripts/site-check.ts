@@ -34,7 +34,7 @@ const all = pages(site);
 for (const file of all) {
   const from = relative(site, file).split(sep).join('/');
   // code samples show links that are not part of the site
-  const html = readFileSync(file, 'utf8').replace(/<pre[\s>][\s\S]*?<\/pre>/g, '').replace(/<script[^>]*>[\s\S]*?<\/script>/g, (s) => s.slice(0, s.indexOf('>') + 1));
+  const html = readFileSync(file, 'utf8').replace(/<pre[\s>][\s\S]*?<\/pre>/g, '').replace(/<script[^>]*>[\s\S]*?<\/script[^>]*>/gi, (s) => s.slice(0, s.indexOf('>') + 1));
   for (const [, , value] of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     const link = value.replace(/&amp;/g, '&');
     if (link === '' || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(link)) continue;

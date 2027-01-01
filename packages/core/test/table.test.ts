@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createTable, defineTable, localRows, readQuery, writeQuery } from '../src/index.ts';
 import type { View } from '../src/index.ts';
+import { numberText } from '../src/values.ts';
 
 const specDir = join(import.meta.dirname, '..', '..', '..', 'spec');
 const spec = defineTable(JSON.parse(readFileSync(join(specDir, 'tables', 'people.table.json'), 'utf8')));
@@ -233,4 +234,13 @@ test('a table can start from a query and turns the page past the end into the la
   const t = make('team=ops&page=7');
   assert.equal(t.view().page, 1);
   assert.equal(t.toQuery(), 'team=ops');
+});
+
+test('a stored number with very many zeros does not slow the table down', () => {
+  const zeros = '0'.repeat(100_000);
+  const started = performance.now();
+  assert.equal(numberText('1.' + zeros + '1'), '1.' + zeros + '1');
+  assert.equal(numberText('1.5' + zeros), '1.5');
+  assert.equal(numberText('-0.' + zeros), '0');
+  assert.ok(performance.now() - started < 1000, 'took ' + Math.round(performance.now() - started) + ' ms');
 });

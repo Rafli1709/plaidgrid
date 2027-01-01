@@ -13,9 +13,13 @@ import ts from 'typescript';
 const packages = join(import.meta.dirname, '..', 'packages');
 
 function squeeze(code: string): string {
-  return code
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
+  let text = code.replace(/\/\*[\s\S]*?\*\//g, '');
+  // again until nothing changes: taking one comment out can leave another
+  for (let before = ''; before !== text; ) {
+    before = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  return text
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/^\s*$/gm, '')
     .replace(/^\s+/gm, '');

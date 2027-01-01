@@ -43,12 +43,19 @@ export function checkValue(text: string, kind: Kind, allowed: readonly string[] 
   }
 }
 
+/** The text without the zeros at its end. Counted from the end: /0+$/ takes seconds on a text with very many zeros inside. */
+function dropEndZeros(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charAt(end - 1) === '0') end--;
+  return text.slice(0, end);
+}
+
 export function normalDecimal(text: string): string {
   const negative = text.charAt(0) === '-';
   const body = negative ? text.slice(1) : text;
   const dot = body.indexOf('.');
   let whole = (dot < 0 ? body : body.slice(0, dot)).replace(/^0+/, '');
-  const fraction = dot < 0 ? '' : body.slice(dot + 1).replace(/0+$/, '');
+  const fraction = dot < 0 ? '' : dropEndZeros(body.slice(dot + 1));
   if (whole === '') whole = '0';
   const out = fraction === '' ? whole : whole + '.' + fraction;
   return negative && out !== '0' ? '-' + out : out;

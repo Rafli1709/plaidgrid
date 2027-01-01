@@ -4,6 +4,10 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Security
+
+- **A stored number with very many zeros no longer slows the table down.** A row whose number column held a text such as `1.000…01` with 100,000 zeros took seconds to read. A visitor's filter or edit could not do this: those refuse so long a number at once.
+
 ## [0.3.1] - 2027-01-02
 
 Security fixes, for every npm package and the PHP package. Nothing else changes, so updating needs no change in your code.
