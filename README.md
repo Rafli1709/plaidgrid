@@ -112,6 +112,10 @@ The adapters' shared cases run on SQLite by default; set `PLAIDGRID_MYSQL=mysql:
 
 `spec/cases/*.json` is the real definition of what plaidgrid does. Each answer is worked out by `spec/tools/reference.py`, a separate Python implementation, so the core and the reference have to agree; see [`spec/README.md`](spec/README.md). Contributions are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+## Contact
+
+For a question or an idea, open an [issue](https://github.com/Rafli1709/plaidgrid/issues) or write to [roughlylabs@gmail.com](mailto:roughlylabs@gmail.com). Report a security problem privately, as [SECURITY.md](SECURITY.md) says.
+
 ## License
 
 MIT, in [`LICENSE`](LICENSE). Each source file starts with `// SPDX-License-Identifier: MIT`.
