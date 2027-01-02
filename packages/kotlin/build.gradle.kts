@@ -6,7 +6,7 @@ plugins {
 
 allprojects {
     group = "io.github.rafli1709.plaidgrid"
-    version = "0.1.0"
+    version = "0.2.0"
 }
 
 // ----- Maven Central -----

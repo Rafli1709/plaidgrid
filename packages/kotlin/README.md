@@ -13,11 +13,11 @@ From Maven Central, in `app/build.gradle.kts`, with `google()` and `mavenCentral
 
 ```kotlin
 dependencies {
-    implementation("io.github.rafli1709.plaidgrid:plaidgrid-compose:0.1.0")   // brings plaidgrid-core
+    implementation("io.github.rafli1709.plaidgrid:plaidgrid-compose:0.2.0")   // brings plaidgrid-core
 }
 ```
 
-For the core alone, `io.github.rafli1709.plaidgrid:plaidgrid-core:0.1.0`. Both need Kotlin 2.4 or later, `minSdk` 26 and, for the Compose table, `compileSdk` 37.1.
+For the core alone, `io.github.rafli1709.plaidgrid:plaidgrid-core:0.2.0`. Both need Kotlin 2.4 or later, `minSdk` 26 and, for the Compose table, `compileSdk` 37.1.
 
 To use a version that is not released, an app takes the packages from files, in one of two ways.
 

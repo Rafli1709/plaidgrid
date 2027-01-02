@@ -4,6 +4,12 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [Kotlin 0.2.0] - 2027-01-02
+
+### Added
+
+- **Sorting in an order of your own on Android:** the Kotlin core reads `"sortBy": "allowed"` and sorts that column in the order of its `allowed` list, as the web table and both adapters do from 0.4.0. In Kotlin it is `Column.sortBy`. `plaidgrid-compose` comes with it and is otherwise the same as 0.1.0.
+
 ## [0.4.0] - 2027-01-02
 
 For every npm package and the PHP package. Before you update, read "Changed": two of the changes can touch your own code.
@@ -114,6 +120,7 @@ The first version. Every package below is at 0.1.0.
 - See [`docs/limits.md`](docs/limits.md) for the rest, including where MySQL, PostgreSQL and SQLite differ from the browser on capitals, accents and text order.
 
 [Unreleased]: https://github.com/Rafli1709/plaidgrid/compare/v0.4.0...HEAD
+[Kotlin 0.2.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/kotlin-v0.2.0
 [0.4.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.4.0
 [0.3.1]: https://github.com/Rafli1709/plaidgrid/releases/tag/v0.3.1
 [Kotlin 0.1.0]: https://github.com/Rafli1709/plaidgrid/releases/tag/kotlin-v0.1.0
