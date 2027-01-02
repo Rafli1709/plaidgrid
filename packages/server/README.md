@@ -48,6 +48,7 @@ The rows should be keyed by column id, so alias a column whose `dbColumn` differ
 - Every value is a parameter. Whole numbers and decimals get a cast where the database would otherwise compare text with a number as two floats: `CAST(? AS SIGNED)` and `CAST(? AS DECIMAL(24,6))` on MySQL, `CAST($1 AS BIGINT)` and `CAST($1 AS NUMERIC)` on PostgreSQL (so an 18-digit number on an INTEGER column matches nothing instead of failing), `CAST(? AS INTEGER)` and `CAST(? AS NUMERIC)` on SQLite. Yes/no is bound as 1 and 0, or `true` and `false` on PostgreSQL.
 - `contains`, `starts` and the search use `LIKE` (`ILIKE` on PostgreSQL) with `%`, `_` and `!` made plain and `ESCAPE '!'`. The search looks in every searchable column with OR.
 - Empty values sort last in both directions: `(col IS NULL), col` on MySQL and SQLite, `NULLS LAST` on PostgreSQL. For text, an empty string counts as empty too: `(col IS NULL OR col = '')`, as in the browser.
+- A column with `"sortBy": "allowed"` is ordered by a `CASE` with the texts of its `allowed` list, which come from your definition and never from a visitor.
 
 ## Where the database decides
 

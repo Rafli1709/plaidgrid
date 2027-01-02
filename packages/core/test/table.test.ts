@@ -244,3 +244,13 @@ test('a stored number with very many zeros does not slow the table down', () => 
   assert.equal(numberText('-0.' + zeros), '0');
   assert.ok(performance.now() - started < 1000, 'took ' + Math.round(performance.now() - started) + ' ms');
 });
+
+test('sortBy allowed: the order of the list, then other values by their letters, then empty ones, in both directions', () => {
+  const level = { v: 1, rowId: 'id', columns: [{ id: 'id', title: 'ID', kind: 'int' }, { id: 'level', title: 'Level', kind: 'text', allowed: ['low', 'medium', 'high'], sortable: true, sortBy: 'allowed' }] };
+  const values = ['high', null, 'zzz', 'low', 'aaa', 'medium', '', 'low'];
+  const t = createTable({ spec: defineTable(level), source: localRows(values.map((v, i) => ({ id: i + 1, level: v }))), locale: 'en', query: 'sort=level' });
+  const shown = () => t.view().rows.map((r) => r.id);
+  assert.deepEqual(shown(), ['4', '8', '6', '1', '5', '3', '2', '7']);
+  t.sortBy('level');
+  assert.deepEqual(shown(), ['1', '6', '4', '8', '3', '5', '2', '7']);
+});

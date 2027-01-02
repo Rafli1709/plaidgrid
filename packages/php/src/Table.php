@@ -17,7 +17,7 @@ final class Table
     private const FORMATS = ['plain', 'number', 'decimal2', 'idr', 'percent', 'date'];
     private const NUMBER_FORMATS = ['number', 'decimal2', 'idr', 'percent'];
     private const RESERVED = ['sort', 'page', 'per_page'];
-    private const COLUMN_KEYS = ['id', 'title', 'kind', 'dbColumn', 'allowed', 'sortable', 'searchable', 'align', 'format', 'hidden', 'priority', 'width', 'editable', 'required', 'pin'];
+    private const COLUMN_KEYS = ['id', 'title', 'kind', 'dbColumn', 'allowed', 'sortBy', 'sortable', 'searchable', 'align', 'format', 'hidden', 'priority', 'width', 'editable', 'required', 'pin'];
     private const SIZE_MAX = 1000;
 
     /**
@@ -460,6 +460,12 @@ final class Table
                     throw new TableSpecError($where . '.allowed', 'a list of allowed values is only for text columns');
                 }
                 $column['allowed'] = self::allowedList($c->allowed, $where . '.allowed');
+            }
+            if (property_exists($c, 'sortBy')) {
+                $column['sortBy'] = self::oneOf($c->sortBy, ['allowed'], $where . '.sortBy');
+                if (!isset($column['allowed'])) {
+                    throw new TableSpecError($where . '.sortBy', 'needs the list of allowed values');
+                }
             }
             if (property_exists($c, 'priority')) {
                 if (!self::isWhole($c->priority) || !in_array((int) $c->priority, [1, 2, 3], true)) {

@@ -330,6 +330,24 @@ class TableTest {
         assertEquals(listOf<Any?>(true, true, Pin.START), t.columns[1].let { listOf(it.editable, it.required, it.pin) })
     }
 
+    @Test fun sortByAllowedUsesTheListThenOtherValuesThenEmptyOnes() {
+        val spec = defineTable(
+            mapOf(
+                "v" to 1,
+                "rowId" to "id",
+                "columns" to listOf(
+                    mapOf("id" to "id", "title" to "ID", "kind" to "int"),
+                    mapOf("id" to "level", "title" to "Level", "kind" to "text", "allowed" to listOf("low", "medium", "high"), "sortable" to true, "sortBy" to "allowed"),
+                ),
+            ),
+        )
+        val rows = listOf("high", null, "zzz", "low", "aaa", "medium", "", "low").mapIndexed { i, v -> mapOf<String, Any?>("id" to i + 1L, "level" to v) }
+        val t = Table(spec, LocalRows(rows), Locale.ENGLISH, "sort=level")
+        assertEquals(listOf("4", "8", "6", "1", "5", "3", "2", "7"), t.ids())
+        t.sortBy("level")
+        assertEquals(listOf("1", "6", "4", "8", "3", "5", "2", "7"), t.ids())
+    }
+
     @Test fun eachMistakeIsNamedByItsField() {
         fun fails(field: String, change: MutableMap<String, Any?>.() -> Unit) =
             assertEquals(field, assertFailsWith<TableSpecError>(field) { defineTable(base().apply(change)) }.field)
@@ -343,6 +361,8 @@ class TableTest {
         columns("columns[1].kind", 1, "kind", "string")
         columns("columns[1].title", 1, "title", "")
         columns("columns[0].searchable", 0, "searchable", true)
+        columns("columns[2].sortBy", 2, "sortBy", "title")
+        columns("columns[0].sortBy", 0, "sortBy", "allowed")
         columns("columns[0].allowed", 0, "allowed", listOf("1"))
         columns("columns[2].allowed[1]", 2, "allowed", listOf("open", "open"))
         columns("columns[2].allowed[0]", 2, "allowed", listOf(" open"))

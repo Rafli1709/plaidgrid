@@ -35,7 +35,7 @@ enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
 | `locale` | the browser's | For the numbers in the status line and pager; cells follow the core table's own locale |
 | `syncUrl` | `false` | Keeps the state in the address (one table per page). Each change adds a history entry; typing in the search box adds one entry and then replaces it. Other parameters in the address are kept. When it is on, the address wins at mount |
 | `selectable` | `true` | A check box per row and one for the page |
-| `filters` | `true` when the definition has filters | A filter form built from the definition |
+| `filters` | `true` when the definition has filters | A filter form built from the definition, or how it works: `{ live, keepOpen, layout: 'vertical' \| 'horizontal', selectAll }` |
 | `columnsMenu` | `true` | A menu to show, hide, move and pin columns |
 | `dragColumns` | `true` with the columns menu | Headers can be dragged to another place with a mouse or a pen |
 | `editing` | `true` | A pencil on each cell of an `editable` column; `false` leaves editing out |
@@ -60,8 +60,8 @@ enhance(document.querySelector('table.invoices'), { spec: invoicesJson });
 ## What the markup holds
 
 - A search box of type search with a visible label. It searches 250 ms after typing stops, or at once on Enter.
-- A Filters menu (`<details>`) with a form built from the definition: `in` on a column with allowed values is a check box per value, `eq` on one is a choice list, a `bool` is Any, Yes or No, a date is a date input, and the rest are text inputs (an `in` typed as text is a comma list). Nothing changes until Apply; Reset clears every filter. The summary counts the filters that are on, and a value the core turned down marks its field `aria-invalid`.
-- A Columns menu: a check box per column to show or hide it, and buttons to pin it and to move it up or down. The last shown column cannot be hidden. Disabled buttons use `aria-disabled`, so the focus is never lost.
+- A Filters menu (`<details>`) with a form built from the definition: `in` on a column with allowed values is a check box per value, `eq` on one is a choice list, a `bool` is Any, Yes or No, a date is a date input, and the rest are text inputs (an `in` typed as text is a comma list). Nothing changes until Apply, which closes the menu (with `live`, each change filters at once); Reset clears every filter. A press elsewhere or Escape closes either menu. The summary counts the filters that are on, and a value the core turned down marks its field `aria-invalid`.
+- A Columns menu: a check box per column to show or hide it, a button to pin it, and a six-dot handle to drag it to another place with a mouse, a pen or a finger. The up and down arrow keys work on the handle, and so does pressing one handle and then the one whose place it should take. The last shown column cannot be hidden. Disabled controls use `aria-disabled`, so the focus is never lost.
 - A `<table>` with a `<caption>` and a `<colgroup>` carrying each column's width. Each sortable header holds a `<button>`; Shift-click or Shift+Enter adds a sort column. `aria-sort` goes on the first sort column only, as ARIA asks; the second and third say their place in hidden text ("sorted ascending, sort 2").
 - Each row's label cell is a `<th scope="row">`: the first priority 1 column shown, else the first column shown. It names the row's check box ("Select Ann Lee") and holds the button when `onRowActivate` is set.
 - A selection column: a check box per row, and one for the page that shows the mixed state when some rows on the page are picked. When the whole page is picked and more rows match, a bar offers "Select all 133 matching rows"; it also offers Clear selection.

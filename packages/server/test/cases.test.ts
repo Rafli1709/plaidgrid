@@ -77,6 +77,24 @@ async function direct(db: Db, c: Case): Promise<void> {
   });
 }
 
+/** Texts that a database or a driver could read in its own way, as the allowed values of a column. */
+async function anyList(db: Db): Promise<void> {
+  const allowed = ["it's", 'a\\b', 'what?', '10:30 :x', '$1 "x"', '50%', 'Élan', "x' OR 1=1 --", 'low', 'end\\'];
+  const values = ['zzz', null, ...allowed.slice().sort(), 'aaa'];
+  const mark = (i: number) => (db.dialect === 'postgres' ? '$' + i : '?');
+  for (let i = 0; i < values.length; i++) await db.all('INSERT INTO people (id, team) VALUES (' + mark(1) + ', ' + mark(2) + ')', [101 + i, values[i]]);
+  try {
+    const spec = defineTable({ v: 1, rowId: 'id', columns: [{ id: 'id', title: 'ID', kind: 'int' }, { id: 'team', title: 'Team', kind: 'text', allowed, sortable: true, sortBy: 'allowed' }], filters: [{ name: 'from', column: 'id', op: 'gte' }] });
+    for (const [sort, want] of [['team', [...allowed, 'aaa', 'zzz', null]], ['-team', [...allowed.slice().reverse(), 'zzz', 'aaa', null]]] as const) {
+      const sql = sqlPieces(spec, readQuery(spec, 'from=101&sort=' + sort), { dialect: db.dialect });
+      const got = await db.all('SELECT team FROM people WHERE ' + sql.where + ' ORDER BY ' + sql.orderBy, sql.values);
+      assert.deepEqual(got.map((r) => r.team), want, sort);
+    }
+  } finally {
+    await db.all('DELETE FROM people WHERE id > 100', []);
+  }
+}
+
 async function throughCore(db: Db, c: Case): Promise<void> {
   const source = remoteRows<Record<string, unknown>>({ load: (text) => serve(db, readQuery(table, text)) });
   const t = createTable({ spec: table, source, locale: 'en', query: c.query });
@@ -152,6 +170,7 @@ for (const target of wanted()) {
           await assert.rejects(run(), undefined, 'skipped on ' + target.dialect + ' as "' + skip.reason + '" but it passes: remove it from cases.skip.json');
         });
       }
+      await t.test('sortBy allowed keeps the order of any list, whatever signs are in it', () => anyList(db));
       // then the changes that can be saved, which leave the table changed
       for (const c of edits) {
         const e = c.expect as { changes: Record<string, unknown>; problems: unknown[] };

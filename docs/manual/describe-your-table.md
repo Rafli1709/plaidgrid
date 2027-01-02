@@ -50,6 +50,7 @@ And may have:
 | `format` | How the value is shown: `number`, `decimal2`, `idr` or `percent` for numbers; `date` for dates; `plain` for no formatting |
 | `align` | `'start'`, `'center'` or `'end'`. Numbers default to `end` |
 | `allowed` | For text: the only values a filter accepts. The web table offers them as check boxes |
+| `sortBy: 'allowed'` | Sorts in the order of the `allowed` list, such as low, medium, high, and not by the letters |
 | `hidden: true` | Hidden at first; the Columns menu can show it |
 | `priority` | For the phone card: `1` is the card's title, `2` is on the card, `3` is under "More" |
 | `width` | Width in pixels |

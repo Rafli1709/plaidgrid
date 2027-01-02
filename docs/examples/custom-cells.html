@@ -60,7 +60,7 @@
 
   mount(document.getElementById('invoices'), table, {
     caption: 'Invoices',
-    valueLabels: { status: STATUS }, // the words used in the filter menu
+    valueLabels: { status: STATUS }, // the words used in the filter menu, and in cell.text
     render: {
       // each function gets the cell ({ value, text }) and the whole row, and returns a DOM node or a text
       no: (cell) => {

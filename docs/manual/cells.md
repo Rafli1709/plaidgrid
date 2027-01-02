@@ -33,7 +33,7 @@ mount(element, table, {
 });
 ```
 
-These words show in the cells and in the filter form. The stored value stays the same everywhere else.
+These words show in the cells and in the filter form. A cell you draw yourself gets the word as `cell.text` and the stored value as `cell.value`. The stored value stays the same everywhere else.
 
 ## Draw a cell yourself: `render`
 

@@ -31,6 +31,14 @@ public enum class Pin(public val wire: String) {
     override fun toString(): String = wire
 }
 
+/** What a column sorts by when it does not sort by its values. */
+public enum class SortBy(public val wire: String) {
+    /** The order of [Column.allowed]. */
+    ALLOWED("allowed");
+
+    override fun toString(): String = wire
+}
+
 public data class Column(
     val id: String,
     val title: String,
@@ -51,6 +59,8 @@ public data class Column(
     val required: Boolean = false,
     /** The side it is kept at from the start, while the table scrolls sideways: see [Table.setColumnPinned]. */
     val pin: Pin? = null,
+    /** What it sorts by, when not by its own values: the order of [allowed]. */
+    val sortBy: SortBy? = null,
 )
 
 public data class Filter(

@@ -131,6 +131,7 @@ async function run(name: string, browser: Browser, url: string): Promise<void> {
   await axe(page, 'filter form open', '#invoices .pg-filters');
   if (shots) await page.screenshot({ path: join(shots, name + '-filters.png') });
   await page.click('#invoices .pg-filter-form button[type="submit"]');
+  check(!(await page.$eval('#invoices .pg-filters', (d) => (d as HTMLDetailsElement).open)), 'Apply closes the filter form');
   const statuses = await page.$$eval('#invoices tbody tr[data-pg-id] td:nth-of-type(3)', (c) => c.map((x) => x.textContent));
   check(statuses.length > 0 && statuses.every((s) => s === 'Late'), 'Apply keeps only late invoices (' + statuses.length + ')');
   check((await page.textContent('#invoices .pg-filters summary')) === 'Filters (1)', 'the summary counts one filter');
@@ -140,8 +141,23 @@ async function run(name: string, browser: Browser, url: string): Promise<void> {
   await page.click('#invoices [data-pg-key="show-note"]');
   check((await page.$('#invoices th[data-pg-col="note"]')) !== null, 'the columns menu shows the hidden Note column');
   await axe(page, 'columns menu open', '#invoices .pg-columns');
-  await page.click('#invoices .pg-columns summary');
-  await page.click('#invoices .pg-filters summary');
+  const listed = () => page.$$eval('#invoices .pg-column-list li', (all) => all.map((li) => li.getAttribute('data-pg-col')));
+  const order = await listed();
+  const lines = await page.$$eval('#invoices .pg-column-list li', (all) => all.map((li) => (li as HTMLElement).offsetHeight));
+  check(new Set(lines).size === 1, 'every column name fits on one line');
+  const grip = (await (await page.$('#invoices [data-pg-key="move-' + order[2] + '"]'))!.boundingBox())!;
+  const [gx, gy] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+  await page.mouse.move(gx, gy);
+  await page.mouse.down();
+  await page.mouse.move(gx, gy - lines[0] * 2, { steps: 8 });
+  await page.mouse.up();
+  check((await listed()).join() === [order[2], order[0], order[1], ...order.slice(3)].join(), 'a column dragged by its handle takes the first place');
+  await page.focus('#invoices [data-pg-key="move-' + order[2] + '"]');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  check((await listed()).join() === order.join(), 'the arrow keys move it back');
+  await page.keyboard.press('Escape');
+  check(!(await page.$eval('#invoices .pg-columns', (d) => (d as HTMLDetailsElement).open)), 'Escape closes the columns menu');
 
   // sticky header inside the scroll box
   const stuck = await page.evaluate(() => {

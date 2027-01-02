@@ -33,11 +33,13 @@ export interface Messages {
   apply: string;
   reset: string;
   any: string;
+  /** The check box above a list of check boxes in the filter form. */
+  selectAll: string;
   yes: string;
   no: string;
   columns: string;
-  moveUp: (title: string) => string;
-  moveDown: (title: string) => string;
+  /** The handle of a column in the columns menu, with the column's place in the list. The numbers come already formatted. */
+  move: (title: string, place: string, of: string) => string;
   /** The label of one filter field, from its column's title and operator. */
   filter: (title: string, op: Op) => string;
   /** The phone card view: the Sort button and sheet. */
@@ -98,11 +100,11 @@ export const en: Messages = {
   apply: 'Apply',
   reset: 'Reset',
   any: 'Any',
+  selectAll: 'Select all',
   yes: 'Yes',
   no: 'No',
   columns: 'Columns',
-  moveUp: (title) => 'Move ' + title + ' up',
-  moveDown: (title) => 'Move ' + title + ' down',
+  move: (title, place, of) => 'Move ' + title + ' (' + place + ' of ' + of + ')',
   filter: (title, op) => title + OPS_EN[op],
   sort: 'Sort',
   sortBy: 'Sort by',
@@ -164,11 +166,11 @@ export const id: Messages = {
   apply: 'Terapkan',
   reset: 'Atur ulang',
   any: 'Semua',
+  selectAll: 'Pilih semua',
   yes: 'Ya',
   no: 'Tidak',
   columns: 'Kolom',
-  moveUp: (title) => 'Geser ' + title + ' ke atas',
-  moveDown: (title) => 'Geser ' + title + ' ke bawah',
+  move: (title, place, of) => 'Geser ' + title + ' (' + place + ' dari ' + of + ')',
   filter: (title, op) => title + OPS_ID[op],
   sort: 'Urutkan',
   sortBy: 'Urut menurut',

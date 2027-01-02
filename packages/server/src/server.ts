@@ -189,7 +189,11 @@ export function sqlPieces(table: DefinedTable | unknown, query: ServerQuery, opt
     const col = columnSql(column, dialect);
     const dir = item.desc ? ' DESC' : ' ASC';
     if (item.column === spec.rowId) order.push(col + dir);
-    else if (column.kind === 'text') order.push('(' + col + ' IS NULL OR ' + col + " = '')", col + dir);
+    else if (column.kind === 'text') {
+      order.push('(' + col + ' IS NULL OR ' + col + " = '')");
+      if (column.sortBy) order.push(rank(col, column.allowed!, item.desc, dialect));
+      order.push(col + dir);
+    }
     else if (dialect === 'postgres') order.push(col + dir + ' NULLS LAST');
     else order.push('(' + col + ' IS NULL)', col + dir);
   }
@@ -371,4 +375,26 @@ function plainNumber(n: number): string {
   const text = String(n);
   if (text.indexOf('e') < 0) return text;
   return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20, maximumSignificantDigits: 17 });
+}
+
+/** The place of a value in the definition's list; values that are not in it come after it, in both directions. */
+function rank(col: string, allowed: readonly string[], desc: boolean, dialect: Dialect): string {
+  const list = desc ? allowed.slice().reverse() : allowed;
+  return 'CASE ' + col + list.map((value, i) => ' WHEN ' + literal(value, dialect) + ' THEN ' + i).join('') + ' ELSE ' + list.length + ' END';
+}
+
+/**
+ * A text of the definition as SQL. It is no placeholder, since `orderBy` has no values of its own. A sign that could end the text,
+ * that a database reads in its own way (a backslash) or that a driver takes for a placeholder (? and :) is never written as it is.
+ */
+function literal(value: string, dialect: Dialect): string {
+  const risky = /[\x00-\x1f\x7f'"\\?:$@%]/;
+  if (dialect === 'mysql') {
+    if (/^[\x20-\x7e]*$/.test(value) && !risky.test(value)) return "'" + value + "'";
+    return '_utf8mb4 0x' + Array.from(new TextEncoder().encode(value), (b) => (b < 16 ? '0' : '') + b.toString(16)).join('');
+  }
+  if (!risky.test(value)) return "'" + value + "'";
+  const signs = Array.from(value);
+  if (dialect === 'sqlite') return '(' + signs.map((c) => (risky.test(c) ? 'char(' + c.charCodeAt(0) + ')' : "'" + c + "'")).join(' || ') + ')';
+  return "E'" + signs.map((c) => (risky.test(c) ? '\\u00' + (c.charCodeAt(0) < 16 ? '0' : '') + c.charCodeAt(0).toString(16) : c)).join('') + "'";
 }

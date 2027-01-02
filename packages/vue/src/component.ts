@@ -7,7 +7,7 @@ import { computed, defineComponent, effectScope, getCurrentInstance, h, onBefore
 import type { PropType, VNode } from 'vue';
 import type { CellView, Change, DefinedTable, PagingMode, QueryInput, RemoteSource, RowView, ServerResponse, Source, Table, TableOptions, TableSpec } from '@plaidgrid/core';
 import { mount } from '@plaidgrid/dom';
-import type { Layout, Messages, Mounted, MountOptions } from '@plaidgrid/dom';
+import type { FilterMenu, Layout, Messages, Mounted, MountOptions } from '@plaidgrid/dom';
 import { usePlaidTable } from './composable.ts';
 
 type Row = Record<string, unknown>;
@@ -36,7 +36,7 @@ export interface PlaidTableProps<R = Row> {
   messages?: 'en' | 'id' | Partial<Messages>;
   syncUrl?: boolean;
   selectable?: boolean;
-  filters?: boolean;
+  filters?: boolean | FilterMenu;
   columnsMenu?: boolean;
   pageSizes?: number[];
   valueLabels?: Record<string, Record<string, string>>;
@@ -92,7 +92,7 @@ const Component = defineComponent({
     messages: [String, Object] as PropType<'en' | 'id' | Partial<Messages>>,
     syncUrl: flag,
     selectable: flag,
-    filters: flag,
+    filters: { type: [Boolean, Object] as PropType<boolean | FilterMenu>, default: undefined },
     columnsMenu: flag,
     pageSizes: Array as PropType<number[]>,
     valueLabels: Object as PropType<Record<string, Record<string, string>>>,

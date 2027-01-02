@@ -61,7 +61,20 @@ mount(element, table, { caption: 'Invoices', canEdit: (row, column) => row.statu
 
 A column with `"pin": "start"` or `"end"` stays in place while a wide table scrolls sideways; the columns menu has a pin button for each column, and `table.setColumnPinned(id, 'start' | 'end' | null)` does it from code. When pinned columns would cover most of a narrow table, they scroll with the rest. Cells wrap their text before a table grows wider than its box (a `width` is a wish, not a minimum), so for a table that should scroll sideways, keep cells on one line: `#invoices tbody { white-space: nowrap; }`.
 
-A column header can be dragged with a mouse or a pen to another place (Escape cancels). On touch screens, and for keyboard users, the columns menu moves columns. `dragColumns: false` turns dragging off.
+A column header can be dragged with a mouse or a pen to another place (Escape cancels). `dragColumns: false` turns that off. In the columns menu each column has a six-dot handle that is dragged with anything, a finger too; the up and down arrow keys work on it, and so does pressing one handle and then the one whose place it should take. A column moves among those of its own kind: pinned at the start, not pinned, or pinned at the end.
+
+## The filter form
+
+`filters` is `true`, `false`, or how the form works, every setting optional:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `live` | `false` | Filters at each change, text after a short pause, without an Apply button |
+| `keepOpen` | `false` | Apply leaves the menu open. Else it closes, unless a value could not be used |
+| `layout` | `'vertical'` | `'vertical'`: each filter is a column with its choices under each other. `'horizontal'`: each is a line |
+| `selectAll` | `false` | A "Select all" above each list of check boxes. A filter takes at most 50 values, so a longer list gets none |
+
+"Select all" filters by every value in the list, so a row with an empty value is left out; **Reset** shows every row.
 
 ## Endless cards
 
@@ -86,6 +99,7 @@ For a page that writes its table in HTML, `@plaidgrid/dom/element` defines a cus
 | `locale`, `messages` | As `mount`'s, `messages` being `en` or `id` |
 | `selectable`, `filters`, `columns-menu`, `editing`, `drag-columns` | `"false"` turns it off |
 | `sync-url`, `endless`, `unstyled` | Present turns it on |
+| `filter-live`, `filter-keep-open`, `filter-select-all`, `filter-layout` | [The filter form](#the-filter-form): the first three turn on when present, the last is `vertical` or `horizontal` |
 | `open-rows` | Rows open on a click and send `plaidgrid:activate` |
 | `card-below`, `layout`, `page-sizes`, `card-heading` | As `mount`'s; `page-sizes="10,50"` |
 
@@ -100,7 +114,7 @@ Properties: `definition`, `rows` (new rows keep the search, sort, page and selec
 | `locale` | the browser's | For the numbers in the status line and pager; cells follow the core table's `locale` |
 | `syncUrl` | `false` | Keeps the state in the address (one table per page); the address wins at the start, and Back works |
 | `selectable` | `true` | A check box per row and one for the page |
-| `filters` | `true` when the definition has filters | The filter form built from the definition |
+| `filters` | `true` when the definition has filters | The filter form built from the definition, or [how it works](#the-filter-form) |
 | `columnsMenu` | `true` | The menu to show, hide and move columns |
 | `pageSizes` | `[10, 20, 50, 100]` | Sizes to offer; the definition's size is added, none above its `maxSize` is kept |
 | `render` | none | Per column, `(cell, row) => Node \| string`; a string is set as text |

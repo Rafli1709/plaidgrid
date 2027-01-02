@@ -24,7 +24,7 @@ Everything here was done by the project itself. **No outside person or company h
 |---|---|
 | Node tests | 669 pass, 2 skipped (they need a real MySQL or PostgreSQL) |
 | PHP tests | 270 pass, 2 skipped (the same reason) |
-| Cases shared by the browser core and the server adapters, many of them broken or unfriendly input | 231 |
+| Cases shared by the browser core and the server adapters, many of them broken or unfriendly input | 234 |
 | The adapters against real MySQL 8, PostgreSQL 16 and SQLite, and the web table in Chromium, Firefox and WebKit | pass, on GitHub, last run on 2 January 2027 |
 | A test that puts SQL in a search, a filter and a sort | none of it reaches the SQL text, for all three databases |
 | A test that reads the web table's source for `innerHTML`, `eval` and the like | none; the test fails if one appears |

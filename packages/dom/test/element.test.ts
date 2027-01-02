@@ -43,6 +43,18 @@ test('draws from the JSON written inside it, with its settings from attributes',
   assert.ok(el.classList.contains('pg'));
 });
 
+test('the filter form is set with attributes', async () => {
+  const filtered = { ...definition, columns: definition.columns.map((c) => (c.id === 'team' ? { ...c, allowed: ['dev', 'ops'] } : c)), filters: [{ name: 'team', column: 'team', op: 'in' }] };
+  const { el } = setup('<plaid-grid caption="People" filter-live filter-select-all filter-layout="horizontal">' + written('definition', filtered) + written('rows', rows) + '</plaid-grid>');
+  await drawn();
+  assert.ok($(el, '.pg-filter-form').classList.contains('pg-horizontal'));
+  assert.equal(el.querySelector('.pg-filter-form [type="submit"]'), null);
+  assert.deepEqual(texts(el, 'fieldset label'), ['Select all', 'dev', 'ops']);
+  el.setAttribute('filters', 'false');
+  await drawn();
+  assert.equal(el.querySelector('.pg-filter-form'), null);
+});
+
 test('events: ready, a changed query, a selection, a stored edit; new rows keep the sort', async () => {
   const { el, win } = setup('<plaid-grid caption="People" open-rows></plaid-grid>');
   const seen: [string, unknown][] = [];

@@ -14,6 +14,7 @@ export interface ColumnSpec {
   kind: Kind;
   dbColumn?: string; // server only; defaults to id; may be "table.column"
   allowed?: string[]; // text only: the only values a filter accepts
+  sortBy?: 'allowed'; // sorts in the order of `allowed`, not by the letters
   sortable?: boolean;
   searchable?: boolean; // part of the search box (text columns only)
   align?: Align;
@@ -51,7 +52,7 @@ export interface SortItem {
 export interface DefinedTable {
   readonly v: 1;
   readonly rowId: string;
-  readonly columns: readonly Readonly<Required<Pick<ColumnSpec, 'id' | 'title' | 'kind' | 'sortable' | 'searchable' | 'align' | 'format' | 'hidden' | 'editable' | 'required'>> & Pick<ColumnSpec, 'dbColumn' | 'priority' | 'width' | 'pin'> & { readonly allowed?: readonly string[] }>[];
+  readonly columns: readonly Readonly<Required<Pick<ColumnSpec, 'id' | 'title' | 'kind' | 'sortable' | 'searchable' | 'align' | 'format' | 'hidden' | 'editable' | 'required'>> & Pick<ColumnSpec, 'dbColumn' | 'sortBy' | 'priority' | 'width' | 'pin'> & { readonly allowed?: readonly string[] }>[];
   readonly search: { readonly name: string; readonly maxLength: number } | null;
   readonly filters: readonly Readonly<FilterSpec>[];
   readonly sort: { readonly default: readonly Readonly<SortItem>[]; readonly maxColumns: number };

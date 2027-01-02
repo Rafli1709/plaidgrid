@@ -69,6 +69,13 @@ internal fun <Row> comparator(spec: TableSpec, sort: List<SortItem>?, read: (Row
             if (x == null && y == null) continue
             if (x == null) return@Comparator 1
             if (y == null) return@Comparator -1
+            val allowed = column.allowed
+            if (column.sortBy == SortBy.ALLOWED && allowed != null) {
+                val i = allowed.indexOf(x)
+                val j = allowed.indexOf(y)
+                // Values that are not in the list come after it in both directions, by their letters.
+                if (i != j) return@Comparator if (i < 0) 1 else if (j < 0) -1 else if (desc) j - i else i - j
+            }
             val c = if (column.kind == Kind.TEXT) text.compare(x as String, y as String) else order(column.kind, x, y)
             if (c != 0) return@Comparator if (desc) -c else c
         }

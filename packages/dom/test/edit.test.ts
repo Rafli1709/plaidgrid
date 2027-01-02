@@ -278,9 +278,14 @@ test('the columns menu pins a column: it moves to the start and its cells stick'
   const tableEl = $(host, 'table') as HTMLTableElement;
   assert.equal(tableEl.style.getPropertyValue('--pg-ps1'), '100px');
   // City is the only column of its group: the menu cannot move it up or down
-  assert.equal($(host, '[data-pg-key="up-city"]').getAttribute('aria-disabled'), 'true');
-  assert.equal($(host, '[data-pg-key="down-city"]').getAttribute('aria-disabled'), 'true');
-  click($(host, '[data-pg-key="up-name"]'));
+  key($(host, '[data-pg-key="move-city"]'), 'ArrowUp');
+  key($(host, '[data-pg-key="move-city"]'), 'ArrowDown');
+  click($(host, '[data-pg-key="move-city"]'));
+  click($(host, '[data-pg-key="move-id"]')); // of another group: this one is picked instead
+  assert.equal($(host, '[data-pg-key="move-id"]').getAttribute('aria-pressed'), 'true');
+  click($(host, '[data-pg-key="move-id"]'));
+  assert.equal(table.view().headers[0].id, 'city');
+  key($(host, '[data-pg-key="move-name"]'), 'ArrowUp');
   assert.deepEqual(table.view().headers.slice(0, 3).map((h) => h.id), ['city', 'name', 'id']);
   click(pin());
   assert.ok(!$(host, 'th[data-pg-col="city"]').classList.contains('pg-pin'));
@@ -319,6 +324,51 @@ test('a header dragged with the mouse moves its column; the click that follows d
   pointer(doc, win, 'pointermove', 252); // a press that hardly moved is a click
   pointer(doc, win, 'pointerup', 252);
   assert.equal(table.view().headers[1].id, 'id');
+});
+
+test('a column dragged by its handle in the menu: the others make way, and it stays among its own group', async () => {
+  const { host, win, doc } = page();
+  const table = byId();
+  table.setColumnPinned('city', 'start');
+  mount(host, table, { caption: 'People' });
+  const ids = () => Array.from(host.querySelectorAll('.pg-column-list li')).map((li) => li.getAttribute('data-pg-col'));
+  const before = ids();
+  assert.equal(before[0], 'city');
+  const press = (id: string) => {
+    Array.from(host.querySelectorAll<HTMLElement>('.pg-column-list li')).forEach((li, i) => {
+      Object.defineProperty(li, 'offsetTop', { value: i * 40, configurable: true });
+      Object.defineProperty(li, 'offsetHeight', { value: 40, configurable: true });
+    });
+    at($(host, '[data-pg-key="move-' + id + '"]'), 'pointerdown', 0);
+  };
+  const at = (target: EventTarget, type: string, y: number) => {
+    const PointerEvent = (win as unknown as { PointerEvent: new (type: string, init: object) => Event }).PointerEvent;
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientY: y, pointerType: 'touch' }));
+  };
+  const row = (i: number) => host.querySelectorAll<HTMLElement>('.pg-column-list li')[i];
+  press(before[3]!);
+  at(doc, 'pointermove', -70);
+  assert.ok(row(3).classList.contains('pg-lifted'));
+  assert.equal(row(3).style.transform, 'translateY(-70px)');
+  assert.equal(row(1).style.transform, 'translateY(40px)');
+  assert.equal(row(2).style.transform, 'translateY(40px)');
+  at(doc, 'pointermove', -400);
+  assert.equal(row(3).style.transform, 'translateY(-80px)', 'not above the first of its group');
+  assert.equal(row(0).style.transform, '');
+  at(doc, 'pointerup', -400);
+  click($(host, '[data-pg-key="move-' + before[3] + '"]')); // the click a browser sends after the drag
+  assert.deepEqual(ids(), [before[0], before[3], before[1], before[2], ...before.slice(4)]);
+  assert.equal(host.querySelectorAll('.pg-grip[aria-pressed="true"]').length, 0);
+  await tick();
+
+  // Escape puts it back
+  const now = ids();
+  press(now[2]!);
+  at(doc, 'pointermove', 90);
+  key($(host, '.pg-column-list'), 'Escape');
+  at(doc, 'pointerup', 90);
+  assert.deepEqual(ids(), now);
+  assert.equal(row(2).style.transform, '');
 });
 
 test('endless: the next cards load when Show more comes near the screen', () => {

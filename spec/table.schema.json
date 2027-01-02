@@ -56,6 +56,7 @@
         "kind": { "enum": ["text", "int", "decimal", "date", "bool"] },
         "dbColumn": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}(\\.[A-Za-z_][A-Za-z0-9_]{0,63})?$", "description": "Server only; defaults to id; may be table.column." },
         "allowed": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "pattern": "^[^ \\t\\n\\r\\u000b\\f](.*[^ \\t\\n\\r\\u000b\\f])?$" }, "description": "Text columns only: the only values a filter accepts." },
+        "sortBy": { "const": "allowed", "description": "With allowed: sorts in the order of that list. Other values come after it." },
         "sortable": { "type": "boolean", "default": false },
         "searchable": { "type": "boolean", "default": false, "description": "Text columns only." },
         "align": { "enum": ["start", "center", "end"], "description": "Defaults to end for int and decimal, start for the rest." },
@@ -67,6 +68,7 @@
         "required": { "type": "boolean", "default": false, "description": "An editable column that may not be emptied." },
         "pin": { "enum": ["start", "end"], "description": "Kept at the start or end while the table scrolls sideways." }
       },
+      "dependentRequired": { "sortBy": ["allowed"] },
       "if": { "properties": { "required": { "const": true } }, "required": ["required"] },
       "then": { "properties": { "editable": { "const": true } }, "required": ["editable"] }
     },

@@ -88,9 +88,9 @@ messages: {
 | `clearSelection` | Clear selection |
 | `pages`, `previous`, `next`, `page(n)`, `perPage` | Pages · Previous page · Next page · Page 2 · Rows per page |
 | `filters`, `filtersOn(count)` | Filters · Filters (2) |
-| `apply`, `reset`, `any`, `yes`, `no` | Apply · Reset · Any · Yes · No |
+| `apply`, `reset`, `selectAll`, `any`, `yes`, `no` | Apply · Reset · Select all · Any · Yes · No |
 | `filter(title, op)` | the label of a filter field, such as "Due from" |
-| `columns`, `moveUp(title)`, `moveDown(title)`, `pin(title)` | Columns · Move Due up · Move Due down · Pin Due |
+| `columns`, `move(title, place, of)`, `pin(title)` | Columns · Move Due (2 of 6) · Pin Due |
 | `sort`, `sortBy`, `order`, `ascending`, `descending`, `defaultOrder` | Sort · Sort by · Order · Ascending · Descending · Default order |
 | `sortedAsc`, `sortedDesc`, `sortOrder(n)` | sorted ascending · sorted descending · sort 2 |
 | `cancel`, `close` | Cancel · Close |

@@ -127,6 +127,9 @@ final class Sql
                 $order[] = $col . $dir;
             } elseif ($column['kind'] === 'text') {
                 $order[] = '(' . $col . ' IS NULL OR ' . $col . " = '')";
+                if (isset($column['sortBy'])) {
+                    $order[] = self::rank($col, $column['allowed'], $s['desc'], $dialect);
+                }
                 $order[] = $col . $dir;
             } elseif ($dialect === 'pgsql') {
                 $order[] = $col . $dir . ' NULLS LAST';
@@ -139,6 +142,44 @@ final class Sql
         $limit = $query->perPage();
         $offset = ($query->page() - 1) * $limit;
         return new self(implode(' AND ', $where), $values, implode(', ', $order), $limit, $offset);
+    }
+
+    /**
+     * The place of a value in the definition's list; values that are not in it come after it, in both directions.
+     *
+     * @param list<string> $allowed
+     */
+    private static function rank(string $col, array $allowed, bool $desc, string $dialect): string
+    {
+        $sql = 'CASE ' . $col;
+        foreach ($desc ? array_reverse($allowed) : $allowed as $i => $value) {
+            $sql .= ' WHEN ' . self::literal($value, $dialect) . ' THEN ' . $i;
+        }
+        return $sql . ' ELSE ' . count($allowed) . ' END';
+    }
+
+    /**
+     * A text of the definition as SQL. It is no placeholder, since orderBy() has no values of its own. A sign that could end the
+     * text, that a database reads in its own way (a backslash) or that a driver takes for a placeholder (? and :) is never
+     * written as it is.
+     */
+    private static function literal(string $value, string $dialect): string
+    {
+        $risky = '/[\x00-\x1f\x7f\'"\\\\?:$@%]/';
+        if (preg_match($risky, $value) !== 1 && ($dialect !== 'mysql' || preg_match('/^[\x20-\x7e]*$/D', $value) === 1)) {
+            return "'" . $value . "'";
+        }
+        if ($dialect === 'mysql') {
+            return '_utf8mb4 0x' . bin2hex($value);
+        }
+        if ($dialect === 'sqlite') {
+            $parts = array_map(
+                static fn (string $c): string => preg_match($risky, $c) === 1 ? 'char(' . ord($c) . ')' : "'" . $c . "'",
+                mb_str_split($value, 1, 'UTF-8'),
+            );
+            return '(' . implode(' || ', $parts) . ')';
+        }
+        return "E'" . preg_replace_callback($risky, static fn (array $m): string => sprintf('\\u%04x', ord($m[0])), $value) . "'";
     }
 
     /** @internal mysql, pgsql or sqlite, from the names PDO and others use. */

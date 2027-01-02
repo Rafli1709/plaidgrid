@@ -451,6 +451,15 @@ class Table:
                     continue
                 if ex or ey:
                     return 1 if ex else -1  # empty values last in both directions
+                if self.cols[col].get("sortBy") == "allowed":
+                    order = self.cols[col]["allowed"]
+                    if (x in order) != (y in order):
+                        return -1 if x in order else 1  # values that are not in the list come after it in both directions
+                    if x in order:
+                        if x != y:
+                            first = order.index(x) < order.index(y)
+                            return -1 if first != desc else 1
+                        continue
                 if kind == "text":
                     kx, ky = self.text_key(x), self.text_key(y)
                     c = (kx > ky) - (kx < ky)

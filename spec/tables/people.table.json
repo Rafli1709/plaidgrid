@@ -5,7 +5,7 @@
     { "id": "id", "title": "ID", "kind": "int", "sortable": true, "align": "end", "format": "plain" },
     { "id": "name", "title": "Name", "kind": "text", "sortable": true, "searchable": true, "priority": 1, "editable": true, "required": true },
     { "id": "email", "title": "Email", "kind": "text", "searchable": true, "editable": true },
-    { "id": "team", "title": "Team", "kind": "text", "allowed": ["sales", "support", "ops", "dev"], "sortable": true, "editable": true },
+    { "id": "team", "title": "Team", "kind": "text", "allowed": ["sales", "support", "ops", "dev"], "sortable": true, "sortBy": "allowed", "editable": true },
     { "id": "status", "title": "Status", "kind": "text", "allowed": ["active", "away", "left", "new"], "sortable": true, "editable": true, "required": true },
     { "id": "city", "title": "City", "kind": "text", "sortable": true },
     { "id": "desk", "title": "Desk", "kind": "text", "sortable": true },

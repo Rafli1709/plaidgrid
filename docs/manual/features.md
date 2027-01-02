@@ -22,11 +22,25 @@ Click a header of a `sortable` column: first A to Z (or smallest first), then Z 
 
 ## Filters
 
-The **Filters** button opens a form made from your definition. Nothing changes until **Apply**; **Reset** clears every field. All filled-in fields must match together. [See it run](../examples/filters.html), or [use your own controls](../examples/own-filter-controls.html).
+The **Filters** button opens a form made from your definition. Nothing changes until **Apply**, which also closes the form; **Reset** clears every field. A click elsewhere or <kbd>Escape</kbd> closes it without a change. All filled-in fields must match together. [See it run](../examples/filters.html), or [use your own controls](../examples/own-filter-controls.html).
+
+How the form works is up to you. `filters` takes these settings, all of them optional:
+
+```js
+mount(element, table, {
+  caption: 'Invoices',
+  filters: {
+    live: true,           // filter at each change, without an Apply button
+    keepOpen: true,       // Apply leaves the form open
+    layout: 'horizontal', // each filter on a line, its choices beside each other; 'vertical' is the default
+    selectAll: true,      // a "Select all" above each list of check boxes (lists of up to 50 values)
+  },
+});
+```
 
 ## Columns
 
-The **Columns** menu shows, hides, moves and pins columns. The last visible column cannot be hidden. [See it run](../examples/hidden-and-moved-columns.html).
+The **Columns** menu shows, hides, moves and pins columns. Drag a column by its six dots, with a mouse, a pen or a finger. With the keyboard, the up and down arrows on the dots move it; or press the dots of one column and then those of the column whose place it should take. The last visible column cannot be hidden. [See it run](../examples/hidden-and-moved-columns.html).
 
 With a mouse or a pen, a header can also be dragged to another place ([see it run](../examples/drag-columns.html)). A **pinned** column stays in place while a wide table scrolls sideways: pin it in the menu, or with `pin: 'start'` in the definition ([see it run](../examples/pinned-columns.html)).
 

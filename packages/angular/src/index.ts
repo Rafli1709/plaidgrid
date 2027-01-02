@@ -8,9 +8,9 @@ import type { AfterContentChecked, DoCheck, EmbeddedViewRef, OnChanges, OnDestro
 import { createTable } from '@plaidgrid/core';
 import type { CellView, Change, DefinedTable, PagingMode, QueryInput, RemoteSource, RowView, ServerResponse, Source, Table, TableOptions, TableSpec } from '@plaidgrid/core';
 import { mount } from '@plaidgrid/dom';
-import type { Layout, Messages, Mounted, MountOptions } from '@plaidgrid/dom';
+import type { FilterMenu, Layout, Messages, Mounted, MountOptions } from '@plaidgrid/dom';
 
-export type { Layout, Messages } from '@plaidgrid/dom';
+export type { FilterMenu, Layout, Messages } from '@plaidgrid/dom';
 
 /** What <ng-template plaidCell> is given: let-row (or let-row="row") and let-cell="cell". */
 export interface PlaidCellContext<Row = any> {
@@ -34,6 +34,11 @@ export class PlaidCell {
 /** A switch that also reads as on when written as a bare attribute, and keeps "not given" as not given. */
 export function plaidFlag(value: boolean | string | null | undefined): boolean | undefined {
   return value === undefined || value === null ? undefined : value !== false && value !== 'false';
+}
+
+/** The same for `filters`, which also takes how the filter form works. */
+export function plaidFilters(value: boolean | string | FilterMenu | null | undefined): boolean | FilterMenu | undefined {
+  return typeof value === 'object' && value !== null ? value : plaidFlag(value);
 }
 
 /** The settings of the web table that are passed on as they are; a change draws the table again, with its state kept. */
@@ -75,7 +80,7 @@ export class PlaidTable<Row = any> implements OnChanges, OnInit, DoCheck, AfterC
   @Input() messages?: 'en' | 'id' | Partial<Messages>;
   @Input({ transform: plaidFlag }) syncUrl?: boolean;
   @Input({ transform: plaidFlag }) selectable?: boolean;
-  @Input({ transform: plaidFlag }) filters?: boolean;
+  @Input({ transform: plaidFilters }) filters?: boolean | FilterMenu;
   @Input({ transform: plaidFlag }) columnsMenu?: boolean;
   @Input() pageSizes?: number[];
   @Input() valueLabels?: Record<string, Record<string, string>>;

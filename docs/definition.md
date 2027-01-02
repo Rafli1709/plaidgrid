@@ -38,6 +38,7 @@ A table is defined once, as plain JSON (format v1). `defineTable(json)` in the c
 | `dbColumn` | Server only: the SQL column, `name` or `table.name`; defaults to `id` |
 | `allowed` | Text only: the only values a filter accepts, like `["draft", "sent", "paid"]`. The web table offers them as check boxes |
 | `sortable` | Can be sorted by |
+| `sortBy` | `"allowed"`: sorts in the order of the `allowed` list instead of by the letters, so `["low", "medium", "high"]` sorts that way (since 0.4). Values that are not in the list come after it, and empty ones last, in both directions |
 | `searchable` | Part of the search box (text columns only) |
 | `align` | `start`, `center` or `end` |
 | `format` | How a cell shows its value: `plain`, `number`, `decimal2`, `idr` or `percent` for numbers, `date` for dates. Uses `Intl` with the table's locale |

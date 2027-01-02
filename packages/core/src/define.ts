@@ -22,7 +22,7 @@ const ALIGNS = ['start', 'center', 'end'];
 const FORMATS: readonly Format[] = ['plain', 'number', 'decimal2', 'idr', 'percent', 'date'];
 const NUMBER_FORMATS = ['number', 'decimal2', 'idr', 'percent'];
 const RESERVED = ['sort', 'page', 'per_page'];
-const COLUMN_KEYS = ['id', 'title', 'kind', 'dbColumn', 'allowed', 'sortable', 'searchable', 'align', 'format', 'hidden', 'priority', 'width', 'editable', 'required', 'pin'];
+const COLUMN_KEYS = ['id', 'title', 'kind', 'dbColumn', 'allowed', 'sortBy', 'sortable', 'searchable', 'align', 'format', 'hidden', 'priority', 'width', 'editable', 'required', 'pin'];
 const SIZE_MAX = 1000;
 const DEFINED = new WeakSet<object>();
 
@@ -73,6 +73,10 @@ export function defineTable(json: TableSpec | unknown): DefinedTable {
     if (c.allowed !== undefined) {
       if (kind !== 'text') throw new TableSpecError(where + '.allowed', 'a list of allowed values is only for text columns');
       column.allowed = allowedList(c.allowed, where + '.allowed');
+    }
+    if (c.sortBy !== undefined) {
+      column.sortBy = oneOf(c.sortBy, ['allowed'], where + '.sortBy');
+      if (!column.allowed) throw new TableSpecError(where + '.sortBy', 'needs the list of allowed values');
     }
     if (c.priority !== undefined) {
       if (c.priority !== 1 && c.priority !== 2 && c.priority !== 3) throw new TableSpecError(where + '.priority', 'must be 1, 2 or 3');

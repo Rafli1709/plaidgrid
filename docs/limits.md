@@ -28,4 +28,6 @@ In the browser, text compares by `Intl.Collator`: natural order (Item 2 before I
 - **PostgreSQL 16** (`und-x-icu`): 5 cases. `ILIKE` ignores capitals but not accents (`el` does not find Élodie), and the order puts `andre` before `André` where plaidgrid ties them.
 - **SQLite:** 5 cases. `LIKE` ignores only ASCII capitals, the default order is by bytes, and decimals are stored as 8-byte floats, so store money as whole units or text when every digit matters.
 
+A column with `"sortBy": "allowed"` sorts by its list, so its order is the same everywhere.
+
 Natural text order, selection and CSV happen in the browser, so those cases are not run on a server.

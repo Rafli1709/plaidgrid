@@ -4,6 +4,23 @@ All notable changes to plaidgrid are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- **Sorting in an order of your own:** `"sortBy": "allowed"` on a text column sorts it in the order of its `allowed` list, such as low, medium, high, and not by the letters. It works the same in the browser, in the Node and PHP adapters on all three databases, and in the Kotlin core. Versions before this one refuse a definition that uses it, so update the server and every app that reads the same definition together.
+- **Settings for the filter form**, in the web table and every framework package: `filters` also takes `{ live, keepOpen, layout, selectAll }`. `live` filters at each change, without an Apply button; `keepOpen` leaves the form open after Apply; `layout: 'horizontal'` puts each filter on a line with its choices beside each other; `selectAll` adds a "Select all" above each list of check boxes. `<plaid-grid>` has `filter-live`, `filter-keep-open`, `filter-layout` and `filter-select-all`.
+
+### Changed
+
+- **Apply closes the filter form**, unless a value could not be used. A click elsewhere or Escape closes the Filters and Columns menus.
+- **Columns are dragged by a six-dot handle in the Columns menu**, with a mouse, a pen or a finger, as in the Android table, and not moved with arrow buttons. The arrow keys work on the handle too. Of the words, `move(title, place, of)` takes the place of `moveUp` and `moveDown`.
+- **Both menus are as wide as what is in them**, and a column name of two words stays on one line.
+- **A cell of your own gets the word from `valueLabels` as `cell.text`**; until now it was the stored value. If your `render` compares `cell.text` with a stored value of such a column, compare `cell.value`.
+
+### Fixed
+
+- With `syncUrl`, going to another page right after typing a search is a step of its own for Back; it replaced the search.
+- On a table without a search box, the Filters and Columns menus no longer open partly outside the page: their buttons are at the end of the toolbar there too.
+
 ### Security
 
 - **A stored number with very many zeros no longer slows the table down.** A row whose number column held a text such as `1.000…01` with 100,000 zeros took seconds to read. A visitor's filter or edit could not do this: those refuse so long a number at once.

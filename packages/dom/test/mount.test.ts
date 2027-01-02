@@ -217,13 +217,141 @@ test('the columns menu hides and moves columns, and never hides the last one', (
   click(hideName);
   assert.deepEqual(texts(host, 'thead th[data-pg-col]'), ['Name']);
   click($(host, '[data-pg-key="show-id"]'));
-  const down = $(host, '[data-pg-key="down-id"]');
-  assert.equal(down.getAttribute('aria-label'), 'Move ID down');
-  down.focus();
-  click(down);
+  const grip = (id: string) => $(host, '[data-pg-key="move-' + id + '"]');
+  assert.equal(grip('id').getAttribute('aria-label'), 'Move ID (1 of 2)');
+  grip('id').focus();
+  key(grip('id'), 'ArrowDown');
   assert.deepEqual(texts(host, 'thead th[data-pg-col]'), ['Name', 'ID']);
-  assert.equal(doc.activeElement?.getAttribute('data-pg-key'), 'down-id', 'the focus follows the moved column');
-  assert.equal($(host, '[data-pg-key="down-id"]').getAttribute('aria-disabled'), 'true');
+  assert.ok(doc.activeElement === grip('id'), 'the focus follows the moved column');
+  assert.equal(grip('id').getAttribute('aria-label'), 'Move ID (2 of 2)');
+  key(grip('id'), 'ArrowDown');
+  assert.deepEqual(texts(host, 'thead th[data-pg-col]'), ['Name', 'ID'], 'the last one goes no further');
+  key(grip('id'), 'ArrowUp');
+  assert.deepEqual(texts(host, 'thead th[data-pg-col]'), ['ID', 'Name']);
+
+  // with neither a drag nor keys: press one handle, then the one whose place it should take
+  click(grip('id'));
+  assert.equal(grip('id').getAttribute('aria-pressed'), 'true');
+  click(grip('id'));
+  assert.equal(grip('id').getAttribute('aria-pressed'), 'false', 'pressed again: let go');
+  click(grip('id'));
+  click(grip('name'));
+  assert.deepEqual(texts(host, 'thead th[data-pg-col]'), ['Name', 'ID']);
+  assert.equal(host.querySelectorAll('.pg-grip[aria-pressed="true"]').length, 0);
+});
+
+const tell = (el: HTMLElement, type: string) => {
+  const win = el.ownerDocument.defaultView as unknown as { Event: typeof Event };
+  el.dispatchEvent(new win.Event(type, { bubbles: true, cancelable: true }));
+};
+const box = (host: HTMLElement, name: string) => $(host, '[data-pg-key="filter-' + name + '"]') as HTMLInputElement;
+function tick(b: HTMLInputElement, on: boolean): void {
+  b.checked = on;
+  tell(b, 'input');
+  tell(b, 'change');
+}
+const open = (host: HTMLElement, name: 'filters' | 'columns') => {
+  const d = $(host, '.pg-' + name) as HTMLDetailsElement;
+  d.open = true;
+  return d;
+};
+
+test('Apply closes the filter menu, unless keepOpen is set or a value could not be used', () => {
+  const { host, doc } = page();
+  const table = peopleTable();
+  mount(host, table, { caption: 'People' });
+  const menu = open(host, 'filters');
+  const form = $(host, '.pg-filter-form');
+  box(host, 'min_age').value = 'old';
+  tell(form, 'submit');
+  assert.ok(menu.open, 'the marked field stays in sight');
+  box(host, 'min_age').value = '30';
+  tell(form, 'submit');
+  assert.ok(!menu.open);
+  assert.equal(table.view().filters.min_age, '30');
+  assert.ok(doc.activeElement === $(menu, 'summary'));
+
+  const kept = page();
+  mount(kept.host, peopleTable(), { caption: 'People', filters: { keepOpen: true } });
+  const other = open(kept.host, 'filters');
+  tell($(kept.host, '.pg-filter-form'), 'submit');
+  assert.ok(other.open);
+});
+
+test('a press elsewhere or Escape closes a menu, and what was not applied is undone', () => {
+  const { host, doc } = page();
+  const table = peopleTable();
+  mount(host, table, { caption: 'People' });
+  const menu = open(host, 'filters');
+  tick(box(host, 'status-active'), true);
+  tell(box(host, 'status-active'), 'pointerdown');
+  assert.ok(menu.open, 'a press inside leaves it open');
+  tell(doc.body, 'pointerdown');
+  assert.ok(!menu.open);
+  assert.equal(box(host, 'status-active').checked, false);
+  assert.equal(table.toQuery(), '');
+  const columns = open(host, 'columns');
+  key($(host, '[data-pg-key="show-id"]'), 'Escape');
+  assert.ok(!columns.open);
+  assert.ok(doc.activeElement === $(columns, 'summary'));
+});
+
+test('live filters: no Apply, a check box at once, typing after a pause or on leaving the field', async () => {
+  const { host, win } = page();
+  const table = peopleTable();
+  mount(host, table, { caption: 'People', filters: { live: true }, syncUrl: true });
+  const menu = open(host, 'filters');
+  assert.equal(host.querySelector('.pg-filter-form [type="submit"]'), null);
+  const entries = win.history.length;
+  tick(box(host, 'status-active'), true);
+  assert.deepEqual(table.view().filters, { status: ['active'] });
+  assert.ok(menu.open);
+  const age = box(host, 'min_age');
+  age.value = '3';
+  tell(age, 'input');
+  assert.equal(table.view().filters.min_age, undefined, 'not at each key');
+  await new Promise((done) => setTimeout(done, 300));
+  assert.equal(table.view().filters.min_age, '3');
+  age.value = '35';
+  tell(age, 'input');
+  tell(age, 'change');
+  assert.equal(table.view().filters.min_age, '35', 'leaving the field does not wait');
+  assert.equal(win.history.length, entries + 2, 'typing in one field is one entry for Back');
+  age.value = '36';
+  tell(age, 'input');
+  tell(host.ownerDocument.body, 'pointerdown');
+  assert.equal(table.view().filters.min_age, '36', 'closing the menu does not lose what was typed');
+});
+
+test('selectAll puts a check box above each list, mixed when some are picked', () => {
+  const { host } = page();
+  const table = peopleTable();
+  mount(host, table, { caption: 'People', filters: { selectAll: true, layout: 'horizontal' } });
+  assert.ok($(host, '.pg-filter-form').classList.contains('pg-horizontal'));
+  assert.deepEqual(texts(host, 'fieldset label'), ['Select all', 'active', 'away', 'left', 'new']);
+  const all = box(host, 'status:all');
+  tick(all, true);
+  tell($(host, '.pg-filter-form'), 'submit');
+  assert.deepEqual(table.view().filters.status, ['active', 'away', 'left', 'new']);
+  tick(box(host, 'status-new'), false);
+  assert.ok(all.indeterminate && !all.checked);
+  tick(box(host, 'status-new'), true);
+  assert.ok(!all.indeterminate && all.checked);
+  tick(all, false);
+  tell($(host, '.pg-filter-form'), 'submit');
+  assert.equal(table.view().filters.status, undefined);
+});
+
+test('a cell of your own gets the word of valueLabels as text, and the value as it is', () => {
+  const { host } = page();
+  const seen: [unknown, string][] = [];
+  const draw = (cell: { value: unknown; text: string }) => {
+    seen.push([cell.value, cell.text]);
+    return cell.text;
+  };
+  mount(host, peopleTable([people[0]]), { caption: 'People', valueLabels: { status: { active: 'At work' } }, render: { status: draw, team: draw } });
+  assert.deepEqual(seen, [[people[0].team, String(people[0].team)], ['active', 'At work']]);
+  assert.ok(texts(host, 'tbody td').includes('At work'));
 });
 
 test('cell text is set as text; render functions return a Node or text', () => {

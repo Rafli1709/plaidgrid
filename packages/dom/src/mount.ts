@@ -12,7 +12,7 @@ import type { IconName } from './icons.ts';
 import { example, inputText, numberMarks, typedText } from './values.ts';
 import { applyPin, measurePins, pinPlaces } from './pin.ts';
 import type { Pins } from './pin.ts';
-import { dragHeaders } from './drag.ts';
+import { dragHeaders, dragRows } from './drag.ts';
 
 /** The parts a `classes` map can add class names to, for Tailwind, Bootstrap or a project's own CSS. */
 export type Part =
@@ -38,6 +38,18 @@ export type Part =
 /** Which way the rows are drawn: a wide table, or a list of cards for phones and narrow panels. */
 export type Layout = 'table' | 'cards';
 
+/** How the filter form works. */
+export interface FilterMenu {
+  /** Each change filters at once, and the form has no Apply button. Default false. */
+  live?: boolean;
+  /** Apply leaves the menu open. Default false: it closes, unless a value could not be used. */
+  keepOpen?: boolean;
+  /** 'vertical' (the default): each filter is a column with its choices under each other. 'horizontal': each is a line. */
+  layout?: 'vertical' | 'horizontal';
+  /** A "Select all" above each list of check boxes. Default false. */
+  selectAll?: boolean;
+}
+
 export interface MountOptions<Row> {
   /** The table's caption, which also names it for screen readers. */
   caption: string;
@@ -49,13 +61,14 @@ export interface MountOptions<Row> {
   syncUrl?: boolean;
   /** A check box per row and one for the page. Default true. */
   selectable?: boolean;
-  /** A filter form built from the definition's filters. Default true when it has any. */
-  filters?: boolean;
+  /** A filter form built from the definition's filters, or how it should work. Default true when it has any. */
+  filters?: boolean | FilterMenu;
   /** A menu to show, hide and move columns. Default true. */
   columnsMenu?: boolean;
   /** Page sizes to offer; the definition's own size is always added, and none above its maxSize is kept. */
   pageSizes?: number[];
-  /** A cell's own content: it must return a Node; a string is set as text. */
+  /** A cell's own content: it must return a Node; a string is set as text. `cell.text` is the word valueLabels has for the
+   *  value, if any; `cell.value` is the value itself. */
   render?: Partial<Record<string, (cell: CellView, row: Row) => Node | string>>;
   /** Words for values, such as { status: { late: 'Overdue' } }, used in cells and in the filter form. */
   valueLabels?: Record<string, Record<string, string>>;
@@ -120,6 +133,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   const labels = options.valueLabels ?? {};
   const selectable = options.selectable !== false;
   const filtersOn = options.filters !== false && spec.filters.length > 0;
+  const menu: FilterMenu = typeof options.filters === 'object' && options.filters !== null ? options.filters : {};
   const columnsOn = options.columnsMenu !== false;
   const cardBelow = typeof options.cardBelow === 'number' && options.cardBelow >= 0 ? options.cardBelow : 640;
   const forced: Layout | null = options.layout === 'table' || options.layout === 'cards' ? options.layout : null;
@@ -200,12 +214,12 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
 
   const filterBox = part(h('details'), 'filters', 'pg-filters');
   const filterSummary = h('summary', { 'data-pg-key': 'filters' }, t.filters);
-  const filterForm = h('form', { class: 'pg-filter-form' });
+  const filterForm = h('form', { class: 'pg-filter-form' + (menu.layout === 'horizontal' ? ' pg-horizontal' : '') });
+  const typedNames = spec.search ? [spec.search.name] : []; // the query parameters that change while someone types
   // params(): the raw query values the field stands for; write(): shows the table's current value
   const filterFields: { spec: FilterSpec; params: () => string[]; write: (values: string[]) => void; mark: (bad: boolean) => void }[] = [];
   if (filtersOn) {
-    for (const f of spec.filters) filterForm.append(filterField(f));
-    filterForm.append(h('div', { class: 'pg-filter-actions' }, part(h('button', { type: 'submit' }, t.apply), 'button', 'pg-button pg-primary'), part(h('button', { type: 'reset' }, t.reset), 'button', 'pg-button')));
+    filterForm.append(h('div', { class: 'pg-filter-fields' }, ...spec.filters.map(filterField)), h('div', { class: 'pg-filter-actions' }, menu.live ? '' : part(h('button', { type: 'submit' }, t.apply), 'button', 'pg-button pg-primary'), part(h('button', { type: 'reset' }, t.reset), 'button', 'pg-button')));
     filterBox.append(filterSummary, filterForm);
     toolbar.append(filterBox);
   }
@@ -305,7 +319,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     opener = null;
     if (back && back.isConnected && back.closest('[hidden]') === null) back.focus();
     else if (openerKey) focusKey(element, openerKey); // the button was drawn again, such as a card's after a save
-    if (filtersOn) syncFilters(table.view()); // a sheet closed without Apply shows the filters in force again
+    filterFormLeft();
   }
 
   const sortSheet = sheet(t.sort, 'sort');
@@ -340,7 +354,24 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     const key = 'filter-' + f.name;
     if (f.op === 'in' && col.allowed) {
       const boxes = col.allowed.map((v) => h('input', { type: 'checkbox', value: v, 'data-pg-key': key + '-' + v }));
-      const set = h('fieldset', { class: 'pg-field pg-checks' }, h('legend', null, label), ...boxes.map((b) => h('label', null, b, ' ' + valueText(col.id, b.value))));
+      const choices = h('div', { class: 'pg-choices' });
+      // the core takes at most 50 values in one filter
+      const all = menu.selectAll && boxes.length <= 50 ? h('input', { type: 'checkbox', 'data-pg-key': key + ':all' }) : null;
+      const syncAll = () => {
+        if (!all) return;
+        const picked = boxes.filter((b) => b.checked).length;
+        all.checked = picked === boxes.length;
+        all.indeterminate = picked > 0 && picked < boxes.length;
+      };
+      if (all) {
+        choices.append(h('label', { class: 'pg-all' }, all, t.selectAll));
+        all.addEventListener('input', () => boxes.forEach((b) => (b.checked = all.checked)));
+      }
+      for (const b of boxes) {
+        b.addEventListener('input', syncAll);
+        choices.append(h('label', null, b, valueText(col.id, b.value)));
+      }
+      const set = h('fieldset', { class: 'pg-field pg-checks' }, h('legend', null, label), choices);
       filterFields.push({
         spec: f,
         params: () => {
@@ -348,7 +379,10 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
           const picked = boxes.filter((b) => b.checked).map((b) => b.value);
           return picked.length === 1 ? [picked[0], ''] : picked;
         },
-        write: (values) => boxes.forEach((b) => (b.checked = values.indexOf(b.value) >= 0)),
+        write: (values) => {
+          for (const b of boxes) b.checked = values.indexOf(b.value) >= 0;
+          syncAll();
+        },
         mark: (bad) => set.toggleAttribute('data-pg-invalid', bad),
       });
       return set;
@@ -360,6 +394,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     } else {
       const number = col.kind === 'int' || col.kind === 'decimal';
       input = h('input', { id, name: f.name, type: col.kind === 'date' ? 'date' : 'text', inputmode: number ? (col.kind === 'int' ? 'numeric' : 'decimal') : null, autocomplete: 'off', 'data-pg-key': key });
+      if (menu.live) typedNames.push(f.name);
     }
     part(input, 'input', 'pg-input');
     const field = input;
@@ -381,26 +416,57 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     table.fromQuery(params.toString());
   }
 
+  let filterTimer: ReturnType<typeof setTimeout> | undefined;
+  function stopFilterTimer(): void {
+    if (filterTimer !== undefined) clearTimeout(filterTimer);
+    filterTimer = undefined;
+  }
+  cleanups.push(stopFilterTimer);
+  function filterNow(): void {
+    stopFilterTimer();
+    const values: Record<string, string[]> = {};
+    for (const field of filterFields) values[field.spec.name] = field.params();
+    applyFilters(values);
+  }
+  /** The form was closed: what was typed a moment ago still counts when it filters by itself; what was not applied is undone. */
+  function filterFormLeft(): void {
+    if (!filtersOn) return;
+    if (filterTimer !== undefined) filterNow();
+    syncFilters(table.view(), true);
+  }
+
   if (filtersOn) {
     on(filterForm, 'submit', (e) => {
       e.preventDefault();
-      const values: Record<string, string[]> = {};
-      for (const field of filterFields) values[field.spec.name] = field.params();
-      applyFilters(values);
+      filterNow();
+      // a value that could not be used keeps the form open, where its field is marked
+      if (menu.live || table.view().problems.some((p) => spec.filters.some((f) => f.name === p.param))) return;
       closeSheet(filterSheet.dialog);
+      if (!menu.keepOpen) closeMenu(filterBox, true);
     });
+    if (menu.live) {
+      on(filterForm, 'input', (e) => {
+        const field = e.target as HTMLInputElement;
+        if (field.tagName === 'SELECT' || field.type === 'checkbox') return filterNow();
+        stopFilterTimer();
+        filterTimer = setTimeout(filterNow, SEARCH_WAIT);
+      });
+      // Enter, or leaving the field
+      on(filterForm, 'change', () => filterTimer !== undefined && filterNow());
+    }
     on(filterForm, 'reset', (e) => {
       e.preventDefault();
+      stopFilterTimer();
       for (const field of filterFields) field.write([]);
       applyFilters({});
     });
   }
 
-  function syncFilters(view: View<Row>): void {
+  function syncFilters(view: View<Row>, left = false): void {
     const count = Object.keys(view.filters).length;
     filterSummary.textContent = count ? t.filtersOn(count) : t.filters;
     filterButton.textContent = filterSummary.textContent;
-    const editing = filterForm.contains(doc.activeElement);
+    const editing = !left && filterForm.contains(doc.activeElement);
     for (const field of filterFields) {
       const v = view.filters[field.spec.name];
       if (!editing) field.write(v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -408,7 +474,33 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     }
   }
 
+  // ------------------------------------------------------------------ the two menus: a press elsewhere or Escape closes them
+  function closeMenu(box: HTMLDetailsElement, refocus: boolean): void {
+    if (!box.open) return;
+    box.open = false;
+    if (refocus) (box.firstElementChild as HTMLElement).focus();
+    if (box === filterBox) filterFormLeft();
+    else if (picked !== null) {
+      picked = null;
+      syncColumns();
+    }
+  }
+  on(filterBox, 'toggle', () => !filterBox.open && filterFormLeft()); // closed with its own button
+  for (const box of [filterBox, columnBox]) {
+    on(doc, 'pointerdown', (e) => {
+      if (box.open && e.composedPath().indexOf(box) < 0) closeMenu(box, false);
+    });
+    on(box, 'keydown', (e) => {
+      if ((e as KeyboardEvent).key !== 'Escape' || e.defaultPrevented || !box.open) return;
+      e.preventDefault();
+      closeMenu(box, true);
+    });
+  }
+
   // ------------------------------------------------------------------ columns menu
+  let picked: string | null = null; // the column whose handle was pressed: the next handle pressed says where it goes
+  const sideOf = (id: string) => table.getState().columns.pinned[id] ?? '';
+  const placeAt = (id: string, other: string) => table.moveColumn(id, table.getState().columns.order.indexOf(other));
   function syncColumns(): void {
     const state = table.getState().columns;
     const shown = state.order.filter((id) => state.hidden.indexOf(id) < 0).length;
@@ -430,14 +522,24 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
         });
         const before = at > 0 && rank(listed[at - 1]) === rank(id) ? listed[at - 1] : null;
         const after = at < listed.length - 1 && rank(listed[at + 1]) === rank(id) ? listed[at + 1] : null;
-        const up = button('↑', 'up-' + id, { 'aria-label': t.moveUp(col.title), 'aria-disabled': before === null ? 'true' : null });
-        const down = button('↓', 'down-' + id, { 'aria-label': t.moveDown(col.title), 'aria-disabled': after === null ? 'true' : null });
-        up.addEventListener('click', () => before !== null && table.moveColumn(id, state.order.indexOf(before)));
-        down.addEventListener('click', () => after !== null && table.moveColumn(id, state.order.indexOf(after)));
+        // dragged, or moved with the arrow keys; without either, press one handle and then the one whose place it should take
+        const grip = iconButton('grip', t.move(col.title, num(at + 1), num(listed.length)), 'move-' + id, 'pg-grip', { 'aria-pressed': picked === id ? 'true' : 'false' });
+        grip.addEventListener('keydown', (e) => {
+          const to = e.key === 'ArrowUp' ? before : e.key === 'ArrowDown' ? after : undefined;
+          if (to === undefined) return;
+          e.preventDefault();
+          if (to !== null) placeAt(id, to);
+        });
+        grip.addEventListener('click', () => {
+          const from = picked;
+          picked = from === null || (from !== id && sideOf(from) !== sideOf(id)) ? id : null;
+          if (from !== null && from !== id && picked === null) placeAt(from, id);
+          else syncColumns();
+        });
         const side = state.pinned[id];
         const pin = iconButton('pin', t.pin(col.title), 'pin-' + id, 'pg-pin-toggle', { 'aria-pressed': side ? 'true' : 'false' });
         pin.addEventListener('click', () => table.setColumnPinned(id, side ? null : 'start'));
-        columnList.append(h('li', null, h('label', null, box, ' ' + col.title), h('span', { class: 'pg-move' }, pin, up, down)));
+        columnList.append(h('li', { 'data-pg-col': id, 'data-pg-side': side ?? '' }, h('label', null, box, h('span', null, col.title)), pin, grip));
       });
     });
   }
@@ -534,7 +636,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
 
   function cellContent(cell: CellView, row: Row): Node | string {
     const own = render[cell.id];
-    if (own) return own(cell, row); // a string is appended as text
+    if (own) return own(labels[cell.id] ? { ...cell, text: valueText(cell.id, cell.text) } : cell, row); // a string is appended as text
     const col = columnById[cell.id];
     if (col.kind === 'bool' && cell.text !== '') return cell.text === 'true' ? t.yes : cell.text === 'false' ? t.no : cell.text;
     return labels[cell.id] ? valueText(cell.id, cell.text) : cell.text;
@@ -1187,7 +1289,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   // ------------------------------------------------------------------ the address
   let lastQuery = table.toQuery();
   let popping = false;
-  let typing = false; // the last entry was a search change: the next one replaces it
+  let typing: string | undefined; // the parameter typed in for the last entry: more typing in it replaces that entry
   const own = new Set<string>(['sort', 'page', 'per_page', ...spec.filters.map((f) => f.name)]);
   if (spec.search) own.add(spec.search.name);
   function withoutTable(params: URLSearchParams): URLSearchParams {
@@ -1208,19 +1310,23 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     if (!win) return;
     const q = table.toQuery();
     if (q === lastQuery) return;
-    const before = new URLSearchParams(lastQuery);
-    const after = new URLSearchParams(q);
+    const before = lastQuery;
     lastQuery = q;
     if (popping) return;
-    // a change adds an entry, so Back undoes it; a search change right after another replaces it, so typing adds one entry
-    const name = spec.search ? spec.search.name : 'q';
-    for (const p of [before, after]) {
+    // a change adds an entry, so Back undoes it; typing on in the same field replaces it, so typing adds one entry
+    const rest = (query: string, name: string) => {
+      const p = new URLSearchParams(query);
+      const value = p.getAll(name).join();
       p.delete(name);
       p.delete('page');
-    }
-    const searchOnly = before.toString() === after.toString();
-    const replace = searchOnly && typing;
-    typing = searchOnly;
+      return [value, p.toString()];
+    };
+    const typed = typedNames.find((name) => {
+      const [was, now] = [rest(before, name), rest(q, name)];
+      return was[0] !== now[0] && was[1] === now[1];
+    });
+    const replace = typed !== undefined && typed === typing;
+    typing = typed;
     const url = addressFor(q);
     try {
       if (replace) win.history.replaceState(win.history.state, '', url);
@@ -1260,7 +1366,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
     cardsBox.hidden = !cardsOn;
     filterBox.hidden = cardsOn;
     columnBox.hidden = cardsOn;
-    if (cardsOn) filterBox.open = columnBox.open = false;
+    if (cardsOn) for (const box of [filterBox, columnBox]) closeMenu(box, false);
     sortButton.hidden = filterButton.hidden = shownLabel.hidden = !cardsOn;
     sizeBox.hidden = cardsOn;
     if (filtersOn) (cardsOn ? filterSheet.body : filterBox).append(filterForm); // one form, in the menu or in the sheet
@@ -1381,6 +1487,7 @@ export function mount<Row>(element: HTMLElement, table: Table<Row>, options: Mou
   }
 
   if (dragOn) cleanups.push(dragHeaders(headRow, element, moveBeside));
+  if (columnsOn) cleanups.push(dragRows(columnList, element, placeAt));
   const unsubscribe = table.subscribe(draw);
   cleanups.push(unsubscribe);
   draw(table.view());

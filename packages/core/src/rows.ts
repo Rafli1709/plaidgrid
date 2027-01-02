@@ -130,7 +130,15 @@ export function comparator<Row>(spec: DefinedTable, sort: readonly SortItem[], r
       if (x === null && y === null) continue;
       if (x === null) return 1;
       if (y === null) return -1;
-      let c: number;
+      let c = 0;
+      if (column.sortBy) {
+        const i = column.allowed!.indexOf(x as string);
+        const j = column.allowed!.indexOf(y as string);
+        // values that are not in the list come after it in both directions, by their letters
+        if (i !== j && (i < 0 || j < 0)) return i < 0 ? 1 : -1;
+        c = i - j;
+      }
+      if (c !== 0) return desc ? -c : c;
       if (column.kind === 'text') c = compareText(x as string, y as string);
       else if (column.kind === 'bool') c = x === y ? 0 : x ? 1 : -1;
       else c = order(column.kind, x, y as string);

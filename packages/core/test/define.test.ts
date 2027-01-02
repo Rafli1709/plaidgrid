@@ -45,6 +45,8 @@ test('each mistake is named by its field', () => {
   fails((s) => ((s.columns[0] as any).allowed = ['1']), 'columns[0].allowed');
   fails((s) => (s.columns[2].allowed = ['open', 'open']), 'columns[2].allowed[1]');
   fails((s) => (s.columns[2].allowed = [' open']), 'columns[2].allowed[0]');
+  fails((s) => (s.columns[2].sortBy = 'title'), 'columns[2].sortBy');
+  fails((s) => ((s.columns[0] as any).sortBy = 'allowed'), 'columns[0].sortBy');
   fails((s) => ((s.columns[1] as any).format = 'idr'), 'columns[1].format');
   fails((s) => ((s.columns[1] as any).dbColumn = 'a.b.c'), 'columns[1].dbColumn');
   fails((s) => ((s.columns[1] as any).priority = 4), 'columns[1].priority');

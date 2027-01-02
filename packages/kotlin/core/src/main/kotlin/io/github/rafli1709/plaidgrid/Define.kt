@@ -11,7 +11,7 @@ private val NAME = Regex("[A-Za-z_][A-Za-z0-9_]{0,63}")
 private val DB_COLUMN = Regex("[A-Za-z_][A-Za-z0-9_]{0,63}(\\.[A-Za-z_][A-Za-z0-9_]{0,63})?")
 private val NUMBERS = setOf(Kind.INT, Kind.DECIMAL)
 private val RESERVED = setOf("sort", "page", "per_page")
-private val COLUMN_KEYS = setOf("id", "title", "kind", "dbColumn", "allowed", "sortable", "searchable", "align", "format", "hidden", "priority", "width", "editable", "required", "pin")
+private val COLUMN_KEYS = setOf("id", "title", "kind", "dbColumn", "allowed", "sortBy", "sortable", "searchable", "align", "format", "hidden", "priority", "width", "editable", "required", "pin")
 private const val SIZE_MAX = 1000
 
 /** Checks a definition given as JSON text. Throws [TableSpecError], naming the place, when it cannot work. */
@@ -99,10 +99,12 @@ private fun column(raw: Any?, where: String, before: List<Column>): Column {
         if (kind != Kind.TEXT) throw TableSpecError("$where.allowed", "a list of allowed values is only for text columns")
         allowedList(c["allowed"], "$where.allowed")
     }
+    val sortBy = if ("sortBy" in c) oneOf(c["sortBy"], SortBy.entries, "$where.sortBy") { it.wire } else null
+    if (sortBy != null && allowed == null) throw TableSpecError("$where.sortBy", "needs the list of allowed values")
     val priority = if ("priority" in c) wholeOf(c["priority"])?.takeIf { it in 1..3 }?.toInt() ?: throw TableSpecError("$where.priority", "must be 1, 2 or 3") else null
     val width = if ("width" !in c) null else (c["width"] as? Number)?.toDouble()?.takeIf { it > 0 && !it.isInfinite() } ?: throw TableSpecError("$where.width", "must be a number of pixels above 0")
     val pin = if ("pin" in c) oneOf(c["pin"], Pin.entries, "$where.pin") { it.wire } else null
-    return Column(id, title, kind, allowed, sortable, searchable, align, format, hidden, priority, width, editable, required, pin)
+    return Column(id, title, kind, allowed, sortable, searchable, align, format, hidden, priority, width, editable, required, pin, sortBy)
 }
 
 private fun filter(raw: Any?, where: String, columns: List<Column>, search: Search?, before: List<Filter>): Filter {

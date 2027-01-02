@@ -53,6 +53,8 @@ $fails('columns[1].kind', static function (array &$s): void { $s['columns'][1]['
 $fails('columns[1].title', static function (array &$s): void { $s['columns'][1]['title'] = ''; });
 $fails('columns[0].searchable', static function (array &$s): void { $s['columns'][0]['searchable'] = true; });
 $fails('columns[0].allowed', static function (array &$s): void { $s['columns'][0]['allowed'] = ['1']; });
+$fails('columns[2].sortBy', static function (array &$s): void { $s['columns'][2]['sortBy'] = 'title'; });
+$fails('columns[0].sortBy', static function (array &$s): void { $s['columns'][0]['sortBy'] = 'allowed'; });
 $fails('columns[2].allowed[1]', static function (array &$s): void { $s['columns'][2]['allowed'] = ['open', 'open']; });
 $fails('columns[2].allowed[0]', static function (array &$s): void { $s['columns'][2]['allowed'] = [' open']; });
 $fails('columns[1].format', static function (array &$s): void { $s['columns'][1]['format'] = 'idr'; });

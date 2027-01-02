@@ -150,6 +150,27 @@ foreach ($targets as $dialect => $open) {
     }
     $db = $open();
     $fill($db, $dialect);
+    // texts that a database or a driver could read in its own way, as the allowed values of a column
+    Check::run($dialect . ': sortBy allowed keeps the order of any list, whatever signs are in it', static function () use ($db, $dialect): void {
+        $allowed = ["it's", 'a\\b', 'what?', '10:30 :x', '$1 "x"', '50%', 'Élan', "x' OR 1=1 --", 'low', 'end\\'];
+        $mixed = $allowed;
+        sort($mixed);
+        $insert = $db->prepare('INSERT INTO people (id, team) VALUES (?, ?)');
+        foreach (['zzz', null, ...$mixed, 'aaa'] as $i => $value) {
+            $insert->execute([101 + $i, $value]);
+        }
+        try {
+            $spec = Table::fromArray(['v' => 1, 'rowId' => 'id', 'columns' => [['id' => 'id', 'title' => 'ID', 'kind' => 'int'], ['id' => 'team', 'title' => 'Team', 'kind' => 'text', 'allowed' => $allowed, 'sortable' => true, 'sortBy' => 'allowed']], 'filters' => [['name' => 'from', 'column' => 'id', 'op' => 'gte']]]);
+            foreach (['team' => [...$allowed, 'aaa', 'zzz', null], '-team' => [...array_reverse($allowed), 'zzz', 'aaa', null]] as $sort => $want) {
+                $sql = $spec->read('from=101&sort=' . $sort)->sql($dialect);
+                $select = $db->prepare('SELECT team FROM people WHERE ' . $sql->where() . ' ORDER BY ' . $sql->orderBy());
+                $select->execute($sql->values());
+                Check::same($want, $select->fetchAll(PDO::FETCH_COLUMN), $sort);
+            }
+        } finally {
+            $db->exec('DELETE FROM people WHERE id > 100');
+        }
+    });
     foreach ($cases as $case) {
         if (!empty($case['steps']) || array_key_exists('body', $case)) {
             continue;

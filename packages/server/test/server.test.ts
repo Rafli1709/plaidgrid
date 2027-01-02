@@ -65,6 +65,14 @@ test('nothing asked: no conditions, the default sort and the first page', () => 
   assert.deepEqual(sql, { where: '', values: [], orderBy: '(`due` IS NULL), `due` DESC, `id` ASC', limit: 20, offset: 0 });
 });
 
+test('sortBy allowed: the place in the list, before the text itself', () => {
+  const level = defineTable({ v: 1, rowId: 'id', columns: [{ id: 'id', title: 'ID', kind: 'int' }, { id: 'level', title: 'Level', kind: 'text', allowed: ['low', "it's?"], sortable: true, sortBy: 'allowed' }] });
+  const order = (query: string, dialect: 'mysql' | 'postgres' | 'sqlite') => sqlPieces(level, readQuery(level, query), { dialect }).orderBy;
+  assert.equal(order('sort=level', 'mysql'), "(`level` IS NULL OR `level` = ''), CASE `level` WHEN 'low' THEN 0 WHEN _utf8mb4 0x697427733f THEN 1 ELSE 2 END, `level` ASC, `id` ASC");
+  assert.equal(order('sort=-level', 'postgres'), `("level" IS NULL OR "level" = ''), CASE "level" WHEN E'it\\u0027s\\u003f' THEN 0 WHEN 'low' THEN 1 ELSE 2 END, "level" DESC, "id" ASC`);
+  assert.equal(order('sort=level', 'sqlite'), `("level" IS NULL OR "level" = ''), CASE "level" WHEN 'low' THEN 0 WHEN ('i' || 't' || char(39) || 's' || char(63)) THEN 1 ELSE 2 END, "level" ASC, "id" ASC`);
+});
+
 test("a visitor's text never reaches the SQL text", () => {
   const evil = "x') OR 1=1; DROP TABLE invoices; --";
   const q = readQuery(spec, { q: evil, client: evil, sort: 'id;DROP', 'id`': '1', status: 'open' });
