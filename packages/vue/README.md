@@ -2,7 +2,7 @@
 
 plaidgrid in Vue 3.4 and newer: `<PlaidTable>`, the web table of `@plaidgrid/dom` as a component, and `usePlaidTable()`, the headless core as a composable. MIT, like the rest of [plaidgrid](https://github.com/Rafli1709/plaidgrid).
 
-Version 0.3.1. Install with `npm install @plaidgrid/vue` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; Vue comes from your app).
+Version 0.4.0. Install with `npm install @plaidgrid/vue` (it brings `@plaidgrid/core` and `@plaidgrid/dom`; Vue comes from your app).
 
 ```vue
 <script setup lang="ts">

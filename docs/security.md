@@ -4,7 +4,7 @@ title: Security, and what was checked
 
 # Security, and what was checked
 
-This page says what plaidgrid protects, how that was checked, what was found, and what was **not** checked. It describes version 0.3.1, on 2 January 2027, and what was found since.
+This page says what plaidgrid protects, how that was checked, what was found, and what was **not** checked. It describes version 0.4.0, on 2 January 2027.
 
 Everything here was done by the project itself. **No outside person or company has reviewed it.** The code, its tests and the review were done with the help of AI tools.
 
@@ -36,13 +36,13 @@ To run them yourself: `npm ci`, `npm run check`, `npm run test:php` and `npm aud
 
 ## What the review found
 
-All three are fixed in 0.3.1, each with a test that failed before the fix. **Versions before 0.3.1 have them, so please update.**
+The first three are fixed in 0.3.1, each with a test that failed before the fix. **Versions before 0.3.1 have them, so please update.**
 
 1. **A NUL character (`%00`) in a search or text filter** was passed on to the database. PostgreSQL refuses such a value, so a visitor could make that request fail. It is now a `bad_value`, like other bad input.
 2. **A formula in a number, date or yes/no column** of a CSV file was not guarded; only text columns were. It needed a value that was not of its column's kind.
 3. **The link to the plain page** could point to another site when the page's own path started with `//`.
 
-Code scanning found one more, **not in a release yet**: a row whose number column holds a text with very many zeros (100,000, say) took seconds to read. A visitor's filter or edit cannot do this, since those refuse so long a number at once; the value has to be in your own data.
+Code scanning found one more, fixed in 0.4.0: a row whose number column held a text with very many zeros (100,000, say) took seconds to read. A visitor's filter or edit could not do this, since those refuse so long a number at once; the value had to be in your own data.
 
 None of them let a visitor change the SQL or read rows they should not see.
 
